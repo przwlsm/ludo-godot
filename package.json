@@ -1,0 +1,21 @@
+{
+  "name": "game-studio",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.4.1",
+  "scripts": {
+    "ludo": "npm run open --workspace ludo",
+    "check": "turbo run check",
+    "test": "turbo run test",
+    "verify": "turbo run check test",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.9.8",
+    "turbo": "^2.11.6"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.turbo/
+
+# Godot
+.godot/
+*.import
+build/
+export_credentials.cfg
+*.keystore

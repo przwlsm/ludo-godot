@@ -1,0 +1,160 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/popups/fantasy_hud.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://assets/ui/fantasy/fantasy_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" path="res://assets/store/sky-kingdom.jpg" id="3_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/fantasy/hud_button.png" id="4_hud"]
+[ext_resource type="Texture2D" path="res://assets/ui/fantasy/hud_button_pressed.png" id="5_hud_pressed"]
+[ext_resource type="Script" path="res://src/presentation/widgets/icon.gd" id="6_icon"]
+[ext_resource type="Script" path="res://src/presentation/widgets/button_feel.gd" id="7_feel"]
+
+[node name="FantasyHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_hud")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_backdrop")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HomeButton" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 28.0
+offset_top = 28.0
+offset_right = 140.0
+offset_bottom = 144.0
+focus_mode = 0
+texture_normal = ExtResource("4_hud")
+texture_pressed = ExtResource("5_hud_pressed")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Icon" type="Control" parent="HomeButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = 24.0
+offset_right = -30.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_icon")
+kind = "home"
+color = Color(1, 0.89, 0.6, 1)
+
+[node name="Feel" type="Node" parent="HomeButton"]
+script = ExtResource("7_feel")
+
+[node name="SettingsButton" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 28.0
+offset_right = -28.0
+offset_bottom = 144.0
+grow_horizontal = 0
+focus_mode = 0
+texture_normal = ExtResource("4_hud")
+texture_pressed = ExtResource("5_hud_pressed")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Icon" type="Control" parent="SettingsButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = 24.0
+offset_right = -30.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_icon")
+kind = "gear"
+color = Color(1, 0.89, 0.6, 1)
+
+[node name="Feel" type="Node" parent="SettingsButton"]
+script = ExtResource("7_feel")
+
+[node name="GiftButton" type="TextureButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -140.0
+offset_top = -164.0
+offset_right = -28.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+texture_normal = ExtResource("4_hud")
+texture_pressed = ExtResource("5_hud_pressed")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Icon" type="Control" parent="GiftButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = 24.0
+offset_right = -30.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_icon")
+kind = "gift"
+
+[node name="Feel" type="Node" parent="GiftButton"]
+script = ExtResource("7_feel")
+
+[node name="PlayButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -160.0
+offset_right = 150.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+theme_type_variation = &"GoldButton"
+theme_override_font_sizes/font_size = 44
+text = "PLAY"
+
+[node name="Feel" type="Node" parent="PlayButton"]
+script = ExtResource("7_feel")
+press_scale = 0.92

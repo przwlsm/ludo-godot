@@ -1,0 +1,10 @@
+{
+  "name": "godot-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Finds the Godot 4 executable and runs check, test, open and export for the Godot project in the current folder.",
+  "type": "module",
+  "bin": {
+    "godot-tools": "bin/godot-tools.mjs"
+  }
+}

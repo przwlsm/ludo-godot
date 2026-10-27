@@ -1,0 +1,15 @@
+{
+  "name": "ludo",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "check": "godot-tools check",
+    "test": "godot-tools test",
+    "open": "godot-tools open",
+    "android": "godot-tools android build/ludo-debug.apk",
+    "export:android": "godot-tools export Android build/ludo.apk"
+  },
+  "devDependencies": {
+    "godot-tools": "*"
+  }
+}

@@ -1,0 +1,6 @@
+Creature models by Quaternius (https://quaternius.com)
+- Trex, Velociraptor: Animated Dinosaur Pack (https://quaternius.com/packs/animateddinosaurs.html)
+- Wolf, Stag, Bull, Horse_White, Fox: Ultimate Animated Animal Pack (https://quaternius.com/packs/ultimateanimatedanimals.html)
+
+License: Creative Commons Zero (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/
+Free for personal and commercial use; no attribution required.

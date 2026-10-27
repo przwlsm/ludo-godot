@@ -1,0 +1,42 @@
+; Engine configuration file.
+; Edit through Project > Project Settings in the Godot editor when possible.
+
+config_version=5
+
+[application]
+
+config/name="Ludo Royal"
+config/description="Ludo against the computer or friends on one phone, with a Royal Pass, a real 3D dice and sound and vibration on every move."
+run/main_scene="res://src/presentation/main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+config/icon="res://icon.svg"
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.043, 0.031, 0.141, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+App="*res://src/config/app.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+sensors/enable_accelerometer=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+environment/defaults/default_clear_color=Color(0.043, 0.031, 0.141, 1)
