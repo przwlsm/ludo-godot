@@ -5,19 +5,26 @@ class_name Arch
 
 
 ## Draws an arch filling `rect`. `state` is "won", "open" or "locked";
-## `light` is for an arch on a white card instead of on emerald.
-static func paint(ci: CanvasItem, rect: Rect2, state := "won", letter := "R", light := false) -> void:
+## `light` is for an arch on a white card instead of on emerald; `tint` fills
+## it in a hall's own colour (dimmed until won).
+static func paint(ci: CanvasItem, rect: Rect2, state := "won", letter := "R", light := false, tint := Color.TRANSPARENT) -> void:
 	var w := rect.size.x
 	var r := w / 2.0
 	var lit := state == "won" or (light and state == "open")
 	var edge := Palette.GOLD if lit else (Color(Palette.GOLD, 0.55) if state == "open" else (Color(0, 0, 0, 0.12) if light else Color(1, 1, 1, 0.16)))
 	var fill := Color("#2c5640") if lit else (Color("#efeadf") if light else Color(1, 1, 1, 0.04))
+	if tint.a > 0.0:
+		fill = tint if lit else Color(tint, 0.4)
+		if not lit:
+			edge = Color(tint.lightened(0.45), 0.55)
 	_shape(ci, rect, r, edge)
 	_shape(ci, rect.grow(-maxf(2.5, w * 0.045)), r - maxf(2.5, w * 0.045), fill)
 	if lit:
 		Textures.draw_at(ci, Textures.soft(), rect.get_center() - Vector2(0, rect.size.y * 0.08), Vector2(w * 0.5, w * 0.5), Color(1, 0.85, 0.4, 0.25))
 	var ink := Palette.GOLD if lit else (Color(Palette.GOLD, 0.7) if state == "open" else (Color(0, 0, 0, 0.25) if light else Color(1, 1, 1, 0.3)))
-	ScreenKit.centered_text(ci, letter if state != "locked" else "?", rect.get_center() + Vector2(0, rect.size.y * 0.04), int(w * 0.42), ink, UiTheme.display_font())
+	if tint.a > 0.0 and not lit:
+		ink = Color(1, 1, 1, 0.55)
+	ScreenKit.centered_text(ci, letter if state != "locked" or tint.a > 0.0 else "?", rect.get_center() + Vector2(0, rect.size.y * 0.04), int(w * 0.42), ink, UiTheme.display_font())
 
 
 ## A rectangle whose top is a half circle.

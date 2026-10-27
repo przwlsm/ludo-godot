@@ -13,7 +13,6 @@ func setup(params: Dictionary) -> void:
 
 func _ready() -> void:
 	var hall: Dictionary = Cups.hall(_hall_id) if Cups.hall(_hall_id) != null else Cups.HALLS[Cups.HALLS.size() - 1]
-	var index := Cups.HALLS.find(hall)
 	var profile := App.profiles.profile
 	var won: bool = profile.thrones.has(hall.id)
 	add_child(EmeraldBackdrop.new(Vector2(0.5, 0.48), false))
@@ -32,11 +31,11 @@ func _ready() -> void:
 	add_child(arches)
 	var column := Kit.page(self, 14, 20)
 	column.add_child(Kit.header("Throne Hall", "back", go_back, func() -> void: App.router.go(App.COLLECTION), true))
-	column.add_child(Kit.caps("Royal Road · Hall %s" % ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"][index], Palette.GOLD, 15))
+	column.add_child(Kit.caps("Royal Road · Cup throne", Palette.GOLD, 15))
 	var name := Kit.title(hall.name.replace(" of ", " of\n") if hall.name.length() > 12 else hall.name, 60, Palette.EMERALD_TEXT)
 	column.add_child(name)
-	column.add_child(Kit.body("The final throne. Earned, never bought." if index == Cups.HALLS.size() - 1 else "Win the %s to claim this throne." % hall.name, 20, Palette.EMERALD_MUTED))
-	var stage := Showcase3D.new(Showpieces.throne(true), 10.5, 1.8)
+	column.add_child(Kit.body("%s Win the %s cup to claim it." % [ThroneStyles.of(_hall_id).tagline, hall.name], 20, Palette.EMERALD_MUTED, true))
+	var stage := Showcase3D.new(ThroneModel.build(_hall_id), 13.0, 2.2)
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.custom_minimum_size = Vector2(0, 460)
 	column.add_child(stage)

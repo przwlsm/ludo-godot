@@ -7,7 +7,6 @@ extends Control
 ## medals; and the way to the collection, the store and settings.
 
 const RANKS := [[0, "Rookie"], [5, "Squire"], [10, "Knight"], [15, "Baron"], [20, "Duke"], [25, "Royal"], [30, "Grandmaster"]]
-const NUMERALS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 
 var _time := 0.0
 ## Controls redrawn every frame for their motion (the avatar ring, the XP shine).
@@ -281,7 +280,7 @@ func _trophies(profile: Profile) -> Control:
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_constant_override("separation", 6)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
-		cell.add_child(Arch.control("won" if has else "locked", 78, NUMERALS[index] if has else "R"))
+		cell.add_child(Arch.control("won" if has else "locked", 78, "R"))
 		var shelf := Control.new()
 		shelf.custom_minimum_size = Vector2(0, 10)
 		shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE

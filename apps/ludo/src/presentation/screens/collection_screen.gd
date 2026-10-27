@@ -96,14 +96,13 @@ func _show(hall_id: String) -> void:
 		child.queue_free()
 	var hall: Dictionary = Cups.hall(hall_id)
 	var won: bool = App.profiles.profile.thrones.has(hall_id)
-	var showcase := Showcase3D.new(Showpieces.throne(true), 11.0, 1.9)
+	var showcase := Showcase3D.new(ThroneModel.build(hall_id), 13.5, 2.2)
 	showcase.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# A throne still to win stands in shadow.
 	showcase.modulate = Color.WHITE if won else Color(0.45, 0.5, 0.48, 0.85)
 	_spot.add_child(showcase)
-	var index := Cups.HALLS.find(hall) + 1
 	_caption.text = ("%s throne" % Kit.hall_short(hall)).to_upper() if won else "%s THRONE · LOCKED" % Kit.hall_short(hall).to_upper()
-	_detail.text = "Won in Royal Road Cup %s" % ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"][index] if won else "Win the %s to claim it" % hall.name
+	_detail.text = "Won in the %s cup" % hall.name if won else "Win the %s cup to claim it" % hall.name
 	App.feedback.tap()
 
 
@@ -149,7 +148,8 @@ func _throne_tile(hall: Dictionary) -> Control:
 	var won: bool = App.profiles.profile.thrones.has(hall.id)
 	art.draw.connect(func() -> void:
 		var w := 76.0
-		Arch.paint(art, Rect2(Vector2((art.size.x - w) / 2.0, 6), Vector2(w, w * 1.35)), "won" if won else "locked")
+		Arch.paint(art, Rect2(Vector2((art.size.x - w) / 2.0, 6), Vector2(w, w * 1.35)), "won" if won else "locked", "", false, ThroneStyles.color(hall.id, "top").lightened(0.1))
+		Icon.paint(art, "throne", Rect2(Vector2(art.size.x / 2.0 - 20, 6 + w * 0.62 - 20), Vector2(40, 40)), Color(1, 1, 1, 0.95 if won else 0.6))
 	)
 	if hall.id == _selected:
 		card.highlight(Palette.GOLD, 3.0)

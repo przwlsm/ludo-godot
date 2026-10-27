@@ -3,17 +3,24 @@ extends SubViewportContainer
 ## A live 3D showpiece in the UI (the pawn on its pedestal, a throne): lit like
 ## a product shot on a transparent background, turning slowly and floating.
 ## Drag sideways to spin it; it keeps the spin and eases back to its idle turn.
+## Off screen it can be frozen on its last frame (set_live) to save the phone
+## the work.
 
 ## The model to show; its foot at the origin.
 var model: Node3D
 ## Camera distance and the height it looks at, in model units.
 var distance := 4.0
 var look_height := 1.0
+## The back light's colour: a hall's accent rims its throne.
+var rim_color := Color("#d8ffe8")
 var _viewport: SubViewport
 var _turntable: Node3D
 var _spin := 0.35
 var _drag_from := -1.0
 var _time := 0.0
+var _live := true
+## Frames still to draw before a showpiece that is not live holds still.
+var _hold := 0
 
 
 func _init(p_model: Node3D, p_distance := 4.0, p_look_height := 1.0) -> void:
@@ -46,7 +53,7 @@ func _ready() -> void:
 	_viewport.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-20, 150, 0)
-	rim.light_color = Color("#d8ffe8")
+	rim.light_color = rim_color
 	rim.light_energy = 0.7
 	_viewport.add_child(rim)
 	var camera := Camera3D.new()
@@ -55,10 +62,29 @@ func _ready() -> void:
 	camera.look_at_from_position(Vector3(0, look_height + distance * 0.32, distance), Vector3(0, look_height, 0))
 	_turntable = Node3D.new()
 	_viewport.add_child(_turntable)
+	# A three-quarter view to start, the way a showpiece is photographed.
+	_turntable.rotation.y = -0.45
 	_turntable.add_child(model)
+	set_live(_live)
+
+
+## Live: turning every frame. Not live: a few more frames (so a new one is
+## drawn at its real size), then held still.
+func set_live(on: bool) -> void:
+	_live = on
+	_hold = 4
+	set_process(true)
+	if _viewport != null:
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
 func _process(delta: float) -> void:
+	if not _live:
+		_hold -= 1
+		if _hold <= 0:
+			_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			set_process(false)
+		return
 	_time += delta
 	if _drag_from < 0.0:
 		_spin = lerpf(_spin, 0.35, minf(1.0, delta * 1.5))
