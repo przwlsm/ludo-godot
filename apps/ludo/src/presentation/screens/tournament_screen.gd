@@ -16,8 +16,9 @@ var _gems: CurrencyChip
 func _ready() -> void:
 	var profile := App.profiles.profile
 	var column := ScreenKit.page(self)
-	_coins = CurrencyChip.new("coin", profile.coins)
-	_gems = CurrencyChip.new("gem", profile.gems)
+	var open_pass := func() -> void: App.router.go(App.PASS)
+	_coins = CurrencyChip.new("coin", profile.coins, open_pass)
+	_gems = CurrencyChip.new("gem", profile.gems, open_pass)
 	column.add_child(Kit.header("Weekly League", "back", go_back))
 	var content := ScreenKit.scroller(column, 16)
 	var parts := [_hero()]
@@ -51,14 +52,10 @@ func _hero() -> Control:
 	var tint := Color(WeeklyTournament.DIVISION_COLORS[division - 1])
 	var card := CardButton.new(Palette.NAVY_HERO_TOP, 26, Palette.NAVY_HERO_BOTTOM)
 	card.enabled = false
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := Kit.vbox(12, true)
 	card.add_child(column)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 18)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var top := Kit.hbox(18, true)
 	column.add_child(top)
 	top.add_child(_shield(tint, division, 120))
 	var texts := VBoxContainer.new()
@@ -91,8 +88,7 @@ func _hero() -> Control:
 func _last_week(last: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiTheme.card(Palette.SURFACE, UiTheme.RADIUS, 8, Palette.GOLD))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var row := Kit.hbox(16)
 	card.add_child(row)
 	row.add_child(ScreenKit.icon_tile("trophy", Palette.GOLD, 80))
 	var texts := VBoxContainer.new()
@@ -126,13 +122,11 @@ func _last_week(last: Dictionary) -> Control:
 func _prizes() -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiTheme.card())
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	var column := Kit.vbox(10)
 	card.add_child(column)
 	for tier in PRIZE_TIERS:
 		var prize := WeeklyTournament.prize(tier[0])
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		var row := Kit.hbox(8)
 		var label := UiTheme.label(tier[1], UiTheme.LABEL, Palette.TEXT, 700)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
@@ -148,8 +142,7 @@ func _prizes() -> Control:
 ## The standings as a podium list: the top three on large pills in muted gold,
 ## silver and bronze, everyone else on slim rows, each with a portrait.
 func _leaderboard() -> Control:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	var column := Kit.vbox(10)
 	var board := App.tournament.standings()
 	for i in board.size():
 		column.add_child(_podium_row(board[i], i + 1) if i < 3 else _rank_row(board[i], i + 1))
@@ -158,23 +151,21 @@ func _leaderboard() -> Control:
 
 func _podium_row(entry: Dictionary, rank: int) -> Control:
 	var row := PanelContainer.new()
-	var box := UiTheme.card(PILLS[rank - 1], UiTheme.PILL, 10, Color.TRANSPARENT, 0)
+	var box := UiTheme.ink_box(PILLS[rank - 1], UiTheme.PILL)
 	box.content_margin_left = 12
 	box.content_margin_right = 28
 	box.content_margin_top = 12
-	box.content_margin_bottom = 12
+	box.content_margin_bottom = 12 + int(UiTheme.HARD_LIP)
 	row.add_theme_stylebox_override("panel", box)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 18)
+	var line := Kit.hbox(18)
 	row.add_child(line)
 	line.add_child(_portrait(entry, 92.0 if rank == 1 else 78.0))
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_theme_constant_override("separation", -4)
-	var points := HBoxContainer.new()
-	points.add_theme_constant_override("separation", 8)
-	points.add_child(UiTheme.label(str(entry.points), 58 if rank == 1 else 48, Color.WHITE, 300))
+	var points := Kit.hbox(8)
+	points.add_child(UiTheme.label(str(entry.points), 58 if rank == 1 else 48, Color.WHITE, 800))
 	var unit := UiTheme.label("pt" if entry.points == 1 else "pts", UiTheme.CAPTION, Color(1, 1, 1, 0.75), 600)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_END
 	points.add_child(unit)
@@ -192,8 +183,7 @@ func _rank_row(entry: Dictionary, rank: int) -> Control:
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8
 	row.add_theme_stylebox_override("panel", box)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
+	var line := Kit.hbox(14)
 	row.add_child(line)
 	var tile := Control.new()
 	tile.custom_minimum_size = Vector2(52, 52)

@@ -1,5 +1,5 @@
 extends Control
-## The first screen: the Royal Road mark, the 3D board floating over the
+## The first screen: the Ludo Rumble mark, the 3D board floating over the
 ## emerald, "Every roll starts a story.", and the way in. Create Account asks
 ## for the player's name; Continue as Guest goes straight in. Sign in waits
 ## for online accounts.
@@ -10,13 +10,12 @@ func _ready() -> void:
 	var column := Kit.page(self, 30, 34)
 	column.add_theme_constant_override("separation", 14)
 
-	var brand := HBoxContainer.new()
-	brand.add_theme_constant_override("separation", 14)
+	var brand := Kit.hbox(14)
 	brand.add_child(Kit.tile("R", Palette.GOLD, 62, Palette.ON_GOLD))
 	var names := VBoxContainer.new()
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	names.add_theme_constant_override("separation", -2)
-	names.add_child(Kit.caps("Royal Road", Palette.EMERALD_TEXT, 22))
+	names.add_child(Kit.caps("Ludo Rumble", Palette.EMERALD_TEXT, 22))
 	names.add_child(Kit.caps("Ludo, elevated.", Palette.EMERALD_MUTED, 13))
 	brand.add_child(names)
 	column.add_child(brand)
@@ -51,7 +50,7 @@ func _ready() -> void:
 
 	var create := CtaButton.new("Create account", "primary", true, 96)
 	create.pressed.connect(func() -> void:
-		Sheet.name_entry(self, "What should we call you?", "Start playing", func(name: String) -> void:
+		NameSheet.open(self, "What should we call you?", "Start playing", func(name: String) -> void:
 			App.profiles.rename(name)
 			_enter()
 		)

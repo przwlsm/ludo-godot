@@ -78,8 +78,7 @@ func _select(hall_id: String) -> void:
 
 func _hall_details(hall: Dictionary) -> Control:
 	var profile := App.profiles.profile
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var row := Kit.hbox(16)
 	var wins: int = profile.thrones.get(hall.id, 0)
 	row.add_child(ThroneArt.new(hall.id, wins > 0, 104))
 	var texts := VBoxContainer.new()
@@ -87,8 +86,7 @@ func _hall_details(hall: Dictionary) -> Control:
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_theme_constant_override("separation", 4)
 	row.add_child(texts)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
+	var head := Kit.hbox(8)
 	head.add_child(UiTheme.label(hall.name, UiTheme.BODY, Palette.TEXT, 800))
 	if wins > 0:
 		head.add_child(ScreenKit.tag("WON ×%d" % wins, Palette.GOLD, Palette.ON_GOLD, 17))
@@ -107,8 +105,7 @@ func _hall_details(hall: Dictionary) -> Control:
 
 
 func _money_line(label: String, coins: int, gems: int) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 6)
+	var line := Kit.hbox(6)
 	line.add_child(UiTheme.label(label + ":", UiTheme.CAPTION, Palette.SUBTLE))
 	line.add_child(Icon.new("coin", 26))
 	line.add_child(UiTheme.label(CurrencyChip.format(coins), UiTheme.CAPTION, Palette.TEXT, 800))

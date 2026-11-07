@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func _state(points := 0, games := 0, division := 1) -> TournamentState:

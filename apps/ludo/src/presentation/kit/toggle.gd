@@ -1,7 +1,7 @@
 class_name Toggle
 extends Control
-## A sliding switch: gold when on, a muted track when off, the knob gliding
-## between them.
+## A sliding switch: green in an ink outline when on, a muted track when off,
+## the knob gliding between them.
 
 signal toggled(on: bool)
 
@@ -27,19 +27,25 @@ func _gui_input(event: InputEvent) -> void:
 	var tap := event as InputEventMouseButton
 	if tap == null or tap.pressed or tap.button_index != MOUSE_BUTTON_LEFT:
 		return
+	accept_event()
+	flip()
+
+
+## Switches over with the knob gliding across, as if tapped (e.g. when the
+## whole row it sits in is tapped).
+func flip() -> void:
 	on = not on
-	App.feedback.tap()
+	UiFeedback.tap()
 	create_tween().tween_method(func(v: float) -> void:
 		_knob = v
 		queue_redraw()
 	, _knob, 1.0 if on else 0.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	accept_event()
 	toggled.emit(on)
 
 
 func _draw() -> void:
 	var s := size
-	Smooth.rounded_rect(self, Rect2(Vector2.ZERO, s), s.y / 2.0, Palette.TRACK.lerp(Palette.GOLD, _knob))
+	Smooth.rounded_rect(self, Rect2(Vector2.ZERO, s), s.y / 2.0, Palette.TRACK.lerp(Palette.GREEN_FILL, _knob), 1.5, UiTheme.GLASS_EDGE)
 	var radius := s.y / 2.0 - 5.0
 	var x := lerpf(s.y / 2.0, s.x - s.y / 2.0, _knob)
 	Textures.draw_at(self, Textures.soft(), Vector2(x, s.y / 2.0 + 2), radius * 1.2, Color(0, 0, 0, 0.18))

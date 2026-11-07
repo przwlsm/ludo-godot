@@ -3,7 +3,16 @@ node_modules/
 
 # Godot
 .godot/
-*.import
+# Shared addons copied in by `godot-tools sync`; the source is in packages/.
+apps/*/addons/godot_kit/
 build/
 export_credentials.cfg
+# Server settings (see apps/<game>/supabase.example.cfg).
+apps/*/supabase.cfg
 *.keystore
+
+# Android build template and build outputs
+apps/*/android/
+*.aab
+*.apk
+*.jks

@@ -1,15 +1,26 @@
 extends Control
-## Royal Store: the wallet with a "+" for more; Boards, Dice, Pawns and Themes;
-## a featured card for the tab (the finest thing not owned yet); then "Fresh
-## arrivals", two to a row, each in its own colour with its 3D art and price.
-## Dice open the Dice Vault, pawns the Pawn Atelier, themes their live preview.
+## Royal Store, from the Royal Ludo Champions design: the cosmetic-only ribbon;
+## category pills (Boards, Dice, Pawns, Table Styles); the featured item as a
+## hero card with its art, rarity and an Unlock button on the price shelf; the
+## Royal Pass and Lucky Spin side by side; rarity filters; the items two to a
+## row; and the 3D Dice Vault strip. Dice open the Dice Vault, pawns the Pawn
+## Atelier, table styles their live preview, boards a close-up sheet.
 
-const TABS := ["Boards", "Dice", "Pawns", "Themes"]
-const KINDS := [Cosmetics.BOARD, Cosmetics.DICE, Cosmetics.PAWN, Cosmetics.TABLE]
-## Card colours for the arrivals grid, by rarity.
-const CARD_TINTS := {"Classic": Color("#6e7a72"), "Rare": Color("#3f6f8f"), "Epic": Color("#7a4f86"), "Legendary": Color("#5a2a5e")}
+## [label, icon, kind].
+const TABS := [
+	["Boards", "dashboard", Cosmetics.BOARD],
+	["Dice", "casino", Cosmetics.DICE],
+	["Pawns", "token", Cosmetics.PAWN],
+	["Table Styles", "table_restaurant", Cosmetics.TABLE],
+]
+const RARITIES := ["All", "Classic", "Rare", "Epic", "Legendary"]
+const SECTION := {
+	Cosmetics.BOARD: ["palette", "Board Arenas"], Cosmetics.DICE: ["casino", "Dice Finishes"],
+	Cosmetics.PAWN: ["token", "Signature Pawns"], Cosmetics.TABLE: ["table_restaurant", "Table Styles"],
+}
 
 var _tab := 0
+var _rarity := 0
 var _body: VBoxContainer
 
 
@@ -18,29 +29,7 @@ func setup(params: Dictionary) -> void:
 
 
 func _ready() -> void:
-	var column := ScreenKit.tab_page(self, App.STORE)
-	column.add_child(Kit.header("Royal Store", "avatar", func() -> void: App.router.go(App.PROFILE), func() -> void: App.router.go(App.COLLECTION)))
-	var wallet := HBoxContainer.new()
-	wallet.alignment = BoxContainer.ALIGNMENT_CENTER
-	wallet.add_theme_constant_override("separation", 12)
-	wallet.add_child(WalletPill.new())
-	var more := PressButton.new("", "secondary", "plus", 56, 22)
-	more.custom_minimum_size = Vector2(56, 56)
-	more.radius = 16.0
-	more.set_kind("secondary")
-	more.pressed.connect(func() -> void: App.router.go(App.PASS))
-	wallet.add_child(more)
-	column.add_child(wallet)
-	var tabs := Segmented.new(TABS, _tab, "light", [], 76)
-	tabs.changed.connect(func(i: int) -> void:
-		_tab = i
-		_fill()
-	)
-	column.add_child(tabs)
-	var content := ScreenKit.scroller(column, 16)
-	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 18)
-	content.add_child(_body)
+	_body = ScreenKit.page_scroller(HubFrame.body(self, App.STORE), 30, 30, 15)
 	_fill()
 	App.profiles.changed.connect(func(_p: Profile) -> void: _fill())
 
@@ -53,11 +42,14 @@ func go_back() -> void:
 	App.router.go(App.HOME)
 
 
+func _kind() -> String:
+	return TABS[_tab][2]
+
+
 func _items() -> Array:
-	var kind: String = KINDS[_tab]
-	if kind == Cosmetics.TABLE:
+	if _kind() == Cosmetics.TABLE:
 		return TableCatalog.order()
-	return Cosmetics.ids_of(kind)
+	return Cosmetics.ids_of(_kind())
 
 
 func _fill() -> void:
@@ -65,19 +57,86 @@ func _fill() -> void:
 		child.queue_free()
 	var items := _items()
 	var featured := _featured_id(items)
-	var parts: Array = [_featured(featured), Kit.section("Curated for you", "Fresh arrivals", "%d items" % items.size())]
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
-	for id: String in items:
-		if id != featured:
-			grid.add_child(_card(id))
-	parts.append(grid)
+	var parts: Array = [_ribbon(), _tabs(), _hero(featured), _offers(), _filters(items.size()), _grid(items, featured)]
+	if _kind() != Cosmetics.DICE:
+		parts.append(_dice_vault())
 	for part in parts:
 		_body.add_child(part)
-	Kit.reveal(parts)
 
+
+# ---------- top ----------
+
+func _ribbon() -> Control:
+	var panel := PanelContainer.new()
+	var box := UiTheme.card(Color(Palette.HIGH, 0.7), UiTheme.PILL, 6)
+	box.content_margin_left = 22
+	box.content_margin_right = 22
+	box.content_margin_top = 7
+	box.content_margin_bottom = 7
+	panel.add_theme_stylebox_override("panel", box)
+	var row := Kit.hbox(7)
+	panel.add_child(row)
+	row.add_child(Symbol.new("verified", 30, Palette.GOLD_DIM, true))
+	var line := Royal.caps("100% cosmetic only · Zero pay-to-win", UiTheme.LABEL_SM, Palette.ON_SURFACE)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(line)
+	row.add_child(Symbol.new("shield", 26, Palette.PRIMARY))
+	row.add_child(Royal.caps("Fair dice", 17, Palette.ON_VARIANT))
+	return panel
+
+
+## The category pills, sliding sideways.
+func _tabs() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.custom_minimum_size = Vector2(0, 70)
+	var row := Kit.hbox(7)
+	scroll.add_child(row)
+	for i in TABS.size():
+		var spec: Array = TABS[i]
+		var count := (TableCatalog.order() if spec[2] == Cosmetics.TABLE else Cosmetics.ids_of(spec[2])).size()
+		row.add_child(_pill("%s (%d)" % [spec[0], count], spec[1], i == _tab, UiTheme.LABEL_MD, func() -> void:
+			_tab = i
+			_rarity = 0
+			_fill()
+		))
+	return scroll
+
+
+## A pill button: gold with dark text when on, dark surface otherwise.
+func _pill(text: String, icon: String, on: bool, font_size: int, action: Callable, off_ink := Palette.ON_VARIANT) -> Control:
+	var font := UiTheme.display_font(700)
+	var icon_size := font_size * 1.3 if icon != "" else 0.0
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 44 + (icon_size + 7 if icon != "" else 0.0)
+	var pill := Control.new()
+	pill.custom_minimum_size = Vector2(width, font_size * 2.6)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	pill.draw.connect(func() -> void:
+		var rect := Rect2(Vector2.ZERO, pill.size)
+		if on:
+			Smooth.rounded_rect(pill, Rect2(rect.position + Vector2(0, 3), rect.size), rect.size.y / 2.0, Color(0, 0, 0, 0.35))
+		Smooth.rounded_rect(pill, rect, rect.size.y / 2.0, Palette.SECONDARY_C if on else Palette.CONTAINER)
+		var ink := Palette.ON_SECONDARY_C if on else off_ink
+		var x := 22.0
+		if icon != "":
+			Symbol.paint(pill, icon, Vector2(x + icon_size / 2.0, rect.size.y / 2.0), icon_size, ink, on)
+			x += icon_size + 7
+		pill.draw_string(font, Vector2(x, rect.size.y / 2.0 + font_size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	)
+	pill.gui_input.connect(func(event: InputEvent) -> void:
+		var tap := event as InputEventMouseButton
+		if tap != null and not tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT and not on:
+			App.feedback.tap()
+			action.call()
+	)
+	return pill
+
+
+# ---------- the featured item ----------
 
 ## The finest item not owned yet (or the finest of all once everything is owned).
 func _featured_id(items: Array) -> String:
@@ -92,118 +151,175 @@ func _featured_id(items: Array) -> String:
 	return best
 
 
-func _art(id: String) -> Texture2D:
-	match Cosmetics.kind_of(id):
-		Cosmetics.BOARD:
-			return Art.texture("iso_board_" + id)
-		Cosmetics.DICE:
-			return Art.texture("iso_dice_" + id)
-		Cosmetics.PAWN:
-			return Art.texture("pawn_crown_" + id)
-	return load("res://assets/store/%s.jpg" % id)
-
-
-func _featured(id: String) -> Control:
-	var rarity := Cosmetics.rarity_of(id)
-	var top: Color = Color("#5a2e66") if rarity == "Legendary" else CARD_TINTS.get(rarity, Palette.BRAND).lightened(0.1)
-	var card := CardButton.new(top, 0, top.darkened(0.35), 34)
-	card.custom_minimum_size = Vector2(0, 400)
+## The featured item as the hero card.
+func _hero(id: String) -> Control:
+	var card := StoreItems.hero_card(id, TABS[_tab][0].trim_suffix("s"), func() -> void: Purchase.act(self, id))
 	card.pressed.connect(func() -> void: _open(id))
-	var stage := Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
-	card.add_child(stage)
-	var table := Cosmetics.kind_of(id) == Cosmetics.TABLE
-	var art: Control
-	if table:
-		art = ScreenKit.rounded_image(_art(id), 26, 1.1)
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.modulate = Color(1, 1, 1, 0.9)
-		stage.add_child(art)
-		var shade := ScreenKit.gradient_rect(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.75), 30)
-		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		stage.add_child(shade)
-	else:
-		var image := TextureRect.new()
-		image.texture = _art(id)
-		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage.add_child(image)
-		stage.resized.connect(func() -> void:
-			image.size = Vector2(stage.size.x * 0.56, stage.size.y * 0.8)
-			image.position = Vector2(stage.size.x * 0.44, stage.size.y * 0.08)
-			image.pivot_offset = image.size / 2.0
-		)
-		if not App.preferences.get_flag("reduced_motion"):
-			var bob := image.create_tween().set_loops()
-			bob.tween_property(image, "rotation", 0.05, 2.0).set_trans(Tween.TRANS_SINE)
-			bob.tween_property(image, "rotation", -0.04, 2.0).set_trans(Tween.TRANS_SINE)
-	var texts := VBoxContainer.new()
-	texts.position = Vector2(30, 34)
-	texts.add_theme_constant_override("separation", 12)
-	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(texts)
-	var badge := ScreenKit.tag(rarity.to_upper(), Color(0, 0, 0, 0), Palette.GOLD, 14)
-	var badge_box := badge.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	badge_box.set_border_width_all(2)
-	badge_box.border_color = Palette.GOLD
-	badge.add_theme_stylebox_override("panel", badge_box)
-	texts.add_child(badge)
-	var name := Kit.title(Cosmetics.name_of(id) if not table else TableCatalog.info(id).name, 48, Color.WHITE)
-	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name.custom_minimum_size.x = 300 if not table else 560
-	texts.add_child(name)
-	var blurb := {Cosmetics.BOARD: "Board skin · Every seat in new colours", Cosmetics.DICE: "Dice finish · Cosmetic only", Cosmetics.PAWN: "Signature pawn · Crowned pieces", Cosmetics.TABLE: TableCatalog.info(id).blurb if table else ""}
-	texts.add_child(Kit.body(blurb.get(Cosmetics.kind_of(id), ""), 19, Color(1, 1, 1, 0.7), true))
-	var price := PressButton.new(Purchase.label(id), "primary", "", 64, 19)
-	price.custom_minimum_size.x = 250
-	price.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texts.add_child(price)
 	return card
+
+
+# ---------- offers ----------
+
+## The Royal Pass and Lucky Spin, as the design's two small offer cards.
+func _offers() -> Control:
+	var row := Kit.hbox(22)
+	var ready := App.profiles.claimable_count()
+	var pass_card := _offer(Royal.tag("Season %d" % App.profiles.season(), Palette.TERTIARY_C, Palette.ON_TERTIARY), "workspace_premium", Palette.SECONDARY_C,
+		"Royal Pass", "%d rewards ready" % ready if ready > 0 else "Free and royal rewards", "Open", "primary")
+	pass_card.pressed.connect(func() -> void: App.router.go(App.PASS))
+	row.add_child(pass_card)
+	var daily := App.profiles.can_spin()
+	var spin := _offer(Royal.tag("Daily", Palette.PRIMARY_C, Palette.ON_PRIMARY_C), "toys", Palette.PRIMARY_C,
+		"Lucky Spin", "%d spins a day, the first free" % LuckySpin.PER_DAY, "Spin now" if daily else "Tomorrow", "primary" if daily else "light")
+	spin.pressed.connect(func() -> void: add_child(CoinsSheet.new(self)))
+	row.add_child(spin)
+	return row
+
+
+func _offer(tag: Control, icon: String, wash: Color, title: String, line: String, button: String, kind: String) -> CardButton:
+	var card := CardButton.new(Palette.HIGH, 22, Color.TRANSPARENT, UiTheme.RADIUS, 0.0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.glow(Vector2(1, 0), Vector2(-20, 20), 90, Color(wash, 0.22))
+	var column := Kit.vbox(4, true)
+	card.add_child(column)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(top)
+	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tag)
+	top.add_child(Symbol.new(icon, 37, Palette.GOLD_DIM))
+	column.add_child(Royal.gap(7))
+	column.add_child(Royal.head(title, 28, Palette.ON_SURFACE, 700))
+	column.add_child(Royal.text(line, UiTheme.BODY_SM, Palette.ON_VARIANT))
+	column.add_child(Royal.gap(15))
+	var go := PressButton.new(button, kind, "", 56, UiTheme.LABEL_SM)
+	go.radius = 28.0
+	go.set_kind(kind)
+	go.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(go)
+	return card
+
+
+# ---------- the items ----------
+
+func _filters(count: int) -> Control:
+	var column := Kit.vbox(15)
+	var spec: Array = SECTION[_kind()]
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title := Royal.icon_label(spec[0], Royal.head(spec[1], UiTheme.HEAD_SM, Palette.ON_SURFACE, 700), Palette.GOLD_DIM, 44, false, 7)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var available := Royal.text("%d Available" % count, UiTheme.BODY_SM, Palette.OUTLINE)
+	available.clip_text = false
+	available.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(available)
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.custom_minimum_size = Vector2(0, 52)
+	column.add_child(scroll)
+	var row := Kit.hbox(7)
+	scroll.add_child(row)
+	for i in RARITIES.size():
+		var label: String = RARITIES[i] if i > 0 else "All %s" % TABS[_tab][0]
+		row.add_child(_pill(label, "", i == _rarity, UiTheme.LABEL_SM, func() -> void:
+			_rarity = i
+			_fill()
+		, Palette.GOLD_DIM if RARITIES[i] == "Legendary" else Palette.ON_VARIANT))
+	return column
+
+
+func _grid(items: Array, featured: String) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 22)
+	for id: String in items:
+		if id == featured and _rarity == 0:
+			continue
+		if _rarity > 0 and Cosmetics.rarity_of(id) != RARITIES[_rarity]:
+			continue
+		grid.add_child(_card(id))
+	return grid
 
 
 func _card(id: String) -> Control:
-	var rarity := Cosmetics.rarity_of(id)
-	var tint: Color = CARD_TINTS.get(rarity, Palette.BRAND)
-	var card := CardButton.new(tint.lightened(0.05), 12, tint.darkened(0.25), 26)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if Purchase.is_equipped(id):
-		card.highlight(Palette.GOLD, 4.0)
+	var card := StoreItems.item_card(id, func() -> void: Purchase.act(self, id))
 	card.pressed.connect(func() -> void: _open(id))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(column)
-	var plate := Control.new()
-	plate.custom_minimum_size = Vector2(0, 170)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var art := _art(id)
-	var table := Cosmetics.kind_of(id) == Cosmetics.TABLE
-	plate.draw.connect(func() -> void:
-		Smooth.rounded_rect(plate, Rect2(Vector2.ZERO, plate.size), 20, Color(1, 1, 1, 0.12))
-		if art != null and not table:
-			var side := minf(plate.size.x, plate.size.y) * 0.95
-			plate.draw_texture_rect(art, Rect2((plate.size - Vector2(side, side)) / 2.0, Vector2(side, side)), false)
-	)
-	if table and art != null:
-		var image := ScreenKit.rounded_image(art, 20, 1.2)
-		image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		plate.add_child(image)
-	column.add_child(plate)
-	var name := UiTheme.label(Cosmetics.name_of(id), UiTheme.CAPTION, Color.WHITE, 700)
-	name.clip_text = true
-	column.add_child(name)
-	var meta := HBoxContainer.new()
-	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var label := Kit.caps(rarity, Color(1, 1, 1, 0.65), 13)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meta.add_child(label)
-	meta.add_child(Purchase.tag(id, true))
-	column.add_child(meta)
 	return card
 
+
+# ---------- the dice vault ----------
+
+## Every dice finish in a sideways strip; each opens the Dice Vault.
+func _dice_vault() -> Control:
+	var column := Kit.vbox(7)
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title := Royal.icon_label("casino", Royal.head("3D Dice Vault", UiTheme.HEAD_SM, Palette.ON_SURFACE, 700), Palette.GOLD_DIM, 44, false, 7)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var ids := Cosmetics.ids_of(Cosmetics.DICE)
+	var count := Royal.text("%d finishes" % ids.size(), UiTheme.BODY_SM, Palette.OUTLINE)
+	count.clip_text = false
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(count)
+	column.add_child(Royal.text("Collectible dice with their own look, every roll still fair", UiTheme.BODY_SM, Palette.ON_VARIANT))
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	column.add_child(scroll)
+	var row := Kit.hbox(22)
+	scroll.add_child(Kit.pad(row, 0, 15, 0, 22))
+	for id: String in ids:
+		row.add_child(_dice(id))
+	return column
+
+
+func _dice(id: String) -> Control:
+	var card := CardButton.new(Palette.CONTAINER, 22, Color.TRANSPARENT, UiTheme.RADIUS, 0.0)
+	card.custom_minimum_size = Vector2(266, 0)
+	card.pressed.connect(func() -> void: App.router.go(App.VAULT, {"id": id}))
+	var column := Kit.vbox(4, true)
+	card.add_child(column)
+	var art := StoreItems.art_of(id)
+	var tray := Control.new()
+	tray.custom_minimum_size = Vector2(118, 118)
+	tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray.draw.connect(func() -> void:
+		Smooth.rounded_rect(tray, Rect2(Vector2.ZERO, tray.size), 30, Palette.LOW)
+		if art != null:
+			tray.draw_texture_rect(art, Rect2(Vector2(14, 14), tray.size - Vector2(28, 28)), false)
+		if Purchase.is_equipped(id):
+			Smooth.circle(tray, Vector2(tray.size.x - 12, 12), 7, Palette.MINT)
+	)
+	column.add_child(tray)
+	column.add_child(Royal.gap(11))
+	var name := Royal.head(Cosmetics.name_of(id), UiTheme.LABEL_MD, Palette.ON_SURFACE, 700)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.clip_text = true
+	column.add_child(name)
+	var rarity := Royal.text(Cosmetics.rarity_of(id), 20, Palette.rarity(Cosmetics.rarity_of(id)).lightened(0.3))
+	rarity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(rarity)
+	column.add_child(Royal.gap(15))
+	var owned := App.profiles.profile.owns(id)
+	var equipped := Purchase.is_equipped(id)
+	var gems := Cosmetics.currency_of(id) == Cosmetics.GEMS
+	var label := "Equipped" if equipped else ("Equip" if owned else ("Pass" if Cosmetics.price_of(id) <= 0 else CurrencyChip.format(Cosmetics.price_of(id))))
+	var kind := "quiet" if equipped else ("light" if owned or Cosmetics.price_of(id) <= 0 else ("secondary" if gems else "primary"))
+	var icon := "" if equipped or owned or Cosmetics.price_of(id) <= 0 else ("diamond" if gems else "monetization_on")
+	var go := PressButton.new(label, kind, icon, 52, 19)
+	go.radius = 26.0
+	go.set_kind(kind)
+	go.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(go)
+	return card
+
+
+# ---------- opening an item ----------
 
 func _open(id: String) -> void:
 	match Cosmetics.kind_of(id):
@@ -220,9 +336,9 @@ func _open(id: String) -> void:
 ## A board skin up close: its 3D art, rarity and the buy or equip button.
 func _board_sheet(id: String) -> void:
 	var sheet := Sheet.new(Cosmetics.name_of(id))
-	sheet.add(Kit.caps("%s board skin" % Cosmetics.rarity_of(id), Palette.rarity(Cosmetics.rarity_of(id)), 15))
+	sheet.add(Kit.caps("%s board skin" % Cosmetics.rarity_of(id), Palette.rarity(Cosmetics.rarity_of(id)).lightened(0.3), 15))
 	var image := TextureRect.new()
-	image.texture = _art(id)
+	image.texture = StoreItems.art_of(id)
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	image.custom_minimum_size = Vector2(0, 360)

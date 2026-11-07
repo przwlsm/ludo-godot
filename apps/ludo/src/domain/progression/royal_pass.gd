@@ -1,18 +1,12 @@
 class_name RoyalPass
-## The Royal Pass: a season of 30 tiers climbed with XP from matches. Every tier
-## pays on the free track; the Royal track pays more and holds the best boards
-## and dice, and is unlocked once per season with gems.
+## The season pass (spec section 7, server season_tier_reward): a calendar
+## month of 30 tiers, 150 season XP each. Every tier pays coins on the free
+## track, plus gems on every 5th; the premium (Royal) track pays more and is
+## unlocked once per season for 250 gems.
 
 const TIERS := 30
 const TIER_XP := 150
-const ROYAL_GEMS := 300
-## Coins to buy one tier's worth of XP.
-const TIER_COINS := 600
-
-const FREE_ITEMS := {5: "ruby", 10: "ocean", 15: "mint", 20: "forest", 25: "gold", 30: "sunset"}
-const ROYAL_ITEMS := {
-	1: "royal-dice", 5: "neon", 10: "galaxy", 15: "heritage", 20: "midnight", 25: "obsidian", 30: "royal",
-}
+const ROYAL_GEMS := 250
 
 ## XP that fills every tier; XP past this is not kept.
 const MAX_XP := TIERS * TIER_XP
@@ -27,22 +21,17 @@ static func xp_into_tier(xp: int) -> int:
 	return TIER_XP if tier_reached(xp) >= TIERS else xp % TIER_XP
 
 
-static func reward(tier: int, royal: bool) -> Reward:
-	var items: Dictionary = ROYAL_ITEMS if royal else FREE_ITEMS
-	if items.has(tier):
-		return Reward.item(items[tier])
+## {coins, gems} a tier pays on one track.
+static func tier_reward(tier: int, royal: bool) -> Dictionary:
 	if royal:
-		return Reward.gems(15) if tier % 3 == 0 else Reward.coins(150 + 20 * tier)
-	return Reward.gems(5) if tier % 4 == 0 else Reward.coins(60 + 10 * tier)
+		return {"coins": 150 + 15 * tier, "gems": 50 if tier == TIERS else (10 if tier % 5 == 0 else 0)}
+	return {"coins": 80 + 10 * tier, "gems": 15 if tier % 5 == 0 else 0}
 
 
-## The tier (1 to 30) whose reward is `item_id`, and on which track, or {} if no
-## tier pays it.
-static func tier_of_item(item_id: String) -> Dictionary:
-	for tier: int in FREE_ITEMS:
-		if FREE_ITEMS[tier] == item_id:
-			return {"tier": tier, "royal": false}
-	for tier: int in ROYAL_ITEMS:
-		if ROYAL_ITEMS[tier] == item_id:
-			return {"tier": tier, "royal": true}
-	return {}
+## The same, as Rewards to grant or show (coins first, then any gems).
+static func rewards(tier: int, royal: bool) -> Array[Reward]:
+	var paid := tier_reward(tier, royal)
+	var out: Array[Reward] = [Reward.coins(paid.coins)]
+	if paid.gems > 0:
+		out.append(Reward.gems(paid.gems))
+	return out

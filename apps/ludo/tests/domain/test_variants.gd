@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func test_quick_one_coin_wins_with_the_first_coin_home() -> void:

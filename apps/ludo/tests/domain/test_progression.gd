@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func _with_xp(xp: int) -> Profile:
@@ -16,46 +16,22 @@ func test_tiers_fill_every_150_xp_and_stop_at_30() -> void:
 	expect_eq(RoyalPass.xp_into_tier(RoyalPass.MAX_XP), RoyalPass.TIER_XP)
 
 
-func test_every_pass_item_is_a_real_cosmetic() -> void:
-	for tier in range(1, RoyalPass.TIERS + 1):
-		for royal in [false, true]:
-			var reward := RoyalPass.reward(tier, royal)
-			if reward.kind == Reward.ITEM:
-				expect_true(Cosmetics.is_known(reward.item_id), reward.item_id)
-			else:
-				expect_true(reward.amount > 0)
-
-
-func test_a_win_pays_more_than_a_loss() -> void:
-	var none := MatchStats.new()
-	var win := Progression.match_reward(1, 4, none)
-	var second := Progression.match_reward(2, 4, none)
-	var last := Progression.match_reward(4, 4, none)
-	expect_true(win.xp > second.xp and second.xp > last.xp)
-	expect_eq(Progression.match_reward(2, 2, none).xp, Progression.PLAYED_XP, "2nd of 2 is last")
-
-
-func test_captures_and_coins_home_add_xp() -> void:
-	var plain := Progression.match_reward(3, 4, MatchStats.new())
-	var busy := Progression.match_reward(3, 4, MatchStats.new(2, 3, 1))
-	expect_eq(busy.xp - plain.xp, 2 * Progression.XP_PER_SIX + 3 * Progression.XP_PER_CAPTURE + Progression.XP_PER_COIN_HOME)
-
-
-func test_apply_match_counts_the_game_and_never_changes_the_input() -> void:
-	var before := Profile.new()
-	var after := Progression.apply_match(before, Progression.match_reward(1, 2, MatchStats.new()))
-	expect_eq(before.games, 0)
-	expect_eq(after.games, 1)
-	expect_eq(after.wins, 1)
-	expect_eq(after.pass_xp, Progression.WIN_XP)
+func test_pass_tiers_pay_the_spec_rewards() -> void:
+	expect_eq(RoyalPass.tier_reward(1, false), {"coins": 90, "gems": 0})
+	expect_eq(RoyalPass.tier_reward(5, false), {"coins": 130, "gems": 15})
+	expect_eq(RoyalPass.tier_reward(1, true), {"coins": 165, "gems": 0})
+	expect_eq(RoyalPass.tier_reward(25, true), {"coins": 525, "gems": 10})
+	expect_eq(RoyalPass.tier_reward(30, true), {"coins": 600, "gems": 50})
+	expect_eq(RoyalPass.ROYAL_GEMS, 250)
 
 
 func test_a_tier_is_claimed_once_and_only_when_reached() -> void:
-	var p := _with_xp(RoyalPass.TIER_XP)
-	expect_null(Progression.claim_tier(p, 2, false), "tier 2 not reached")
-	var claimed := Progression.claim_tier(p, 1, false)
-	expect_eq(claimed.coins, p.coins + RoyalPass.reward(1, false).amount)
-	expect_null(Progression.claim_tier(claimed, 1, false), "already claimed")
+	var p := _with_xp(5 * RoyalPass.TIER_XP)
+	expect_null(Progression.claim_tier(p, 6, false), "tier 6 not reached")
+	var claimed := Progression.claim_tier(p, 5, false)
+	expect_eq(claimed.coins, p.coins + 130)
+	expect_eq(claimed.gems, p.gems + 15)
+	expect_null(Progression.claim_tier(claimed, 5, false), "already claimed")
 
 
 func test_the_royal_track_needs_the_royal_pass() -> void:
@@ -65,7 +41,7 @@ func test_the_royal_track_needs_the_royal_pass() -> void:
 	var royal := Progression.unlock_royal(p)
 	expect_eq(royal.gems, 0)
 	var claimed := Progression.claim_tier(royal, 1, true)
-	expect_true(claimed.owns(RoyalPass.ROYAL_ITEMS[1]))
+	expect_eq(claimed.coins, royal.coins + 165)
 
 
 func test_unlocking_royal_needs_enough_gems() -> void:
@@ -95,58 +71,6 @@ func test_only_owned_items_can_be_equipped() -> void:
 	expect_eq(Progression.equip(p, "royal").board, "royal")
 
 
-func test_buying_a_tier_spends_coins() -> void:
-	var p := Profile.new()
-	p.coins = RoyalPass.TIER_COINS
-	var next := Progression.buy_tier(p)
-	expect_eq(next.coins, 0)
-	expect_eq(next.pass_xp, RoyalPass.TIER_XP)
-	expect_null(Progression.buy_tier(next), "out of coins")
-
-
-func test_one_spin_a_day_with_a_streak_bonus_on_day_seven() -> void:
-	var p := Profile.new()
-	var day1 := LuckySpin.spin(p, 100, 0)
-	expect_eq(day1.coins, p.coins + LuckySpin.SLOTS[0].amount)
-	expect_eq(day1.daily_streak, 1)
-	expect_null(LuckySpin.spin(day1, 100, 0), "twice on one day")
-	var streak := day1
-	for day in range(101, 107):
-		streak = LuckySpin.spin(streak, day, 2)
-	expect_eq(streak.daily_streak, 7)
-	expect_eq(streak.gems, p.gems + 6 * LuckySpin.SLOTS[2].amount + LuckySpin.STREAK_GEMS)
-	expect_eq(LuckySpin.spin(streak, 120, 0).daily_streak, 1, "a missed day resets")
-
-
-func test_the_wheel_lands_by_weight() -> void:
-	expect_eq(LuckySpin.pick(SequenceRandom.new([1] as Array[int])), 0)
-	var total := 0
-	for slot in LuckySpin.SLOTS:
-		total += slot.weight
-	expect_eq(LuckySpin.pick(SequenceRandom.new([total] as Array[int])), LuckySpin.SLOTS.size() - 1, "the jackpot is the last ticket")
-
-
-func test_an_xp_slot_fills_the_pass() -> void:
-	expect_eq(LuckySpin.spin(Profile.new(), 1, 4).pass_xp, 80)
-
-
-func test_missions_count_matches_and_pay_once() -> void:
-	var day := 500
-	var today := Missions.for_day(day)
-	expect_eq(today.size(), Missions.PER_DAY)
-	var ids := today.map(func(m: Dictionary) -> String: return m.id)
-	expect_eq(ids.size(), 3)
-	expect_true(ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "three different missions")
-	var counts := {"games": 9, "wins": 9, "sixes": 9, "captures": 9, "coins_home": 9, "big_wins": 9, "quick_wins": 9}
-	var p := Missions.record(Profile.new(), day, counts)
-	var id: String = today[0].id
-	expect_eq(Missions.progress(p, day, id), today[0].target, "capped at the target")
-	var paid := Missions.claim(p, day, id)
-	expect_eq(paid.coins, p.coins + today[0].coins)
-	expect_null(Missions.claim(paid, day, id), "claimed once")
-	expect_eq(Missions.progress(Missions.start_day(paid, day + 1), day + 1, id), 0, "a new day starts over")
-
-
 func test_a_damaged_save_loads_as_safe_values() -> void:
 	var p := Profile.from_dict({"coins": "lots", "gems": -5, "owned": ["royal", "made-up", 3], "board": "royal", "dice": "royal", "claimed_free": [1, 1, 99, "x"]})
 	expect_eq(p.coins, Profile.START_COINS)
@@ -159,7 +83,10 @@ func test_a_damaged_save_loads_as_safe_values() -> void:
 
 
 func test_a_profile_survives_a_save_round_trip() -> void:
-	var p := Missions.record(LuckySpin.spin(_with_xp(400), 9, 1), 9, {"games": 1})
+	var p := Missions.record(LuckySpin.spin(_with_xp(400), 9, 1), 9, {Missions.GAME: 1})
+	p.uid = "6f1c2a9e-3b7d-4c55-8e21-0a9b8c7d6e5f"
+	p = DailyGift.claim(Progression.grant_xp(p, 500), 9)
+	p.vault_coins = 50
 	p.owned.append("neon")
 	var back := Profile.from_dict(JSON.parse_string(JSON.stringify(p.to_dict())))
 	expect_eq(back.to_dict(), p.to_dict())
@@ -177,7 +104,10 @@ func test_store_items_cost_their_price_once() -> void:
 	var poor := Profile.new()
 	poor.owned.erase("volcano-forge")
 	expect_null(Progression.buy(poor, "volcano-forge"), "not enough gems")
-	expect_null(Progression.buy(Profile.new(), "royal"), "pass items are not sold")
+	expect_null(Progression.buy(Profile.new(), "royal"), "480 gems; a new player has 20")
+	var rich := Profile.new()
+	rich.gems = 480
+	expect_eq(Progression.buy(rich, "royal").gems, 0, "former pass items are sold at spec prices")
 	expect_eq(Progression.equip(bought, "pirate-cove").table, "pirate-cove")
 
 
@@ -185,20 +115,6 @@ func test_every_store_table_has_a_board() -> void:
 	for id in Cosmetics.ids_of(Cosmetics.TABLE):
 		if id != Cosmetics.CLASSIC_TABLE:
 			expect_true(Themes3D.has_theme(id) or PaintedThemes.has_theme(id), id)
-
-
-func test_wins_in_a_row_build_a_streak_and_a_loss_ends_it() -> void:
-	var p := Profile.new()
-	var win := MatchReward.new(1, 90, 150, 5)
-	var loss := MatchReward.new(2, 30, 25, 0)
-	p = Progression.apply_match(p, win)
-	p = Progression.apply_match(p, win)
-	p = Progression.apply_match(p, win)
-	expect_eq(p.win_streak, 3)
-	expect_eq(p.best_streak, 3)
-	p = Progression.apply_match(p, loss)
-	expect_eq(p.win_streak, 0)
-	expect_eq(p.best_streak, 3, "the best streak is kept")
 
 
 func test_names_are_tidied_and_never_empty() -> void:
@@ -233,3 +149,14 @@ func test_name_streak_and_pawn_survive_a_save_round_trip() -> void:
 	expect_eq(back.win_streak, 2)
 	expect_eq(back.best_streak, 3)
 	expect_eq(back.pawn, "gold-crown")
+
+
+func test_an_old_save_keeps_its_spin_streak() -> void:
+	var p := Profile.from_dict({"daily_day": 20750, "daily_streak": 4})
+	expect_eq([p.spin_day, p.spin_streak], [20750, 4])
+	expect_eq(LuckySpin.streak_on(p, 20751), 5)
+
+
+func test_a_new_player_starts_with_the_spec_wallet() -> void:
+	var p := Profile.new()
+	expect_eq([p.coins, p.gems, p.xp], [1000, 20, 0])

@@ -1,6 +1,6 @@
 extends Control
 ## Settings: the player's card (Manage edits the name), then grouped rows.
-## Game & display: board style, appearance, language, high contrast, reduced
+## Game & display: board style, language, high contrast, reduced
 ## motion. Sound & privacy: sounds, vibration, shake to roll, fast moves, ad
 ## privacy, how to play and how the dice work. Each row shows its value at
 ## the right and changes it on a tap.
@@ -25,9 +25,7 @@ func _fill() -> void:
 		child.queue_free()
 	var profile := App.profiles.profile
 	var account := Kit.card(false, 18)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 18)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := Kit.hbox(18, true)
 	account.add_child(line)
 	line.add_child(Kit.avatar(profile.name, 84))
 	var texts := VBoxContainer.new()
@@ -41,7 +39,7 @@ func _fill() -> void:
 	manage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(manage)
 	account.pressed.connect(func() -> void:
-		Sheet.name_entry(self, "Edit your name", "Save", func(name: String) -> void:
+		NameSheet.open(self, "Edit your name", "Save", func(name: String) -> void:
 			App.profiles.rename(name)
 			_fill()
 		)
@@ -54,21 +52,18 @@ func _fill() -> void:
 		["3D", "Board style", "Flat board" if flat else "3D board", func() -> void:
 			App.profiles.equip(Cosmetics.DEFAULT_TABLE if flat else Cosmetics.CLASSIC_TABLE)
 			_fill()],
-		["◐", "Appearance", {"system": "Phone setting", "day": "Light", "night": "Dark"}[prefs.appearance()], func() -> void:
-			var order := ["day", "night", "system"]
-			prefs.set_appearance(order[(order.find(prefs.appearance()) + 1) % order.size()])
-			_fill()],
 		["A", "Language", "English", func() -> void: ScreenKit.toast(self, "More languages are on the way", "globe")],
-		["◒", "High contrast", "On" if prefs.get_flag("high_contrast") else "Off", _flip.bind("high_contrast")],
-		["~", "Reduced motion", "On" if prefs.get_flag("reduced_motion") else "Off", _flip.bind("reduced_motion")],
+		["◒", "High contrast", "high_contrast"],
+		["~", "Reduced motion", "reduced_motion"],
 	])
 	_group("Sound & privacy", [
-		["S", "Game sounds", "On" if prefs.get_flag("sound") else "Off", _flip.bind("sound")],
-		["V", "Vibration", "On" if prefs.get_flag("haptics") else "Off", _flip.bind("haptics")],
-		["~", "Shake to roll", "On" if prefs.get_flag("shake_to_roll") else "Off", _flip.bind("shake_to_roll")],
-		["»", "Fast moves", "On" if prefs.get_flag("fast_moves") else "Off", _flip.bind("fast_moves")],
+		["music", "Music", "music"],
+		["sound", "Game sounds", "sound"],
+		["vibrate", "Vibration", "haptics"],
+		["shake", "Shake to roll", "shake_to_roll"],
+		["bolt", "Fast moves", "fast_moves"],
 		["P", "Ad privacy", "Review", func() -> void: Sheet.text_page(self, "Ad privacy", [
-			["No ads, no tracking", "Royal Road shows no ads and sends nothing about you anywhere. Your progress is saved only on this phone."],
+			["No ads, no tracking", "Ludo Rumble shows no ads and sends nothing about you anywhere. Your progress is saved only on this phone."],
 		])],
 		["?", "How to play", "", func() -> void: Sheet.text_page(self, "How to play", [
 			["Leave your yard", "Roll a six to bring a coin onto the board, and take another roll."],
@@ -81,22 +76,18 @@ func _fill() -> void:
 			["Cosmetic only", "Dice finishes change how a dice looks, never what it rolls."],
 		])],
 	])
-	var footer := Kit.caps("Royal Road · version %s" % ProjectSettings.get_setting("application/config/version", "2.0.0"), Palette.SUBTLE, 13)
+	var footer := Kit.caps("Ludo Rumble · version %s" % ProjectSettings.get_setting("application/config/version", "2.0.0"), Palette.SUBTLE, 13)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(footer)
 
 
-func _flip(key: String) -> void:
-	App.preferences.set_flag(key, not App.preferences.get_flag(key))
-	_fill()
-
-
-## A caption over a white card of rows: [tile text, title, value, on_tap].
+## A caption over a white card of rows: [tile, title, value, on_tap] for a
+## row that opens or cycles something, or [tile, title, switch] for an on/off
+## setting, shown as a sliding switch. A tile is an icon name or short text.
 func _group(caption: String, rows: Array) -> void:
 	_content.add_child(Kit.caps(caption, Palette.SUBTLE, 14))
 	var panel := Kit.panel(false, 26, 0)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 0)
+	var list := Kit.vbox(0)
 	panel.add_child(list)
 	for i in rows.size():
 		var spec: Array = rows[i]
@@ -116,14 +107,24 @@ func _group(caption: String, rows: Array) -> void:
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(title)
-		var value := Kit.body((spec[2] + "  ›") if spec[2] != "" else "›", 19)
-		value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(value)
-		var tap: Callable = spec[3]
-		button.pressed.connect(func() -> void:
-			App.feedback.tap()
-			tap.call()
-		)
+		if spec.size() == 3:
+			# An on/off setting: the switch flips (with its glide) when the row
+			# is tapped anywhere.
+			var key: String = spec[2]
+			var switch := Toggle.new(App.preferences.get_flag(key))
+			switch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			switch.toggled.connect(func(on: bool) -> void: App.preferences.set_flag(key, on))
+			row.add_child(switch)
+			button.pressed.connect(switch.flip)
+		else:
+			var value := Kit.body((spec[2] + "  ›") if spec[2] != "" else "›", 19)
+			value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(value)
+			var tap: Callable = spec[3]
+			button.pressed.connect(func() -> void:
+				App.feedback.tap()
+				tap.call()
+			)
 		list.add_child(button)
 		if i < rows.size() - 1:
 			var line := ColorRect.new()

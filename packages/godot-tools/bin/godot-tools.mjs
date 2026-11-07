@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 // Runs common Godot tasks for the Godot project in the current folder.
 //
+//   godot-tools sync             copy shared addons (e.g. packages/godot-kit) into addons/
 //   godot-tools check            import the project headlessly; fails on script errors
 //   godot-tools test             check, then run res://tests/run_tests.gd headlessly
+//   godot-tools script <res path>  check, then run one SceneTree script headlessly
 //   godot-tools open             open the project in the Godot editor
-//   godot-tools export <preset> <output>
+//   godot-tools export <preset> <output>   a Gradle preset also installs android/build first
 //   godot-tools android [output]  export a debug APK, install it on the USB phone, launch it
 //
+// Every command syncs first, so a game always builds against the current shared code.
 // Godot is found from the GODOT environment variable, then `godot` / `godot4` on PATH.
 // adb is found from ANDROID_HOME, then the default Android Studio SDK, then PATH.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, relative } from 'node:path';
 
 function findGodot() {
   const candidates = [process.env.GODOT, 'godot', 'godot4'].filter(Boolean);
@@ -27,9 +31,20 @@ function findGodot() {
   process.exit(1);
 }
 
+// Gradle runs without its background daemon: a daemon inherits Godot's console
+// and keeps the export command from ever returning.
 function run(godot, args) {
-  const result = spawnSync(godot, args, { stdio: 'inherit' });
+  const env = { ...process.env, GRADLE_OPTS: `${process.env.GRADLE_OPTS ?? ''} -Dorg.gradle.daemon=false`.trim() };
+  const result = spawnSync(godot, args, { stdio: 'inherit', env });
   if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+// True when the named preset builds through Gradle (needed for Play's AAB).
+function usesGradle(preset) {
+  const presets = existsSync('export_presets.cfg') ? readFileSync('export_presets.cfg', 'utf8') : '';
+  const sections = presets.split(/^\[preset\.\d+\]$/m);
+  const section = sections.find((s) => s.includes(`name="${preset}"`)) ?? '';
+  return /gradle_build\/use_gradle_build=true/.test(section);
 }
 
 const [command, ...rest] = process.argv.slice(2);
@@ -85,6 +100,41 @@ function android(godot, output) {
   if (name) run(adb, ['shell', 'monkey', '-p', name, '-c', 'android.intent.category.LAUNCHER', '1']);
 }
 
+// Godot only loads files inside the project folder, so shared GDScript is copied in.
+// A workspace package opts in with "godot": { "addon": "<folder>" } in its package.json;
+// <folder> is copied to addons/<folder> (gitignored). Edit the package, never the copy.
+function syncAddons() {
+  if (!existsSync('package.json')) return;
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  const require = createRequire(join(process.cwd(), 'package.json'));
+  const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
+  for (const name of names) {
+    let manifestPath;
+    try {
+      manifestPath = require.resolve(`${name}/package.json`);
+    } catch {
+      continue;
+    }
+    const addon = JSON.parse(readFileSync(manifestPath, 'utf8')).godot?.addon;
+    if (!addon) continue;
+    const source = join(dirname(manifestPath), addon);
+    const target = join('addons', addon);
+    rmSync(target, { recursive: true, force: true });
+    cpSync(source, target, { recursive: true });
+    writeFileSync(
+      join(target, 'GENERATED.txt'),
+      `Copied from ${relative(process.cwd(), source)} by godot-tools sync.\n` +
+        'Do not edit here: change the package, then run any godot-tools command.\n',
+    );
+  }
+}
+
+if (command === 'sync') {
+  syncAddons();
+  process.exit(0);
+}
+syncAddons();
+
 const godot = findGodot();
 
 switch (command) {
@@ -95,6 +145,15 @@ switch (command) {
     check(godot);
     run(godot, ['--headless', '--path', '.', '-s', 'res://tests/run_tests.gd']);
     break;
+  case 'script': {
+    if (!rest[0]) {
+      console.error('Usage: godot-tools script <res://path/to/script.gd>');
+      process.exit(1);
+    }
+    check(godot);
+    run(godot, ['--headless', '--path', '.', '-s', rest[0]]);
+    break;
+  }
   case 'open':
     run(godot, ['--editor', '--path', '.']);
     break;
@@ -105,13 +164,16 @@ switch (command) {
       process.exit(1);
     }
     check(godot);
-    run(godot, ['--headless', '--path', '.', '--export-release', preset, output]);
+    mkdirSync(dirname(output), { recursive: true });
+    // The Gradle template (android/build) is generated, not committed.
+    const template = usesGradle(preset) && !existsSync('android/build') ? ['--install-android-build-template'] : [];
+    run(godot, ['--headless', '--path', '.', ...template, '--export-release', preset, output]);
     break;
   }
   case 'android':
     android(godot, rest[0] ?? 'build/debug.apk');
     break;
   default:
-    console.error('Usage: godot-tools <check | test | open | export <preset> <output> | android [output]>');
+    console.error('Usage: godot-tools <sync | check | test | script <path> | open | export <preset> <output> | android [output]>');
     process.exit(1);
 }

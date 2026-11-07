@@ -6,18 +6,6 @@ extends Control
 ## playing; the showcase is every cosmetic owned. Room visibility decides
 ## whether friends can visit (with online play).
 
-## Medals: [id, name, what it takes, stat, target].
-const MEDALS := [
-	["first", "First Roll", "Play your first match", "games", 1],
-	["regular", "Regular", "Play 25 matches", "games", 25],
-	["veteran", "Veteran", "Play 100 matches", "games", 100],
-	["winner", "Winner", "Win a match", "wins", 1],
-	["champion", "Champion", "Win 25 matches", "wins", 25],
-	["streak", "Hot Hand", "Win 3 in a row", "best_streak", 3],
-	["unstoppable", "Unstoppable", "Win 7 in a row", "best_streak", 7],
-	["throne", "Crowned", "Win a cup", "thrones", 1],
-]
-
 var _selected := ""
 var _spot: Control
 var _caption: Label
@@ -65,8 +53,7 @@ func _spotlight() -> Control:
 	box.set_content_margin_all(0)
 	box.set_border_width_all(2)
 	panel.add_theme_stylebox_override("panel", box)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	var column := Kit.vbox(4)
 	panel.add_child(column)
 	_spot = Control.new()
 	_spot.custom_minimum_size = Vector2(0, 470)
@@ -114,7 +101,7 @@ func _fill() -> void:
 			for hall: Dictionary in Cups.HALLS:
 				_grid.add_child(_throne_tile(hall))
 		1:
-			for medal: Array in MEDALS:
+			for medal: Array in Medals.MEDALS:
 				_grid.add_child(_medal_tile(medal))
 		_:
 			var owned := App.profiles.profile.owned.filter(func(id: String) -> bool: return Cosmetics.kind_of(id) != Cosmetics.TABLE or Purchase.is_equipped(id))
@@ -126,9 +113,7 @@ func _tile(label: String) -> Array:
 	var card := Kit.card(true, 8)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size.y = 170
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := Kit.vbox(4, true)
 	card.add_child(column)
 	var art := Control.new()
 	art.custom_minimum_size = Vector2(0, 118)
@@ -165,7 +150,7 @@ func _medal_tile(medal: Array) -> Control:
 	var card: CardButton = parts[0]
 	var art: Control = parts[1]
 	var profile := App.profiles.profile
-	var value: int = profile.thrones.size() if medal[3] == "thrones" else profile.get(medal[3])
+	var value := Medals.value(profile, medal[3])
 	var earned: bool = value >= medal[4]
 	art.draw.connect(func() -> void:
 		var c := Vector2(art.size.x / 2.0, 62)
@@ -205,8 +190,7 @@ func _item_tile(id: String) -> Control:
 
 func _visibility() -> Control:
 	var panel := Kit.panel(true, 26, 20)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	var row := Kit.hbox(14)
 	panel.add_child(row)
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL

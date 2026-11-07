@@ -5,14 +5,16 @@ config_version=5
 
 [application]
 
-config/name="Ludo Royal"
+config/name="Ludo Rumble"
 config/description="Ludo against the computer or friends on one phone, with a Royal Pass, a real 3D dice and sound and vibration on every move."
 run/main_scene="res://src/presentation/main.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://icon.svg"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/icon/play_store_512.png"
 config/quit_on_go_back=false
-boot_splash/bg_color=Color(0.043, 0.031, 0.141, 1)
-boot_splash/show_image=false
+boot_splash/bg_color=Color(0.09, 0.2, 0.145, 1)
+boot_splash/image="res://assets/icon/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
 
 [autoload]
 
@@ -40,3 +42,7 @@ anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=2048
 environment/defaults/default_clear_color=Color(0.043, 0.031, 0.141, 1)
+
+[debug]
+
+gdscript/warnings/redundant_await=0

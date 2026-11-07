@@ -1,12 +1,45 @@
 class_name Kit
-## The Royal Road design's shared pieces, built in code so every screen is made
+## The Slate Night look's shared pieces, built in code so every screen is made
 ## of the same parts: the type styles (small caps labels, rounded titles, body
 ## text), square initial avatars, coloured icon tiles, the header (avatar or
 ## back, centred title, a "more" button), section headings, white list cards
-## and dark emerald panels. Colours come from Palette; a piece meant for an
-## emerald screen takes `dark := true`.
+## and glass panels, plus the layout boxes they sit in. Colours come from
+## Palette; a piece meant for an emerald screen takes `dark := true`.
 
 const HEADER_BUTTON := 64.0
+
+
+# ---------- layout ----------
+
+## A column with `gap` pixels between children. A `passive` box lets taps
+## through to whatever is under it (e.g. the card it sits on).
+static func vbox(gap := 0, passive := false) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", gap)
+	if passive:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return box
+
+
+## A row with `gap` pixels between children; see vbox() for `passive`.
+static func hbox(gap := 0, passive := false) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", gap)
+	if passive:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return box
+
+
+## Margins around `child` (or an empty margin box when `child` is null).
+static func pad(child: Control, left: int, top: int, right: int, bottom: int) -> MarginContainer:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", left)
+	margin.add_theme_constant_override("margin_top", top)
+	margin.add_theme_constant_override("margin_right", right)
+	margin.add_theme_constant_override("margin_bottom", bottom)
+	if child != null:
+		margin.add_child(child)
+	return margin
 
 
 # ---------- type ----------
@@ -89,7 +122,9 @@ static func tile(glyph: String, fill: Color, side := 76.0, ink := Color.WHITE) -
 		var rect := Rect2(Vector2.ZERO, node.size)
 		Smooth.rounded_rect(node, Rect2(rect.position + Vector2(0, 3), rect.size), side * 0.28, fill.darkened(0.25))
 		Smooth.rounded_rect(node, rect, side * 0.28, fill)
-		Smooth.rounded_rect(node, Rect2(rect.position + Vector2(side * 0.08, side * 0.06), Vector2(side * 0.84, side * 0.32)), side * 0.18, Color(1, 1, 1, 0.12))
+		# Satin: a soft top band and a crisp light edge.
+		Smooth.rounded_rect(node, Rect2(rect.position + Vector2(side * 0.08, side * 0.06), Vector2(side * 0.84, side * 0.32)), side * 0.18, Color(1, 1, 1, 0.16))
+		Smooth.rounded_rect(node, rect, side * 0.28, Color.TRANSPARENT, 1.5, Color(1, 1, 1, 0.22))
 		# Icon names are lowercase; anything else ("AI", "2+", "12") is text.
 		if glyph != glyph.to_lower() or not glyph.is_valid_identifier():
 			ScreenKit.centered_text(node, glyph, rect.get_center(), int(side * 0.3), ink, UiTheme.font(800))
@@ -113,12 +148,12 @@ static func header_button(kind: String, dark := false, name := "") -> Control:
 
 
 ## The top of a screen: a button on each side and the title in the middle.
-## `left` is "avatar", "back" or "close"; `on_left` and `on_more` answer taps
-## (an empty Callable hides that button).
-static func header(title_text: String, left := "avatar", on_left := Callable(), on_more := Callable(), dark := false) -> Control:
+## `left` is "avatar" (showing `avatar_name`'s initials), "back" or "close";
+## `on_left` and `on_more` answer taps (an empty Callable hides that button).
+static func header(title_text: String, left := "avatar", on_left := Callable(), on_more := Callable(), dark := false, avatar_name := "") -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	var left_button := header_button(left, dark, App.profiles.profile.name)
+	var left_button := header_button(left, dark, avatar_name)
 	if on_left.is_valid():
 		left_button.pressed.connect(on_left)
 	else:
@@ -158,7 +193,7 @@ static func section(caption: String, heading: String, trailing := "", on_trailin
 			link.gui_input.connect(func(event: InputEvent) -> void:
 				var tap := event as InputEventMouseButton
 				if tap != null and not tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT:
-					App.feedback.tap()
+					UiFeedback.tap()
 					on_trailing.call()
 			)
 		row.add_child(link)
@@ -167,11 +202,9 @@ static func section(caption: String, heading: String, trailing := "", on_trailin
 
 # ---------- cards ----------
 
-## A white (or emerald) card that works as a button, with a thin edge.
+## A frosted-glass card that works as a button.
 static func card(dark := false, padding := 18) -> CardButton:
-	var card_button := CardButton.new(Palette.EMERALD_CARD if dark else Palette.SURFACE, padding, Palette.EMERALD_CARD.darkened(0.08) if dark else Color.TRANSPARENT, 26, 0.0)
-	card_button.highlight(Palette.EMERALD_LINE if dark else Palette.BORDER, 1.5)
-	return card_button
+	return CardButton.new(Palette.EMERALD_CARD if dark else Palette.SURFACE, padding, Palette.EMERALD_CARD.darkened(0.08) if dark else Color.TRANSPARENT, 26, 0.0)
 
 
 ## A list row: an icon tile, a title and a hint, and a chevron (or `trailing`).
@@ -202,14 +235,42 @@ static func row(glyph: String, fill: Color, heading: String, hint: String, trail
 	return c
 
 
-## A plain emerald panel (not a button), for stats and showcases.
+## A plain glass panel (not a button), for stats and showcases.
 static func panel(dark := true, radius := 28, padding := 22) -> PanelContainer:
 	var node := PanelContainer.new()
 	var box := UiTheme.card(Palette.EMERALD_CARD if dark else Palette.SURFACE, radius, 0, Palette.EMERALD_LINE if dark else Palette.BORDER)
 	box.set_content_margin_all(padding)
 	box.set_border_width_all(2)
 	node.add_theme_stylebox_override("panel", box)
+	if dark:
+		satin(node, Palette.EMERALD_CARD, radius, Palette.EMERALD_LINE)
+	else:
+		satin(node, Palette.SURFACE, radius, UiTheme.GLASS_EDGE, UiTheme.INK_EDGE)
 	return node
+
+
+## Gives a panel the satin face (see surface.gdshader) in place of its flat
+## fill: a soft gradient, a light line along the top, sheen, depth and grain,
+## standing on a hard ink shadow of `lip` pixels. The panel's style box keeps
+## its padding.
+static func satin(node: PanelContainer, fill: Color, radius: float, edge := Color.TRANSPARENT, edge_width := 2.0, lip := 0.0) -> void:
+	var box := (node.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	box.draw_center = false
+	box.set_border_width_all(0)
+	box.shadow_size = 0
+	box.content_margin_bottom += lip
+	node.add_theme_stylebox_override("panel", box)
+	var face := ColorRect.new()
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dark := fill.get_luminance() < 0.5
+	var top := fill.lightened(0.05) if dark else fill
+	var bottom := fill.darkened(0.05) if dark else fill.darkened(0.012)
+	var material := UiTheme.face_material([top, bottom, edge, Palette.INK if lip > 0.0 else fill, Color(1, 1, 1, 0.16 if dark else 0.7), 0.02 if dark else 0.0], radius, lip, edge_width)
+	face.material = material
+	face.resized.connect(func() -> void: material.set_shader_parameter("rect_size", face.size))
+	node.add_child(face)
+	node.move_child(face, 0)
+	node.sort_children.connect(func() -> void: node.fit_child_in_rect(face, Rect2(Vector2.ZERO, node.size)))
 
 
 ## A small pill with a count, e.g. the red "8" beside FRIENDS.
@@ -243,6 +304,6 @@ static func page(screen: Control, top := 14, bottom := 10) -> VBoxContainer:
 ## Fades a list of controls in, one after another (or all at once with
 ## reduced motion on).
 static func reveal(controls: Array) -> void:
-	if App.preferences.get_flag("reduced_motion"):
+	if UiFeedback.reduced_motion():
 		return
 	Motion.rise_in(controls, 0.045)

@@ -1,12 +1,12 @@
 class_name Segmented
 extends Control
-## A row of choices where exactly one is picked, in the design's three looks:
-##   "light" - a cream track with the pick on a raised white tab (Store tabs);
-##   "chips" - separate tiles, the pick in gold (the Players 2 / 3 / 4 row);
+## A row of choices where exactly one is picked, in the design's looks:
+##   "light" - white pills in a row, the pick filled in ink (Store tabs);
+##   "chips" - separate tiles, the pick in yellow (the Players 2 / 3 / 4 row);
 ##   "dark"  - an emerald track with the pick on a lighter green tab, each
 ##             option with an optional line under it (CLASSIC / All 4 home);
-##   "underline" - words in a row over a hairline, the pick in brand green
-##             with a bar under it, each with an optional red count badge.
+##   "underline" - words in a row over a hairline, the pick in ink with a
+##             bar under it, each with an optional red count badge.
 ## The highlight slides to the new pick.
 
 signal changed(index: int)
@@ -38,7 +38,7 @@ func select(value: int) -> void:
 	if value == index:
 		return
 	index = value
-	App.feedback.tap()
+	UiFeedback.tap()
 	create_tween().tween_method(func(v: float) -> void:
 		_slide = v
 		queue_redraw()
@@ -67,32 +67,38 @@ func _draw() -> void:
 		_draw_underline()
 		return
 	var count := _labels.size()
-	var gap := 12.0 if _style == "chips" else 0.0
-	var inset := 6.0 if _style != "chips" else 0.0
+	var gap := 12.0 if _style != "dark" else 0.0
+	var inset := 6.0 if _style == "dark" else 0.0
 	var width := (size.x - inset * 2.0 - gap * (count - 1)) / count
-	var height := size.y - inset * 2.0
-	if _style == "light":
-		Smooth.rounded_rect(self, Rect2(Vector2.ZERO, size), 22, Palette.SURFACE_HIGH)
-	elif _style == "dark":
+	# Light pills and chips leave room for their hard shadow.
+	var height := size.y - inset * 2.0 - (5.0 if _style != "dark" else 0.0)
+	if _style == "dark":
 		Smooth.rounded_rect(self, Rect2(Vector2.ZERO, size), 22, Color(0, 0, 0, 0.22), 1.5, Palette.EMERALD_LINE)
-	if _style != "chips":
 		var pick := Rect2(Vector2(inset + _slide * width, inset), Vector2(width, height))
-		var fill := Color.WHITE if _style == "light" else Palette.EMERALD_CARD_HIGH
 		Smooth.rounded_rect(self, Rect2(pick.position + Vector2(0, 2), pick.size), 18, Color(0, 0, 0, 0.08))
-		Smooth.rounded_rect(self, pick, 18, fill, 1.5, Palette.EMERALD_LINE if _style == "dark" else Palette.BORDER)
+		Smooth.rounded_rect(self, pick, 18, Palette.EMERALD_CARD_HIGH, 1.5, Palette.EMERALD_LINE)
+	elif _style == "light":
+		for i in count:
+			var pill := Rect2(Vector2(i * (width + gap), 0), Vector2(width, height))
+			Smooth.rounded_rect(self, pill, height / 2.0, Palette.SURFACE, 1.5, UiTheme.GLASS_EDGE)
+		# The red enamel pill slides to the pick.
+		var pick := Rect2(Vector2(_slide * (width + gap), 0), Vector2(width, height))
+		Smooth.glow(self, pick, height / 2.0, Color(Palette.PLAY_RED, 0.4), 10)
+		Smooth.rounded_rect(self, Rect2(pick.position + Vector2(0, 4), pick.size), height / 2.0, Color("#7e0f08"))
+		Smooth.rounded_rect(self, pick, height / 2.0, Palette.PLAY_RED, 1.5, Color(1, 1, 1, 0.25))
 	for i in count:
 		var cell := Rect2(Vector2(inset + i * (width + gap), inset), Vector2(width, height))
 		var on := i == index
 		if _style == "chips":
-			var fill := Palette.GOLD if on else Color(1, 1, 1, 0.05)
-			Smooth.rounded_rect(self, Rect2(cell.position + Vector2(0, 3), cell.size), 18, Palette.GOLD_DEEP if on else Color(0, 0, 0, 0.18))
-			Smooth.rounded_rect(self, cell, 18, fill, 1.5, Color(0, 0, 0, 0) if on else Palette.EMERALD_LINE)
+			var fill := Palette.YELLOW if on else Color(1, 1, 1, 0.05)
+			Smooth.rounded_rect(self, Rect2(cell.position + Vector2(0, 5), cell.size), 18, Color("#a85a06") if on else Color(0, 0, 0, 0.18))
+			Smooth.rounded_rect(self, cell, 18, fill, 1.5, Color(1, 1, 1, 0.3) if on else Palette.EMERALD_LINE)
 		var ink: Color
 		match _style:
 			"light":
-				ink = Palette.TEXT if on else Palette.SUBTLE
+				ink = Color.WHITE if on else Palette.TEXT
 			"chips":
-				ink = Palette.ON_GOLD if on else Palette.EMERALD_MUTED
+				ink = Palette.INK if on else Palette.EMERALD_MUTED
 			_:
 				ink = Palette.EMERALD_TEXT if on else Palette.EMERALD_MUTED
 		var hint: String = _hints[i] if i < _hints.size() else ""
@@ -116,7 +122,7 @@ func _draw_underline() -> void:
 		var total := width + (34.0 if badge > 0 else 0.0)
 		spots.append([x, total])
 		var on := i == index
-		draw_string(font, Vector2(x, size.y * 0.55), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.BRAND if on and not Palette.is_night() else (Palette.GOLD if on else Palette.SUBTLE))
+		draw_string(font, Vector2(x, size.y * 0.55), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.GOLD if on else Palette.SUBTLE)
 		if badge > 0:
 			var c := Vector2(x + width + 18, size.y * 0.55 - 6)
 			Smooth.rounded_rect(self, Rect2(c - Vector2(13, 11), Vector2(26, 22)), 11, Palette.DANGER)
@@ -128,4 +134,4 @@ func _draw_underline() -> void:
 	var a: Array = spots[int(floor(_slide))]
 	var b: Array = spots[mini(int(ceil(_slide)), spots.size() - 1)]
 	var t: float = _slide - floor(_slide)
-	Smooth.rounded_rect(self, Rect2(Vector2(lerpf(a[0], b[0], t), size.y - 4), Vector2(lerpf(a[1], b[1], t), 4)), 2, Palette.BRAND if not Palette.is_night() else Palette.GOLD)
+	Smooth.rounded_rect(self, Rect2(Vector2(lerpf(a[0], b[0], t), size.y - 5), Vector2(lerpf(a[1], b[1], t), 5)), 2.5, Palette.PLAY_RED if not Palette.is_night() else Palette.GOLD)

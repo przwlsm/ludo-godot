@@ -4,12 +4,12 @@
   "globalPassThroughEnv": ["GODOT"],
   "tasks": {
     "check": {
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "$TURBO_ROOT$/packages/godot-kit/godot_kit/**"],
       "outputs": []
     },
     "test": {
       "dependsOn": ["check"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "$TURBO_ROOT$/packages/godot-kit/godot_kit/**"],
       "outputs": []
     },
     "export:android": {

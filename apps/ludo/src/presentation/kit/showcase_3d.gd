@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 	if _drag_from < 0.0:
 		_spin = lerpf(_spin, 0.35, minf(1.0, delta * 1.5))
 	_turntable.rotation.y += _spin * delta
-	if not App.preferences.get_flag("reduced_motion"):
+	if not UiFeedback.reduced_motion():
 		_turntable.position.y = 0.06 * sin(_time * 1.6)
 
 

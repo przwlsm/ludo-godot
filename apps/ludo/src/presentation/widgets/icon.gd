@@ -133,6 +133,13 @@ static func paint(ci: CanvasItem, kind: String, rect: Rect2, tint := Color.TRANS
 			Smooth.polygon(ci, PackedVector2Array([p.call(0.1, 0.38), p.call(0.3, 0.38), p.call(0.52, 0.18), p.call(0.52, 0.82), p.call(0.3, 0.62), p.call(0.1, 0.62)]), c)
 			ci.draw_arc(p.call(0.52, 0.5), s * 0.2, -0.9, 0.9, 16, c, s * 0.07, true)
 			ci.draw_arc(p.call(0.52, 0.5), s * 0.36, -0.9, 0.9, 20, c, s * 0.07, true)
+		"music":
+			# Two quavers joined by a beam.
+			Smooth.circle(ci, p.call(0.3, 0.74), s * 0.13, c)
+			Smooth.circle(ci, p.call(0.74, 0.64), s * 0.13, c)
+			Smooth.line(ci, PackedVector2Array([p.call(0.41, 0.74), p.call(0.41, 0.2)]), c, s * 0.07)
+			Smooth.line(ci, PackedVector2Array([p.call(0.85, 0.64), p.call(0.85, 0.1)]), c, s * 0.07)
+			Smooth.polygon(ci, PackedVector2Array([p.call(0.38, 0.16), p.call(0.88, 0.06), p.call(0.88, 0.22), p.call(0.38, 0.32)]), c)
 		"vibrate":
 			Smooth.rounded_rect(ci, Rect2(p.call(0.32, 0.12), Vector2(0.36, 0.76) * s), s * 0.08, c)
 			Smooth.rounded_rect(ci, Rect2(p.call(0.37, 0.2), Vector2(0.26, 0.54) * s), s * 0.04, hole)
@@ -148,6 +155,12 @@ static func paint(ci: CanvasItem, kind: String, rect: Rect2, tint := Color.TRANS
 			ci.draw_arc(p.call(0.5, 0.5), s * 0.46, 0.5, 1.2, 10, c, s * 0.06, true)
 		"bolt":
 			Smooth.polygon(ci, PackedVector2Array([p.call(0.58, 0.06), p.call(0.18, 0.56), p.call(0.46, 0.56), p.call(0.4, 0.94), p.call(0.82, 0.42), p.call(0.54, 0.42)]), c)
+		"bell":
+			Smooth.circle(ci, p.call(0.5, 0.12), s * 0.07, c)
+			Smooth.circle(ci, p.call(0.5, 0.42), s * 0.27, c)
+			Smooth.polygon(ci, PackedVector2Array([p.call(0.23, 0.42), p.call(0.77, 0.42), p.call(0.88, 0.74), p.call(0.12, 0.74)]), c)
+			Smooth.rounded_rect(ci, Rect2(p.call(0.06, 0.68), Vector2(0.88, 0.12) * s), s * 0.06, c)
+			Smooth.circle(ci, p.call(0.5, 0.87), s * 0.09, c)
 		"plus":
 			Smooth.line(ci, PackedVector2Array([p.call(0.5, 0.2), p.call(0.5, 0.8)]), c, s * 0.16)
 			Smooth.line(ci, PackedVector2Array([p.call(0.2, 0.5), p.call(0.8, 0.5)]), c, s * 0.16)

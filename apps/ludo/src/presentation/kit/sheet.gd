@@ -2,7 +2,7 @@ class_name Sheet
 extends Control
 ## A bottom sheet over a dimmed screen: it slides up with a grab handle, holds
 ## any content, and slides away on a tap outside, the back button or close().
-## Sheet.text_page() and Sheet.name_entry() build the two common kinds.
+## Sheet.text_page() and Sheet.text_entry() build the two common kinds.
 
 signal closed
 
@@ -24,7 +24,12 @@ func _init(title_text := "", dark := false) -> void:
 	)
 	add_child(_dim)
 	_panel = PanelContainer.new()
-	var box := UiTheme.card(Palette.EMERALD_CARD if dark else Palette.SURFACE, 34, 30, Color.TRANSPARENT)
+	# Solid dark glass, so the page under it does not show through the text,
+	# with the fine light edge along the top.
+	var box := UiTheme.card(Color("#1d1f2e"), 34, 30, Color.TRANSPARENT)
+	box.set_border_width_all(0)
+	box.border_width_top = 2
+	box.border_color = UiTheme.GLASS_EDGE
 	box.corner_radius_bottom_left = 0
 	box.corner_radius_bottom_right = 0
 	box.content_margin_left = 28
@@ -35,8 +40,7 @@ func _init(title_text := "", dark := false) -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_panel)
-	_column = VBoxContainer.new()
-	_column.add_theme_constant_override("separation", 16)
+	_column = Kit.vbox(16)
 	_panel.add_child(_column)
 	var handle := Control.new()
 	handle.custom_minimum_size = Vector2(0, 10)
@@ -91,14 +95,15 @@ static func text_page(host: Control, title_text: String, sections: Array) -> She
 	return sheet
 
 
-## A sheet asking for the player's name; `on_done` gets the tidied name.
-static func name_entry(host: Control, title_text: String, button_text: String, on_done: Callable) -> Sheet:
+## A sheet with a hint, one text field and a button; `on_done` gets the text
+## as typed (the caller tidies it).
+static func text_entry(host: Control, title_text: String, hint: String, button_text: String, on_done: Callable, text := "", placeholder := "", max_length := 0) -> Sheet:
 	var sheet := Sheet.new(title_text)
-	sheet.add(Kit.body("This is how other players will see you.", 22, Palette.SUBTLE, true))
+	sheet.add(Kit.body(hint, 22, Palette.SUBTLE, true))
 	var field := LineEdit.new()
-	field.text = "" if App.profiles.profile.name == Profile.DEFAULT_NAME else App.profiles.profile.name
-	field.placeholder_text = "Your name"
-	field.max_length = Profile.MAX_NAME
+	field.text = text
+	field.placeholder_text = placeholder
+	field.max_length = max_length
 	field.custom_minimum_size = Vector2(0, 88)
 	field.add_theme_font_size_override("font_size", UiTheme.BODY)
 	field.add_theme_color_override("font_color", Palette.TEXT)
@@ -112,7 +117,7 @@ static func name_entry(host: Control, title_text: String, button_text: String, o
 	sheet.add(field)
 	var done := CtaButton.new(button_text, "primary", true, 92)
 	var submit := func(_text := "") -> void:
-		on_done.call(Profile.clean_name(field.text))
+		on_done.call(field.text)
 		sheet.close()
 	done.pressed.connect(submit)
 	field.text_submitted.connect(submit)

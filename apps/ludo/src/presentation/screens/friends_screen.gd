@@ -12,8 +12,8 @@ var _tab := 0
 
 
 func _ready() -> void:
-	var column := ScreenKit.tab_page(self, App.FRIENDS)
-	column.add_child(Kit.header("Friends", "avatar", func() -> void: App.router.go(App.PROFILE), _open_menu))
+	var column := HubFrame.page(self, App.FRIENDS)
+	column.add_child(Royal.section("Social", "How it works", Palette.PRIMARY, "info", _open_menu, UiTheme.LABEL_LG))
 	column.add_child(_search_bar())
 	var content := ScreenKit.scroller(column, 14)
 	var challenge := App.friends.live_challenge()
@@ -28,8 +28,7 @@ func _ready() -> void:
 		_paint()
 	)
 	content.add_child(_tabs)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 0)
+	_list = Kit.vbox(0)
 	content.add_child(_list)
 	parts.append_array([_tabs, _list])
 	_paint()
@@ -49,8 +48,7 @@ func _search_bar() -> Control:
 	box.content_margin_top = 8
 	box.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Kit.hbox(12)
 	panel.add_child(row)
 	var glass := Icon.new("search", 30, Palette.SUBTLE)
 	glass.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -93,9 +91,7 @@ func _add_friend() -> void:
 
 func _challenge_card(challenge: Dictionary) -> Control:
 	var card := CardButton.new(Palette.NAVY_HERO_TOP, 22, Palette.NAVY_HERO_BOTTOM, 30)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := Kit.hbox(18, true)
 	card.add_child(row)
 	var art := Control.new()
 	art.custom_minimum_size = Vector2(96, 96)
@@ -113,7 +109,7 @@ func _challenge_card(challenge: Dictionary) -> Control:
 	texts.add_theme_constant_override("separation", 2)
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
-	texts.add_child(Kit.caps("Live challenge", Palette.GOLD, 13))
+	texts.add_child(Kit.caps("Challenge", Palette.GOLD, 13))
 	var friend: Dictionary = challenge.from
 	texts.add_child(UiTheme.label("%s wants to play!" % friend.name.split(" ")[0], UiTheme.BODY - 1, Palette.EMERALD_TEXT, 700))
 	texts.add_child(Kit.body("%s · %d players" % [challenge.mode, challenge.players], 19, Palette.EMERALD_MUTED))
@@ -149,8 +145,7 @@ func _paint() -> void:
 
 
 func _person(friend: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
+	var row := Kit.hbox(18)
 	row.custom_minimum_size.y = 112
 	var online: bool = friend.status == FriendDirectory.ONLINE
 	var avatar := Kit.avatar(friend.name, 74, false)
@@ -197,8 +192,7 @@ func _person(friend: Dictionary) -> Control:
 				button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				button.pressed.connect(spec[3])
 				row.add_child(button)
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 0)
+	var wrap := Kit.vbox(0)
 	wrap.add_child(row)
 	var line := ColorRect.new()
 	line.color = Palette.LINE
@@ -227,5 +221,5 @@ func _friend_menu(friend: Dictionary) -> void:
 func _open_menu() -> void:
 	Sheet.text_page(self, "Friends", [
 		["Playing together", "Challenge a friend to start a table on this phone, passing it round on each turn."],
-		["Online", "Live challenges and online status arrive with online play. Requests you send wait in Sent until then."],
+		["Online", "Challenges and online status arrive with online play. Requests you send wait in Sent until then."],
 	])

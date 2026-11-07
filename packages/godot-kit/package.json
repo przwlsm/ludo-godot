@@ -1,0 +1,9 @@
+{
+  "name": "godot-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared GDScript for every game: ports and adapters (random, storage, clock), the screen router, drawing and motion helpers, the UI feedback port and the test runner.",
+  "godot": {
+    "addon": "godot_kit"
+  }
+}

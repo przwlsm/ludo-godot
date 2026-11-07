@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func test_create_game_rejects_bad_seats() -> void:

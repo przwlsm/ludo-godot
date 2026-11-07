@@ -62,8 +62,7 @@ func _ready() -> void:
 	_switch = Segmented.new(["Ruby", "Ivory", "Obsidian"], maxi(0, FEATURED.find(_id)), "light", [], 80)
 	_switch.changed.connect(func(i: int) -> void: _pick(FEATURED[i]))
 	content.add_child(_switch)
-	_stats = HBoxContainer.new()
-	_stats.add_theme_constant_override("separation", 0)
+	_stats = Kit.hbox(0)
 	content.add_child(_stats)
 	content.add_child(_collection())
 	_action = CtaButton.new("", "danger", true, 100)
@@ -138,8 +137,7 @@ func _collection() -> Control:
 	for id in Cosmetics.ids_of(Cosmetics.PAWN):
 		if FEATURED.has(id):
 			continue
-		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 2)
+		var cell := Kit.vbox(2)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		var image := TextureRect.new()
 		image.texture = Art.texture("pawn_crown_" + id)

@@ -1,19 +1,20 @@
 class_name MatchReward
 extends RefCounted
-## What a finished match pays one player. `placement` is 1 for a win.
+## What a finished match actually paid one player: the result screen shows
+## exactly this, never a number the rules did not pay.
 
-var placement: int
+var won: bool
 var xp: int
 var coins: int
-var gems: int
+## Coins put in the Guest Vault (guests earn here instead of `coins`).
+var vault: int
+## True when a win paid no coins because today's paid games were used up.
+var capped: bool
 
 
-func _init(p_placement: int, p_xp: int, p_coins: int, p_gems: int) -> void:
-	placement = p_placement
+func _init(p_won := false, p_xp := 0, p_coins := 0, p_vault := 0, p_capped := false) -> void:
+	won = p_won
 	xp = p_xp
 	coins = p_coins
-	gems = p_gems
-
-
-func won() -> bool:
-	return placement == 1
+	vault = p_vault
+	capped = p_capped

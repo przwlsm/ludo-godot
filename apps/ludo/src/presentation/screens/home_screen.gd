@@ -1,390 +1,383 @@
 extends Control
-## Home, laid out as a game lobby: a greeting with the player's avatar and
-## wallet; the season hero ("Roll. Rule. Repeat.") with a Play Now button;
-## "Let's play" as big picture tiles (Play Online across the top, Vs Computer
-## and Play with Friends side by side); and a row of round daily buttons for
-## the lucky spin, missions, Royal Pass and Weekly League, each with a badge.
+## Play: the lobby from the Royal Ludo Champions design. Under the top bar: a
+## fair-dice ribbon; the Weekly League banner; Lucky Spin, the 7-day streak and
+## the Royal Pass as three small cards; the rule set as chips; the Quick Match
+## hero card (table formation and a gold Start Battle); Royal Road Cups and
+## Teams 2v2 side by side; then "Local & Social Play": Vs Computer with its
+## difficulty, Pass & Play, Friends, and today's missions.
 
-const DAILY := ["spin", "missions", "pass", "league"]
-## Every card's content starts this far in from its left and top edges.
-const PAD := 26.0
+## The rule chips: [variant, label, icon].
+const RULES := [
+	[GameVariant.CLASSIC, "Classic (4 Home)", "check_circle"],
+	[GameVariant.QUICK1, "Quick (1 Home)", "bolt"],
+	[GameVariant.QUICK2, "Quick (2 Home)", "bolt"],
+	[GameVariant.KILL, "Kill & Go", "swords"],
+	[GameVariant.POINTS, "Points", "timer"],
+]
+## The table formations: [label, players, rule override].
+const TABLES := [["2 Players", 2, ""], ["3 Players", 3, ""], ["4 Players", 4, ""], ["2v2 Duo", 4, "teams"]]
 
-var _missions_sheet: Sheet
-var _missions_list: VBoxContainer
+var _rule := 0
+var _table := 0
+var _difficulty := 1
+var _chips: Array[Control] = []
 
 
 func _ready() -> void:
-	var profile := App.profiles.profile
-	var column := ScreenKit.tab_page(self, App.HOME)
-	column.add_child(_greeting(profile))
-	var content := ScreenKit.scroller(column, 18)
-	var grid := HBoxContainer.new()
-	grid.add_theme_constant_override("separation", 14)
-	grid.add_child(_tile("computer", "Vs Computer", "2–4 players · Offline", Palette.LUDO_BLUE, "AI"))
-	grid.add_child(_tile("friends", "Play with Friends", "Pass & play", Palette.GOLD_DEEP, "2+"))
+	var content := ScreenKit.page_scroller(HubFrame.body(self, App.HOME))
 	var parts: Array = [
-		_hero(),
-		Kit.section("Choose your table", "Let's play", "More ways  ›", func() -> void: App.router.go(App.CUPS)),
-		_online_tile(),
-		grid,
-		Kit.section("Every day", "Daily rewards"),
-		_daily_row(),
+		_ribbon(),
+		_league(),
+		_daily_cards(),
+		_rules(),
+		_quick_match(),
+		_cups_and_teams(),
+		_local_play(),
+		_missions(),
 	]
 	for part in parts:
 		content.add_child(part)
 	Kit.reveal(parts)
-	App.profiles.changed.connect(func(_p: Profile) -> void: _paint_missions())
 
 
 func go_back() -> void:
 	get_tree().quit()
 
 
-func _greeting(profile: Profile) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var avatar := Kit.avatar(profile.name, 76, true, Color.WHITE, Palette.BRAND)
-	avatar.mouse_filter = Control.MOUSE_FILTER_STOP
-	avatar.gui_input.connect(func(event: InputEvent) -> void:
-		var tap := event as InputEventMouseButton
-		if tap != null and not tap.pressed:
-			App.router.go(App.PROFILE)
+# ---------- ribbon and league ----------
+
+## "Fair dice": the rolls really come from the phone's cryptographic random
+## source, with every face equally likely.
+func _ribbon() -> Control:
+	var panel := PanelContainer.new()
+	var box := UiTheme.card(Color(Palette.LOW, 0.95), UiTheme.PILL, 6)
+	box.content_margin_left = 22
+	box.content_margin_right = 22
+	box.content_margin_top = 11
+	box.content_margin_bottom = 11
+	panel.add_theme_stylebox_override("panel", box)
+	var row := Kit.hbox(7)
+	panel.add_child(row)
+	var shield := Symbol.new("verified_user", 30, Palette.GOLD_DIM)
+	row.add_child(shield)
+	var line := Royal.caps("Fair dice · cryptographic rolls", UiTheme.LABEL_SM, Palette.SECONDARY)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(line)
+	var dot := Control.new()
+	dot.custom_minimum_size = Vector2(11, 11)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.draw.connect(func() -> void: Smooth.circle(dot, dot.size / 2.0, 5.5, Palette.GOLD_DIM))
+	row.add_child(dot)
+	row.add_child(Royal.head("Fair", UiTheme.LABEL_SM, Palette.ON_VARIANT, 800))
+	if not App.preferences.get_flag("reduced_motion"):
+		var pulse := shield.create_tween().set_loops()
+		pulse.tween_property(shield, "modulate:a", 0.5, 1.0)
+		pulse.tween_property(shield, "modulate:a", 1.0, 1.0)
+	return panel
+
+
+## The Weekly League: division and rank, days left, points for a win, and the
+## blue Standings button.
+func _league() -> Control:
+	var card := CardButton.new(Palette.HIGH, 22, Palette.HIGH, UiTheme.RADIUS_XL, 0.0)
+	card.glow(Vector2(1, 1), Vector2(-60, -50), 150, Color(Palette.PRIMARY, 0.12))
+	card.pressed.connect(func() -> void: App.router.go(App.TOURNAMENT))
+	var row := Kit.hbox(22, true)
+	card.add_child(row)
+	var medal := Control.new()
+	medal.custom_minimum_size = Vector2(89, 89)
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rank := App.tournament.rank()
+	medal.draw.connect(func() -> void:
+		var rect := Rect2(Vector2.ZERO, medal.size)
+		Smooth.rounded_rect(medal, rect, 30, Palette.HIGHEST)
+		Textures.draw_at(medal, Textures.soft(), rect.get_center(), 40, Color(Palette.GOLD_DIM, 0.35))
+		Symbol.paint(medal, "military_tech", rect.get_center(), 52, Palette.GOLD_DIM, true)
+		var tag := Rect2(Vector2(medal.size.x - 40, medal.size.y - 24), Vector2(46, 28))
+		Smooth.rounded_rect(medal, tag, 14, Palette.TERTIARY_C)
+		ScreenKit.centered_text(medal, "#%d" % rank, tag.get_center(), 17, Palette.ON_TERTIARY_C, UiTheme.display_font(800))
 	)
-	row.add_child(avatar)
+	row.add_child(medal)
 	var texts := VBoxContainer.new()
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.add_theme_constant_override("separation", -2)
-	texts.add_child(Kit.caps(_greeting_word(), Palette.SUBTLE, 14))
-	var name := Kit.title(profile.name, 34)
-	name.clip_text = true
-	texts.add_child(name)
-	row.add_child(texts)
-	row.add_child(WalletPill.new())
-	return row
-
-
-static func _greeting_word() -> String:
-	var hour: int = Time.get_datetime_dict_from_system().hour
-	if hour < 12:
-		return "Good morning"
-	if hour < 17:
-		return "Good afternoon"
-	return "Good evening"
-
-
-## The season hero: emerald with soft rings, the headline, a Play Now button,
-## and the dice and board breaking out of the card.
-func _hero() -> Control:
-	var card := CardButton.new(Palette.NAVY_HERO_TOP, 0, Palette.NAVY_HERO_BOTTOM, 34, 0.0)
-	card.custom_minimum_size = Vector2(0, 420)
-	card.pressed.connect(_quick_play)
-	var stage := Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
-	card.add_child(stage)
-	var rings := Control.new()
-	rings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rings.draw.connect(func() -> void:
-		var c := Vector2(rings.size.x * 0.8, rings.size.y * 0.55)
-		Textures.draw_at(rings, Textures.soft(), c, rings.size.x * 0.45, Color(0.45, 0.8, 0.55, 0.18))
-		for i in 3:
-			Smooth.ring(rings, c, 110.0 + i * 70.0, 2.0, Color(1, 1, 1, 0.05))
-	)
-	stage.add_child(rings)
-	var board := _art("iso_hero_board", Vector2(360, 292))
-	stage.add_child(board)
-	var dice := _art("iso_dice", Vector2(110, 110))
-	stage.add_child(dice)
-	var texts := VBoxContainer.new()
-	texts.position = Vector2(PAD, PAD)
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_theme_constant_override("separation", 4)
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(texts)
-	texts.add_child(ScreenKit.tag("SEASON %02d" % App.profiles.season(), Color(1, 1, 1, 0.12), Palette.EMERALD_TEXT, 14))
-	texts.add_child(Kit.title("Roll. Rule.", 54, Palette.EMERALD_TEXT))
-	texts.add_child(Kit.title("Repeat.", 54, Palette.GOLD))
-	texts.add_child(Kit.body("Classic Ludo, reimagined.", 20, Palette.EMERALD_MUTED))
-	var play := PressButton.new("Play now", "primary", "play", 76, UiTheme.LABEL)
-	play.position = Vector2(PAD, 0)
-	play.size = Vector2(250, 76)
-	play.pressed.connect(_quick_play)
-	stage.add_child(play)
-	stage.resized.connect(func() -> void:
-		board.position = Vector2(stage.size.x - 330, stage.size.y - 300)
-		dice.position = Vector2(stage.size.x - 128, 24)
-		dice.pivot_offset = dice.size / 2.0
-		play.position = Vector2(PAD, stage.size.y - 76 - PAD)
-	)
-	if not App.preferences.get_flag("reduced_motion"):
-		var bob := dice.create_tween().set_loops()
-		bob.tween_property(dice, "rotation", 0.14, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		bob.tween_property(dice, "rotation", -0.1, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		var float_board := board.create_tween().set_loops()
-		float_board.tween_property(board, "position:y", -8.0, 2.0).as_relative().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		float_board.tween_property(board, "position:y", 8.0, 2.0).as_relative().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	row.add_child(texts)
+	var league := WeeklyTournament.division_name(App.tournament.state.division)
+	var title := Royal.caps("%s League" % league, UiTheme.LABEL_MD, Palette.PRIMARY_FIXED)
+	texts.add_child(Royal.icon_label("stars", title, Palette.SKY, 26, false, 10))
+	(texts.get_child(0) as HBoxContainer).move_child(title, 0)
+	var facts := Kit.hbox(15, true)
+	texts.add_child(facts)
+	var days := App.tournament.days_left()
+	var left := UiTheme.label("Time left: %s" % ("%dd" % days if days > 0 else "today"), UiTheme.BODY_SM, Palette.ON_VARIANT)
+	left.clip_text = true
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.add_child(left)
+	facts.add_child(Royal.head("Win: +%d Pts" % WeeklyTournament.WIN_POINTS, UiTheme.BODY_SM, Palette.GOLD_DIM, 700))
+	var standings := PressButton.new("Standings", "secondary", "", 63, UiTheme.LABEL_SM)
+	standings.radius = 31.0
+	standings.set_kind("secondary")
+	standings.custom_minimum_size.x = 168
+	standings.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	standings.append(Symbol.new("arrow_forward", 26, Palette.ON_PRIMARY_C))
+	standings.pressed.connect(func() -> void: App.router.go(App.TOURNAMENT))
+	row.add_child(standings)
 	return card
 
 
-func _quick_play() -> void:
-	App.router.go(App.MATCH, {"mode": "computer", "quick": true})
+# ---------- spin, gift, pass ----------
+
+func _daily_cards() -> Control:
+	var grid := Kit.hbox(15)
+	var profiles := App.profiles
+	var free := profiles.next_spin_cost() == LuckySpin.FREE
+	var spin_line := "Free roll!" if free else ("%d left today" % profiles.spins_left() if profiles.spins_left() > 0 else "Tomorrow")
+	var spin := Cards.mini("toys", Palette.GOLD_DIM, Palette.SECONDARY_C, "Lucky Spin", spin_line, Palette.GOLD_DIM, "", free)
+	spin.pressed.connect(_open_earn)
+	grid.add_child(spin)
+	var gift_day := profiles.gift_calendar_day()
+	var gift := DailyGift.reward(gift_day, profiles.is_club())
+	var gift_line := "+%s coins" % CurrencyChip.format(gift.coins) if profiles.gift_available() else "Claimed"
+	var streak_card := Cards.mini("calendar_month", Palette.SKY, Palette.PRIMARY, "Daily Gift", gift_line, Palette.SKY, "D%d" % gift_day)
+	streak_card.pressed.connect(_open_earn)
+	grid.add_child(streak_card)
+	var profile := App.profiles.profile
+	var tier := RoyalPass.tier_reached(profile.pass_xp)
+	var into := RoyalPass.xp_into_tier(profile.pass_xp)
+	var pass_card := Cards.mini("workspace_premium", Palette.TERTIARY, Palette.TERTIARY_C, "Royal Pass", "%d / %d XP" % [into, RoyalPass.TIER_XP], Palette.ON_VARIANT, "", false, float(into) / RoyalPass.TIER_XP)
+	pass_card.pressed.connect(func() -> void: App.router.go(App.PASS))
+	grid.add_child(pass_card)
+	return grid
 
 
-func _art(name: String, side: Vector2) -> TextureRect:
-	var image := TextureRect.new()
-	image.texture = Art.texture(name)
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.size = side
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return image
+# ---------- rules and quick match ----------
+
+func _rules() -> Control:
+	var column := Kit.vbox(7)
+	column.add_child(Royal.section("Gameplay Ruleset", "All rules", Palette.GOLD_DIM, "tune", func() -> void: App.router.go(App.MATCH, {"mode": "computer"})))
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.custom_minimum_size = Vector2(0, 66)
+	column.add_child(scroll)
+	var row := Kit.hbox(7)
+	scroll.add_child(row)
+	for i in RULES.size():
+		var chip := _chip(i)
+		_chips.append(chip)
+		row.add_child(chip)
+	return column
 
 
-# ---------- let's play ----------
-
-## Play Online, across the full width: red, a pulsing LIVE tag, the board
-## peeking in from the right.
-func _online_tile() -> Control:
-	var tint := Palette.LUDO_RED
-	var card := CardButton.new(tint.lightened(0.08), 0, tint.darkened(0.18), 30, 0.0)
-	card.custom_minimum_size = Vector2(0, 250)
-	card.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": "online"}))
-	var stage := Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
-	card.add_child(stage)
-	var board := _art("iso_hero_board", Vector2(300, 244))
-	stage.add_child(board)
-	var texts := VBoxContainer.new()
-	texts.position = Vector2(PAD, PAD)
-	texts.add_theme_constant_override("separation", 6)
-	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(texts)
-	var live := Control.new()
-	live.custom_minimum_size = Vector2(96, 30)
-	live.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	live.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pulse := {"t": 0.0}
-	live.draw.connect(func() -> void:
-		Smooth.rounded_rect(live, Rect2(Vector2.ZERO, live.size), 15, Color(1, 1, 1, 0.2))
-		Smooth.circle(live, Vector2(18, 15), 7.0 + 3.0 * pulse.t, Color(1, 1, 1, 0.3 * (1.0 - pulse.t)))
-		Smooth.circle(live, Vector2(18, 15), 6, Color.WHITE)
-		ScreenKit.centered_text(live, "LIVE", Vector2(58, 15), 15, Color.WHITE, UiTheme.font(800))
+## A rule chip: gold with a tick when picked, dark otherwise.
+func _chip(i: int) -> Control:
+	var spec: Array = RULES[i]
+	var label: String = spec[1]
+	var font := UiTheme.display_font(800)
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.LABEL_SM).x + 22 + 30 + 8 + 22
+	var chip := Control.new()
+	chip.custom_minimum_size = Vector2(width, 60)
+	chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	chip.draw.connect(func() -> void:
+		var on := i == _rule
+		var rect := Rect2(Vector2.ZERO, chip.size)
+		if on:
+			Smooth.rounded_rect(chip, Rect2(rect.position + Vector2(0, 3), rect.size), 30, Color(0, 0, 0, 0.35))
+		Smooth.rounded_rect(chip, rect, 30, Palette.SECONDARY_C if on else Palette.CONTAINER)
+		var ink := Palette.ON_SECONDARY_C if on else Palette.ON_VARIANT
+		var icon: String = "check_circle" if on else spec[2]
+		Symbol.paint(chip, icon, Vector2(22 + 15, rect.size.y / 2.0), 26, ink)
+		chip.draw_string(font, Vector2(22 + 30 + 8, rect.size.y / 2.0 + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.LABEL_SM, ink)
 	)
-	texts.add_child(live)
-	if not App.preferences.get_flag("reduced_motion"):
-		var beat := live.create_tween().set_loops()
-		beat.tween_method(func(v: float) -> void:
-			pulse.t = v
-			live.queue_redraw()
-		, 0.0, 1.0, 1.2)
-	texts.add_child(Kit.title("Play Online", 46, Color.WHITE))
-	texts.add_child(Kit.body("Quick match · Live players", 20, Color(1, 1, 1, 0.8)))
-	var go := PressButton.new("Find match", "light", "online", 60, 18)
-	go.custom_minimum_size.x = 190
-	go.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texts.add_child(go)
-	stage.resized.connect(func() -> void: board.position = Vector2(stage.size.x - 250, (stage.size.y - board.size.y) / 2.0))
+	chip.gui_input.connect(func(event: InputEvent) -> void:
+		var tap := event as InputEventMouseButton
+		if tap != null and not tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT and _rule != i:
+			_rule = i
+			App.feedback.tap()
+			for c in _chips:
+				c.queue_redraw()
+	)
+	return chip
+
+
+## Quick Match: the hero card with the dice badge, the table formation and the
+## gold Start Battle.
+func _quick_match() -> Control:
+	var card := CardButton.new(Palette.HIGH, 30, Palette.LOW, UiTheme.RADIUS_XL, 0.0)
+	card.enabled = false
+	card.glow(Vector2(1, 0), Vector2(-60, 60), 260, Color(Palette.SECONDARY_C, 0.2))
+	card.glow(Vector2(0, 1), Vector2(70, -70), 210, Color(Palette.PRIMARY_C, 0.25))
+	var column := Kit.vbox(22)
+	card.add_child(column)
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 2)
+	top.add_child(titles)
+	titles.add_child(Royal.tag("Quick match", Palette.TERTIARY_C, Palette.ON_TERTIARY_C))
+	titles.add_child(Royal.head("Play Online", UiTheme.HEAD_LG, Palette.ON_SURFACE, 800))
+	titles.add_child(Royal.text("Instant matchmaking · Ranked arenas", UiTheme.BODY_SM))
+	top.add_child(_dice_badge())
+	var formation := Kit.vbox(11)
+	formation.add_child(Royal.caps("Table formation", UiTheme.LABEL_SM, Palette.ON_VARIANT))
+	var labels := []
+	for t in TABLES:
+		labels.append(t[0])
+	var tables := PillToggle.new(labels, _table, 66)
+	tables.changed.connect(func(i: int) -> void: _table = i)
+	formation.add_child(tables)
+	column.add_child(formation)
+	column.add_child(_reward_row())
+	var start := Royal.gold_button("Start Battle", "play_arrow", "flash_on")
+	start.pressed.connect(_start_battle)
+	column.add_child(start)
 	return card
 
 
-## A half-width mode tile: its colour, a glyph badge, its 3D pieces and name.
-func _tile(mode: String, heading: String, hint: String, tint: Color, glyph: String) -> Control:
-	var card := CardButton.new(tint.lightened(0.08), 0, tint.darkened(0.2), 30, 0.0)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 300)
-	card.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": mode}))
-	var stage := Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
-	card.add_child(stage)
-	# The 3D pieces, as [art, size, offset of its centre from the group's centre].
-	var pieces: Array = []
-	if mode == "computer":
-		pieces = [["pawn_blue", Vector2(96, 128), Vector2(-52, 0)], ["iso_dice", Vector2(120, 120), Vector2(48, 8)]]
-	else:
-		pieces = [["pawn_red", Vector2(84, 112), Vector2(-74, -6)], ["pawn_green", Vector2(84, 112), Vector2(74, -6)], ["pawn_yellow", Vector2(96, 128), Vector2(0, 6)]]
-	var nodes: Array = []
-	for spec in pieces:
-		var image := _art(spec[0], spec[1])
-		stage.add_child(image)
-		nodes.append([image, spec[2]])
-	var badge := Kit.tile(glyph, Color(1, 1, 1, 0.22), 54)
-	stage.add_child(badge)
-	# The name sits at the foot of the tile, growing upwards.
-	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 2)
-	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texts.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	texts.offset_left = PAD
-	texts.offset_right = -PAD
-	texts.offset_bottom = -PAD
-	texts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	stage.add_child(texts)
-	var title := Kit.title(heading, 30, Color.WHITE)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texts.add_child(title)
-	texts.add_child(Kit.body(hint, 17, Color(1, 1, 1, 0.8)))
-	stage.resized.connect(func() -> void:
-		# The group centres in the space between the badge row and the name.
-		var top := PAD + 54.0
-		var bottom := stage.size.y - PAD - 70.0
-		var center := Vector2(stage.size.x / 2.0, (top + bottom) / 2.0)
-		for entry in nodes:
-			var image: TextureRect = entry[0]
-			image.position = center + entry[1] - image.size / 2.0
-			image.pivot_offset = image.size / 2.0
-		badge.position = Vector2(PAD, PAD)
+## The tilted dice badge: a tile running from electric blue through the
+## bright surface to gold, a white dice, and a gold crown, glowing gently.
+func _dice_badge() -> Control:
+	var badge := Control.new()
+	badge.custom_minimum_size = Vector2(148, 148)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.draw.connect(func() -> void:
+		Textures.draw_at(badge, Textures.soft(), badge.size / 2.0, 92, Color(Palette.GOLD_DIM, 0.3))
 	)
-	if not App.preferences.get_flag("reduced_motion") and not nodes.is_empty():
-		var lead: TextureRect = nodes[0][0]
-		var bob := lead.create_tween().set_loops()
-		bob.tween_property(lead, "rotation", 0.08, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		bob.tween_property(lead, "rotation", -0.06, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	return card
+	var tile := ScreenKit.gradient_rect(Palette.PRIMARY_C, Palette.SECONDARY_C, 30)
+	tile.size = Vector2(118, 118)
+	tile.position = Vector2(15, 15)
+	tile.pivot_offset = Vector2(59, 59)
+	tile.rotation = deg_to_rad(6)
+	badge.add_child(tile)
+	var dice := Symbol.new("casino", 70, Palette.ON_PRIMARY_C, true, 10)
+	dice.size = Vector2(118, 118)
+	dice.position = Vector2(15, 15)
+	dice.pivot_offset = Vector2(59, 59)
+	dice.rotation = deg_to_rad(6)
+	badge.add_child(dice)
+	var crown := Symbol.new("crown", 44, Palette.GOLD_DIM, true, 8)
+	crown.position = Vector2(104, -8)
+	badge.add_child(crown)
+	return badge
 
 
-# ---------- daily rewards ----------
+## What a win brings, on the dark inset row.
+func _reward_row() -> Control:
+	var panel := PanelContainer.new()
+	var box := UiTheme.card(Color(Palette.HIGH, 0.6), UiTheme.RADIUS_LG, 0)
+	box.set_content_margin_all(15)
+	panel.add_theme_stylebox_override("panel", box)
+	var row := Kit.hbox(15)
+	panel.add_child(row)
+	row.add_child(Cards.fact("monetization_on", Palette.GOLD_DIM, "Entry Fee", "Free", Palette.SECONDARY, false))
+	var line := ColorRect.new()
+	line.color = Color(Palette.OUTLINE_VARIANT, 0.4)
+	line.custom_minimum_size = Vector2(2, 44)
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(line)
+	row.add_child(Cards.fact("trophy", Palette.SKY, "Winner Reward", "%d Coins" % OfflineReward.WIN_COINS, Palette.SKY, true))
+	return panel
 
-func _daily_row() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	for kind in DAILY:
-		row.add_child(_daily_button(kind))
+
+func _start_battle() -> void:
+	var table: Array = TABLES[_table]
+	var rule: String = table[2] if table[2] != "" else RULES[_rule][0]
+	App.router.go(App.MATCH, {"mode": "online", "players": table[1], "rule": rule})
+
+
+# ---------- cups and teams ----------
+
+func _cups_and_teams() -> Control:
+	var row := Kit.hbox(15)
+	var thrones := App.profiles.profile.thrones.size()
+	var cups := Cards.feature("emoji_events", Palette.GOLD_DIM, Palette.SECONDARY_C, Royal.tag("8 Halls", Palette.HIGHEST, Palette.SECONDARY, UiTheme.LABEL_SM, "", false),
+		"Royal Road Cups", "Knockout bracket tournament", "workspace_premium", "%d of 8 thrones" % thrones, Palette.GOLD_DIM)
+	cups.pressed.connect(func() -> void: App.router.go(App.CUPS))
+	row.add_child(cups)
+	var teams := Cards.feature("group_work", Palette.PRIMARY_FIXED, Palette.PRIMARY_C, Royal.tag("2v2", Palette.PRIMARY_C, Palette.ON_PRIMARY_C, UiTheme.LABEL_SM, "", false),
+		"Teams 2v2", "You and a partner share the win", "shield", "Shared win", Palette.PRIMARY_FIXED)
+	teams.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": "computer", "rule": "teams"}))
+	row.add_child(teams)
 	return row
 
 
-## A round button with an icon, its name under it and a badge when something
-## is waiting (a free spin, missions to claim, pass tiers ready).
-func _daily_button(kind: String) -> Control:
-	var profile := App.profiles.profile
-	var specs := {
-		"spin": ["dice", "Lucky spin", Palette.GOLD_DEEP, "FREE" if App.profiles.daily_available() else ""],
-		"missions": ["check", "Missions", Palette.BRAND, _missions_badge()],
-		"pass": ["crown", "Royal Pass", Palette.PURPLE, str(App.profiles.claimable_count()) if App.profiles.claimable_count() > 0 else "T%d" % RoyalPass.tier_reached(profile.pass_xp)],
-		"league": ["trophy", "League", Palette.LUDO_BLUE, "#%d" % App.tournament.rank()],
-	}
-	var spec: Array = specs[kind]
-	var cell := Control.new()
-	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cell.custom_minimum_size = Vector2(0, 150)
-	cell.mouse_filter = Control.MOUSE_FILTER_STOP
-	var badge: String = spec[3]
-	var urgent: bool = (kind == "spin" and badge != "") or (kind == "missions" and badge.begins_with("!")) or (kind == "pass" and App.profiles.claimable_count() > 0)
-	var press := {"s": 1.0}
-	cell.draw.connect(func() -> void:
-		var c := Vector2(cell.size.x / 2.0, 52)
-		var r: float = 46.0 * press.s
-		Smooth.circle(cell, c + Vector2(0, 4), r, Color(spec[2]).darkened(0.3))
-		Smooth.circle(cell, c, r, spec[2])
-		Smooth.circle(cell, c - Vector2(0, r * 0.4), r * 0.55, Color(1, 1, 1, 0.12))
-		Icon.paint(cell, spec[0], Rect2(c - Vector2(22, 22), Vector2(44, 44)), Color.WHITE)
-		ScreenKit.centered_text(cell, spec[1], Vector2(c.x, 124), 18, Palette.TEXT, UiTheme.font(700))
-		if badge != "":
-			var text := badge.trim_prefix("!")
-			var font := UiTheme.font(800)
-			var w := maxf(30.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16.0)
-			var pill := Rect2(Vector2(c.x + 18, 4), Vector2(w, 26))
-			Smooth.rounded_rect(cell, pill.grow(2), 15, Palette.PAGE_TOP)
-			Smooth.rounded_rect(cell, pill, 13, Palette.DANGER if urgent else Palette.TEXT)
-			ScreenKit.centered_text(cell, text, pill.get_center(), 14, Color.WHITE, font)
-	)
-	cell.gui_input.connect(func(event: InputEvent) -> void:
-		var tap := event as InputEventMouseButton
-		if tap == null or tap.button_index != MOUSE_BUTTON_LEFT:
-			return
-		var tween := cell.create_tween()
-		tween.tween_method(func(v: float) -> void:
-			press.s = v
-			cell.queue_redraw()
-		, press.s, 0.9 if tap.pressed else 1.0, 0.08 if tap.pressed else 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		if not tap.pressed:
-			App.feedback.tap()
-			_open_daily(kind)
-	)
-	if urgent and not App.preferences.get_flag("reduced_motion"):
-		cell.resized.connect(func() -> void: cell.pivot_offset = cell.size / 2.0)
-		var nudge := cell.create_tween().set_loops()
-		nudge.tween_interval(2.4)
-		nudge.tween_property(cell, "rotation", 0.06, 0.08)
-		nudge.tween_property(cell, "rotation", -0.06, 0.12)
-		nudge.tween_property(cell, "rotation", 0.0, 0.1)
-	return cell
+# ---------- local and social play ----------
+
+func _local_play() -> Control:
+	var column := Kit.vbox(15)
+	column.add_child(Royal.section("Local & Social Play", "No Internet Needed", Palette.ON_VARIANT))
+	column.add_child(_vs_computer())
+	var row := Kit.hbox(15)
+	var pass_play := Cards.small("devices", Palette.GOLD_DIM, "Pass & Play", "One phone, two to four players taking turns.", "Offline fun", Palette.SECONDARY, "sports_esports")
+	pass_play.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": "friends"}))
+	row.add_child(pass_play)
+	var friends := Cards.small("groups", Palette.SKY, "Friends", "Challenge someone from your friends list.", "Open list", Palette.SKY, "chevron_right")
+	friends.pressed.connect(func() -> void: App.router.go(App.FRIENDS))
+	row.add_child(friends)
+	column.add_child(row)
+	return column
 
 
-## "2/3", or "!1" when a finished mission is waiting to be claimed.
-func _missions_badge() -> String:
+## Vs Computer: the robot tile, the difficulty switch and two facts.
+func _vs_computer() -> Control:
+	var card := CardButton.new(Palette.CONTAINER, 22, Color.TRANSPARENT, UiTheme.RADIUS_XL, 0.0)
+	card.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": "computer", "difficulty": _difficulty, "rule": RULES[_rule][0]}))
+	var column := Kit.vbox(15, true)
+	card.add_child(column)
+	var top := Kit.hbox(15, true)
+	column.add_child(top)
+	top.add_child(Royal.tile("smart_toy", Palette.PRIMARY, 74, Palette.HIGH, 44, false))
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", 0)
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(texts)
+	texts.add_child(Royal.head("Vs Computer", UiTheme.HEAD_SM, Palette.ON_SURFACE, 800))
+	texts.add_child(Royal.text("Train offline against computer rivals", UiTheme.BODY_SM, Palette.ON_VARIANT, true))
+	var level := PillToggle.new(["Casual", "Smart AI"], _difficulty, 56, 17, false)
+	level.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	level.changed.connect(func(i: int) -> void: _difficulty = i)
+	top.add_child(level)
+	var facts := Kit.hbox(15, true)
+	facts.add_child(Royal.info_chip("Opponents", "1 to 3 AI"))
+	facts.add_child(Royal.info_chip("Board", "Classic cross", Palette.GOLD_DIM))
+	column.add_child(facts)
+	return card
+
+
+## Today's missions, as the design's alert strip.
+func _missions() -> Control:
+	var card := CardButton.new(Palette.HIGH, 22, Palette.CONTAINER, UiTheme.RADIUS_XL, 0.0)
+	card.pressed.connect(_open_earn)
+	var row := Kit.hbox(15, true)
+	card.add_child(row)
+	row.add_child(Royal.tile("redeem", Palette.TERTIARY, 67, Color(Palette.TERTIARY_C, 0.3), 37, false, true))
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.add_theme_constant_override("separation", 0)
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	texts.add_child(Royal.caps("Daily missions", UiTheme.LABEL_SM, Palette.TERTIARY))
+	texts.add_child(Royal.text(_earn_hint(), UiTheme.BODY_SM, Palette.ON_VARIANT))
+	row.add_child(Symbol.new("verified", 33, Palette.GOLD_DIM))
+	return card
+
+
+func _earn_hint() -> String:
 	var list := App.profiles.missions()
 	var claimable := list.filter(func(m: Array) -> bool: return m[1] >= m[0].target and not m[2]).size()
 	if claimable > 0:
-		return "!%d" % claimable
+		return "%d missions ready to claim" % claimable
 	var done := list.filter(func(m: Array) -> bool: return m[2]).size()
-	return "%d/%d" % [done, list.size()]
+	return "%d of %d done today · coins for each" % [done, list.size()]
 
 
-func _open_daily(kind: String) -> void:
-	match kind:
-		"spin":
-			if not App.profiles.daily_available():
-				ScreenKit.toast(self, "Come back tomorrow for another spin", "dice")
-				return
-			var wheel := SpinWheel.new()
-			wheel.closed.connect(func() -> void: App.router.reload())
-			add_child(wheel)
-		"missions":
-			_missions_sheet = Sheet.new("Daily missions")
-			_missions_list = VBoxContainer.new()
-			_missions_list.add_theme_constant_override("separation", 18)
-			_missions_sheet.add(_missions_list)
-			_paint_missions()
-			_missions_sheet.closed.connect(func() -> void: App.router.reload())
-			add_child(_missions_sheet)
-		"pass":
-			App.router.go(App.PASS)
-		"league":
-			App.router.go(App.TOURNAMENT)
-
-
-func _paint_missions() -> void:
-	if _missions_list == null or not is_instance_valid(_missions_list):
-		return
-	for child in _missions_list.get_children():
-		child.queue_free()
-	for entry in App.profiles.missions():
-		_missions_list.add_child(_mission_row(entry[0], entry[1], entry[2]))
-
-
-func _mission_row(mission: Dictionary, progress: int, claimed: bool) -> Control:
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 14)
-	var complete: bool = progress >= mission.target
-	line.add_child(Kit.tile("check" if complete else "flag", Palette.GREEN_FILL if complete else Palette.SURFACE_HIGH, 60, Color.WHITE if complete else Palette.SUBTLE))
-	var texts := VBoxContainer.new()
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.add_theme_constant_override("separation", 6)
-	line.add_child(texts)
-	texts.add_child(Kit.body(mission.title, 21, Palette.TEXT, true))
-	var meta := HBoxContainer.new()
-	meta.add_theme_constant_override("separation", 10)
-	var bar := Kit.bar(float(progress) / mission.target, Palette.GREEN_FILL if complete else Palette.GOLD, 10)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meta.add_child(bar)
-	meta.add_child(Kit.caps("%d/%d · +%d c" % [mini(progress, mission.target), mission.target, mission.coins], Palette.SUBTLE, 13))
-	texts.add_child(meta)
-	if claimed:
-		var tag := ScreenKit.tag("CLAIMED", Color(Palette.GREEN_FILL, 0.16), Palette.GREEN, 14)
-		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(tag)
-	elif complete:
-		var claim := PressButton.new("Claim", "primary", "", 56, UiTheme.CAPTION)
-		claim.custom_minimum_size.x = 104
-		claim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		claim.pressed.connect(func() -> void:
-			if App.profiles.claim_mission(mission.id):
-				App.feedback.reward()
-				Sparkle.burst(self, claim.get_global_rect().get_center() - global_position, Palette.GOLD, 28, 46)
-		)
-		line.add_child(claim)
-	return line
+func _open_earn() -> void:
+	add_child(CoinsSheet.new(self))

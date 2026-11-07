@@ -43,8 +43,8 @@ func _on_up() -> void:
 ## The sound hook: set `sound` per button, or override this for custom audio.
 func _on_tap() -> void:
 	if sound != "":
-		App.feedback.play(sound, volume_db)
-	App.feedback.vibrate(8, 0.25)
+		UiFeedback.play(sound, volume_db)
+	UiFeedback.vibrate(8, 0.25)
 
 
 func _restart() -> void:

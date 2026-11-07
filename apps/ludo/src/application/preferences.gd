@@ -8,7 +8,7 @@ signal changed
 const KEY := "preferences"
 const APPEARANCES := ["system", "day", "night"]
 const DEFAULTS := {
-	"sound": true, "haptics": true, "shake_to_roll": true, "fast_moves": false,
+	"sound": true, "music": true, "haptics": true, "shake_to_roll": true, "fast_moves": false,
 	"appearance": "day", "onboarded": false, "reduced_motion": false, "high_contrast": false,
 	"room_public": true,
 }

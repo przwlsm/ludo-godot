@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 var _events: Array[String] = []
 

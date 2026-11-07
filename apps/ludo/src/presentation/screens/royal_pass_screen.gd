@@ -3,11 +3,10 @@ extends Control
 ## gold action (Unlock Royal), then the road of 30 tiers with a free reward on
 ## the left (white) and a Royal reward on the right (pale gold). Ready rewards
 ## carry a gold border; claiming one pops it with sparks, a chime and a buzz.
+## Every tier pays coins, and every 5th gems too (RoyalPass, spec section 7).
 
 const ROW_HEIGHT := 148.0
 
-var _gems: CurrencyChip
-var _coins: CurrencyChip
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _hero_tier: Label
@@ -15,38 +14,24 @@ var _hero_xp: Label
 var _hero_bar: SmoothBar
 var _unlock: PressButton
 var _royal_badge: Control
-var _buy: PressButton
 var _claim_all: PressButton
 var _cells := {}  # "tier:royal" -> CardButton
 var _nodes := {}  # tier -> Control
 
 
 func _ready() -> void:
-	var profile := App.profiles.profile
-	var column := Kit.page(self, 14, 12)
-	_coins = CurrencyChip.new("coin", profile.coins)
-	_gems = CurrencyChip.new("gem", profile.gems)
-	column.add_child(Kit.header("Royal Pass", "back", go_back))
-	var wallet := HBoxContainer.new()
-	wallet.alignment = BoxContainer.ALIGNMENT_CENTER
-	wallet.add_theme_constant_override("separation", 12)
-	for chip in [_coins, _gems]:
-		wallet.add_child(chip)
-	column.add_child(wallet)
+	var column := HubFrame.page(self, App.PASS)
+	column.add_child(Royal.section("Royal Pass", "Season %d" % App.profiles.season(), Palette.GOLD_DIM, "military_tech", Callable(), UiTheme.LABEL_LG))
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	column.add_child(_scroll)
-	var margin := MarginContainer.new()
+	_list = Kit.vbox(0)
+	var margin := Kit.pad(_list, 4, 4, 4, 4)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 4)
 	_scroll.add_child(margin)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 0)
-	margin.add_child(_list)
 
 	var hero := _build_hero()
 	_list.add_child(hero)
@@ -69,9 +54,7 @@ func go_back() -> void:
 	App.router.go(App.HOME)
 
 
-func _on_changed(profile: Profile) -> void:
-	_coins.set_value(profile.coins)
-	_gems.set_value(profile.gems)
+func _on_changed(_profile: Profile) -> void:
 	_refresh()
 
 
@@ -86,7 +69,6 @@ func _refresh() -> void:
 	_royal_badge.visible = profile.royal
 	_unlock.set_enabled(profile.gems >= RoyalPass.ROYAL_GEMS)
 	_unlock.set_label("Unlock Royal · %d gems" % RoyalPass.ROYAL_GEMS if profile.gems >= RoyalPass.ROYAL_GEMS else "Need %d gems for Royal" % RoyalPass.ROYAL_GEMS)
-	_buy.set_enabled(profile.coins >= RoyalPass.TIER_COINS and profile.pass_xp < RoyalPass.MAX_XP)
 	var ready := App.profiles.claimable_count()
 	_claim_all.set_enabled(ready > 0)
 	_claim_all.set_label("Claim all (%d)" % ready if ready > 0 else "Nothing to claim")
@@ -109,9 +91,7 @@ func _gap(height: float) -> Control:
 func _build_hero() -> Control:
 	var card := CardButton.new(Palette.NAVY_HERO_TOP, 26, Palette.NAVY_HERO_BOTTOM)
 	card.enabled = false
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := Kit.vbox(12, true)
 	card.add_child(column)
 
 	var top := HBoxContainer.new()
@@ -122,8 +102,7 @@ func _build_hero() -> Control:
 	texts.add_theme_constant_override("separation", 4)
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(texts)
-	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 8)
+	var tags := Kit.hbox(8)
 	tags.add_child(ScreenKit.tag("SEASON %d" % App.profiles.season(), Color(1, 1, 1, 0.14), Palette.GOLD_LIGHT))
 	tags.add_child(ScreenKit.tag("%d DAYS LEFT" % App.profiles.season_days_left(), Color(1, 1, 1, 0.14), Palette.ON_NAVY))
 	texts.add_child(tags)
@@ -137,7 +116,7 @@ func _build_hero() -> Control:
 	column.add_child(_hero_bar)
 	_hero_xp = UiTheme.label("", UiTheme.CAPTION, Palette.ON_NAVY_MUTED)
 	column.add_child(_hero_xp)
-	var hint := UiTheme.label("Earn XP from every match: wins, captures, sixes and coins home.", UiTheme.CAPTION, Palette.ON_NAVY_MUTED)
+	var hint := UiTheme.label("Earn XP from every match (40 a win), missions and the lucky spin.", UiTheme.CAPTION, Palette.ON_NAVY_MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 	_unlock = PressButton.new("", "primary", "gem", 88, UiTheme.BODY)
@@ -147,12 +126,7 @@ func _build_hero() -> Control:
 
 
 func _actions() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_buy = PressButton.new("+1 tier · %d" % RoyalPass.TIER_COINS, "outline", "coin", 80, UiTheme.LABEL)
-	_buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buy.pressed.connect(_on_buy)
-	row.add_child(_buy)
+	var row := Kit.hbox(14)
 	_claim_all = PressButton.new("Claim all", "secondary", "gift", 80, UiTheme.LABEL)
 	_claim_all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_claim_all.pressed.connect(_on_claim_all)
@@ -169,16 +143,10 @@ func _on_unlock() -> void:
 	ScreenKit.toast(self, "Royal track unlocked", "crown")
 
 
-func _on_buy() -> void:
-	if App.profiles.buy_tier():
-		App.feedback.reward()
-		Motion.pop(_hero_tier, 1.1)
-
-
 func _on_claim_all() -> void:
 	var claimed := 0
 	for pair in Progression.claimable(App.profiles.profile):
-		if App.profiles.claim_tier(pair[0], pair[1]) != null:
+		if not App.profiles.claim_tier(pair[0], pair[1]).is_empty():
 			claimed += 1
 			_celebrate(_cells.get("%d:%d" % [pair[0], 1 if pair[1] else 0]), claimed * 0.05)
 	if claimed > 0:
@@ -235,9 +203,8 @@ func _draw_node(node: Control, tier: int) -> void:
 
 
 func _cell(tier: int, royal: bool) -> CardButton:
-	# Royal cards are gold-tinted: pale cream by day, deep bronze by night.
-	var royal_fill := Color("#3d3016") if Palette.is_night() else Color("#fff8e6")
-	var card := CardButton.new(royal_fill if royal else Palette.SURFACE, 12, (Color("#2a2110") if Palette.is_night() else Color("#fbeec8")) if royal else Color.TRANSPARENT)
+	# Royal cards are gold-tinted: deep bronze into the dark surface.
+	var card := CardButton.new(Color("#3a2c0c") if royal else Palette.SURFACE, 12, Color("#241c0a") if royal else Color.TRANSPARENT)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, ROW_HEIGHT - 20)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -251,7 +218,7 @@ func _paint_cell(card: CardButton, tier: int, royal: bool) -> void:
 	for child in card.get_children():
 		if child.has_meta("content"):
 			child.queue_free()
-	var reward := RoyalPass.reward(tier, royal)
+	var rewards := RoyalPass.rewards(tier, royal)
 	var claimed := profile.claimed_royal.has(tier) if royal else profile.claimed_free.has(tier)
 	var ready := Progression.can_claim(profile, tier, royal)
 	var locked := royal and not profile.royal
@@ -262,7 +229,8 @@ func _paint_cell(card: CardButton, tier: int, royal: bool) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
-	var art := RewardIcon.new(reward, 80)
+	# A tier with gems shows the gems; the rest show their coins.
+	var art := RewardIcon.new(rewards[rewards.size() - 1], 80)
 	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(art)
 	var texts := VBoxContainer.new()
@@ -271,17 +239,13 @@ func _paint_cell(card: CardButton, tier: int, royal: bool) -> void:
 	texts.add_theme_constant_override("separation", 4)
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
-	var title := UiTheme.label(_reward_title(reward), UiTheme.CAPTION, Palette.TEXT, 700)
+	var title := UiTheme.label(_rewards_title(rewards), UiTheme.CAPTION, Palette.TEXT, 700)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(title)
-	if reward.kind == Reward.ITEM:
-		var rarity := Cosmetics.rarity_of(reward.item_id)
-		texts.add_child(UiTheme.label(rarity, UiTheme.CAPTION - 3, Palette.rarity(rarity), 700))
 	if ready:
 		texts.add_child(ScreenKit.tag("CLAIM", Palette.GOLD, Palette.ON_GOLD, 18))
 	elif claimed:
-		var done := HBoxContainer.new()
-		done.add_theme_constant_override("separation", 4)
+		var done := Kit.hbox(4)
 		done.add_child(Icon.new("check", 24, Palette.GREEN))
 		done.add_child(UiTheme.label("Claimed", 18, Palette.GREEN, 700))
 		texts.add_child(done)
@@ -294,14 +258,12 @@ func _paint_cell(card: CardButton, tier: int, royal: bool) -> void:
 	card.highlight(Palette.GOLD if ready else (Color(Palette.GOLD, 0.5) if royal else Color.TRANSPARENT), 3.0 if ready else 2.0)
 
 
-func _reward_title(reward: Reward) -> String:
-	match reward.kind:
-		Reward.COINS:
-			return "%d coins" % reward.amount
-		Reward.GEMS:
-			return "%d gems" % reward.amount
-	var kind := "Board" if Cosmetics.kind_of(reward.item_id) == Cosmetics.BOARD else "Dice"
-	return "%s %s" % [Cosmetics.name_of(reward.item_id), kind]
+## "230 coins" or "230 coins + 15 gems".
+func _rewards_title(rewards: Array[Reward]) -> String:
+	var parts: Array[String] = []
+	for reward in rewards:
+		parts.append("%s %s" % [CurrencyChip.format(reward.amount), "gems" if reward.kind == Reward.GEMS else "coins"])
+	return " + ".join(parts)
 
 
 func _on_cell_pressed(tier: int, royal: bool) -> void:
@@ -313,13 +275,12 @@ func _on_cell_pressed(tier: int, royal: bool) -> void:
 		ScreenKit.toast(self, "Reach tier %d to claim" % tier, "star")
 		return
 	var card: CardButton = _cells["%d:%d" % [tier, 1 if royal else 0]]
-	var reward := App.profiles.claim_tier(tier, royal)
-	if reward == null:
+	var rewards := App.profiles.claim_tier(tier, royal)
+	if rewards.is_empty():
 		return
 	App.feedback.reward()
 	_celebrate(card, 0.0)
-	if reward.kind == Reward.ITEM:
-		ScreenKit.toast(self, "%s unlocked in the Locker" % Cosmetics.name_of(reward.item_id), "palette")
+	ScreenKit.toast(self, "+" + _rewards_title(rewards), "gift")
 
 
 func _celebrate(card: Control, delay: float) -> void:

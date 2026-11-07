@@ -1,59 +1,44 @@
 class_name Progression
-## The rules for earning and spending: match rewards, Royal Pass claims, the
-## daily streak (used by the lucky spin) and equipping cosmetics. Every function
-## takes a Profile and returns a new one, or null when the action is not allowed
-## (claiming twice, too few gems).
-
-const WIN_XP := 90
-const PLACED_XP := 50
-const PLAYED_XP := 30
-const XP_PER_CAPTURE := 4
-const XP_PER_COIN_HOME := 6
-const XP_PER_SIX := 1
-const WIN_COINS := 150
-const PLACED_COINS := 60
-const PLAYED_COINS := 25
-const COINS_PER_CAPTURE := 10
-const WIN_GEMS := 5
-const PLACED_GEMS := 1
+## The shared earning and spending rules: granting XP (level, season pass and
+## Piggy Bank together), season pass claims, buying and equipping cosmetics.
+## Every function takes a Profile and returns a new one, or null when the action
+## is not allowed (claiming twice, too few gems). Feature rules live in their
+## own classes (DailyGift, LuckySpin, Missions, OfflineReward, ...).
 
 
-## What a finished match pays. A win pays most; finishing in the top half of a
-## 3 or 4 player table pays some; every match pays a little, plus bonuses for
-## captures, coins home and sixes.
-static func match_reward(placement: int, player_count: int, stats: MatchStats) -> MatchReward:
-	var xp := PLAYED_XP
-	var coins := PLAYED_COINS
-	var gems := 0
-	if placement == 1:
-		xp = WIN_XP
-		coins = WIN_COINS
-		gems = WIN_GEMS
-	elif player_count > 2 and placement <= player_count / 2:
-		xp = PLACED_XP
-		coins = PLACED_COINS
-		gems = PLACED_GEMS
-	xp += XP_PER_CAPTURE * stats.captures + XP_PER_COIN_HOME * stats.coins_home + XP_PER_SIX * stats.sixes
-	coins += COINS_PER_CAPTURE * stats.captures
-	return MatchReward.new(placement, xp, coins, gems)
-
-
-static func apply_match(profile: Profile, reward: MatchReward) -> Profile:
+## Adds XP the way the server's grant_xp does: it raises the level (paying each
+## level reached), fills the season pass and puts the same number of coins in
+## the Piggy Bank.
+static func grant_xp(profile: Profile, amount: int) -> Profile:
+	if amount <= 0:
+		return profile
 	var next := profile.copy()
-	next.games += 1
-	if reward.won():
-		next.wins += 1
-		next.win_streak += 1
-		next.best_streak = maxi(next.best_streak, next.win_streak)
-	else:
-		next.win_streak = 0
-	next.coins += reward.coins
-	next.gems += reward.gems
-	next.pass_xp = mini(RoyalPass.MAX_XP, profile.pass_xp + reward.xp)
+	var bonus := Leveling.rewards_between(profile.xp, profile.xp + amount)
+	next.xp += amount
+	next.coins += bonus.coins
+	next.gems += bonus.gems
+	next.pass_xp = mini(RoyalPass.MAX_XP, profile.pass_xp + amount)
+	next.piggy_coins = PiggyBank.fill(profile.piggy_coins, amount)
 	return next
 
 
-## A new season starts the pass over; wallet and cosmetics are kept.
+## Adds a reward (coins, gems, XP or an item) to a copy of the profile.
+static func grant(profile: Profile, reward: Reward) -> Profile:
+	if reward.kind == Reward.XP:
+		return grant_xp(profile, reward.amount)
+	var next := profile.copy()
+	match reward.kind:
+		Reward.COINS:
+			next.coins += reward.amount
+		Reward.GEMS:
+			next.gems += reward.amount
+		Reward.ITEM:
+			if not next.owned.has(reward.item_id):
+				next.owned.append(reward.item_id)
+	return next
+
+
+## A new season starts the pass over; wallet, level and cosmetics are kept.
 static func start_season(profile: Profile, season: int) -> Profile:
 	if profile.season == season:
 		return profile
@@ -77,7 +62,10 @@ static func can_claim(profile: Profile, tier: int, royal: bool) -> bool:
 static func claim_tier(profile: Profile, tier: int, royal: bool) -> Profile:
 	if not can_claim(profile, tier, royal):
 		return null
-	var next := grant(profile, RoyalPass.reward(tier, royal))
+	var next := profile
+	for reward in RoyalPass.rewards(tier, royal):
+		next = grant(next, reward)
+	next = next.copy()
 	if royal:
 		next.claimed_royal.append(tier)
 	else:
@@ -102,16 +90,6 @@ static func unlock_royal(profile: Profile) -> Profile:
 	var next := profile.copy()
 	next.gems -= RoyalPass.ROYAL_GEMS
 	next.royal = true
-	return next
-
-
-## Spends coins for one tier of XP. Not allowed once the pass is complete.
-static func buy_tier(profile: Profile) -> Profile:
-	if profile.coins < RoyalPass.TIER_COINS or profile.pass_xp >= RoyalPass.MAX_XP:
-		return null
-	var next := profile.copy()
-	next.coins -= RoyalPass.TIER_COINS
-	next.pass_xp = mini(RoyalPass.MAX_XP, profile.pass_xp + RoyalPass.TIER_XP)
 	return next
 
 
@@ -155,30 +133,4 @@ static func equip(profile: Profile, item_id: String) -> Profile:
 static func rename(profile: Profile, new_name: String) -> Profile:
 	var next := profile.copy()
 	next.name = Profile.clean_name(new_name)
-	return next
-
-
-static func daily_available(profile: Profile, day: int) -> bool:
-	return day > profile.daily_day
-
-
-## The streak the next claim on `day` would reach: one more after yesterday's
-## claim, otherwise back to 1.
-static func daily_streak_on(profile: Profile, day: int) -> int:
-	return profile.daily_streak + 1 if profile.daily_day == day - 1 else 1
-
-
-## Adds a reward (coins, gems or an item) to a copy of the profile.
-static func grant(profile: Profile, reward: Reward) -> Profile:
-	var next := profile.copy()
-	match reward.kind:
-		Reward.COINS:
-			next.coins += reward.amount
-		Reward.GEMS:
-			next.gems += reward.amount
-		Reward.XP:
-			next.pass_xp = mini(RoyalPass.MAX_XP, next.pass_xp + reward.amount)
-		Reward.ITEM:
-			if not next.owned.has(reward.item_id):
-				next.owned.append(reward.item_id)
 	return next

@@ -1,4 +1,4 @@
-# Ludo Royal (Godot 4)
+# Ludo Rumble (Godot 4.7)
 
 Offline Ludo for Android and iOS: play the computer (Easy or Smart) or pass one phone around, 2 to 8 players (five or more sit at a round table). Five modes: Classic, Quick 1 coin, Quick 2 coins, Kill & Go, Points. Optional 2 v 2 teams on four seats. Royal Road knockout cups, a weekly tournament with leagues, a Royal Pass, and table themes including a photo-real rainforest.
 
@@ -24,9 +24,41 @@ The Store tab sells ten 3D table themes (`src/presentation/board3d/`). Each one 
 - **Sound and touch**: every bounce clacks and buzzes in proportion to its height, every hop ticks, captures thump. All sounds are synthesised on the phone at start-up (`src/presentation/feedback/sound_bank.gd`); there are no audio files.
 - **Table**: you always sit bottom-left, the seat on turn glows, and the dice glides to whoever is playing. The computer picks up and shakes the dice before throwing.
 
-## Royal Pass and progress
+## Server (Supabase)
 
-Every match pays XP, coins and sometimes gems (`src/domain/progression/progression.gd`): wins most, then top half, plus bonuses for captures, sixes and coins home. 30 tiers of 150 XP per season (a calendar month, UTC). The free track pays coins, gems and six cosmetics; the Royal track (300 gems, once per season) pays more and holds the Legendary boards and dice. Coins also buy a tier (600). A daily bonus runs a 7-day streak. Progress is saved on the phone in `user://save/` (JSON).
+The game talks to the Supabase backend in `C:\Ludo\apps\ludo\supabase` when `supabase.cfg` names one. The file is gitignored; copy `supabase.example.cfg` to create it.
+
+- `[app] environment` picks the section: `testing` (the shared test project) or `sandbox` (a separate project for experiments).
+- Without the file, with an empty URL, or with `environment="offline"`, the game plays offline with the phone's own wallet.
+- Only the project URL and the anon key go in the file. Never the service_role key or the database password.
+
+| Part | Where |
+| --- | --- |
+| Ports (`AuthGateway`, `WalletGateway`, `ServerReply`) | `src/application/ports/` |
+| Supabase adapters (`SupabaseAuth`, `SupabaseWallet`, `WalletMapper`) | `src/infrastructure/supabase/` |
+| Guest or member, and wallet sync | `AccountService` |
+
+`npm run smoke` checks the live server: guest sign-in, and that guests have no server wallet. Set `SMOKE_EMAIL` and `SMOKE_PASSWORD` to also read a member's wallet. It never spends.
+
+## Economy and progress
+
+Every number follows [docs/game-spec.md](docs/game-spec.md), the same rules as the Supabase backend in `C:\Ludo\apps\ludo\supabase`. Each rule is a small class in `src/domain/progression/`:
+
+| Rule | Class |
+| --- | --- |
+| Vs-computer rewards: +50 coins and 40 XP for a win, 15 XP for a loss, 10 XP for pass and play, 25 paid wins a day | `OfflineReward` |
+| Level curve and level-up rewards | `Leveling` |
+| 7-day daily gift | `DailyGift` |
+| Comeback rescue | `Rescue` |
+| 4 spins a day, the first free | `LuckySpin` |
+| 3 missions a day, picked per player as the server does | `Missions` |
+| Season pass: 30 tiers of 150 XP, Royal track 250 gems | `RoyalPass` |
+| Gems to coins | `GemExchange` |
+| Piggy Bank | `PiggyBank` |
+| Rewarded-ad caps | `AdRewards` |
+| Guest Vault | `GuestVault` |
+
+`ProfileService` is the one door screens use; each of its actions mirrors a server function. Progress is saved on the phone in `user://save/` (JSON).
 
 ## Run
 
@@ -37,20 +69,24 @@ npm run check     # headless import; fails on script errors
 npm run android   # debug APK, installed and launched on the USB-connected phone
 ```
 
-`npm run android` needs the Android SDK and JDK from Android Studio, Godot's 4.3 export templates, and the Android paths set in Godot's Editor Settings (Export > Android). USB debugging must be on.
+`npm run android` needs the Android SDK and JDK from Android Studio, Godot's 4.7.2 export templates, and the Android paths set in Godot's Editor Settings (Export > Android). USB debugging must be on.
 
 ## Structure
 
 ```text
 src/domain/          Rules only: board, coins, moves, variants, turn engine,
-                     and progression (Royal Pass, rewards, daily bonus, cosmetics).
+                     and progression (the spec economy, Royal Pass, cosmetics).
 src/application/     GameSession, controllers, AI, ProfileService, Preferences,
                      MatchRecorder. Ports: KeyValueStore, Clock.
-src/infrastructure/  SecureRandom, FileStore (JSON on the phone), SystemClock,
-                     plus SequenceRandom, MemoryStore and FixedClock for tests.
-src/presentation/    Screens, board, 3D dice, sound and vibration, shaders, widgets.
+src/infrastructure/  Ludo-only adapters (LocalFriendDirectory). The shared ones
+                     (SecureRandom, FileStore, SystemClock and their test doubles)
+                     come from packages/godot-kit, copied into addons/godot_kit/.
+src/presentation/    Screens, board, 3D dice, sound and vibration, shaders;
+                     kit/ + widgets/ (the design kit: no App, no rules) and
+                     components/ (Ludo pieces built on it).
 src/config/app.gd    Composition root: the only file that picks concrete classes.
-tests/               Headless tests, one suite per area.
+tests/               Headless tests, one suite per area, plus test_architecture.gd
+                     (the layer rules) and the kit's own suites.
 ```
 
 How a match flows: `GameSession` emits a signal (`turn_started`, `rolled`, `choice_needed`, `moved`, `turn_passed`, `game_over`). The game screen plays the animation, sound and vibration for it, then calls `session.advance()`. Timing lives in the screen; rules live in the domain.
@@ -73,8 +109,8 @@ How a match flows: `GameSession` emits a signal (`turn_started`, `rolled`, `choi
 
 ## Build for release
 
-1. Create a release keystore and set it in **Project > Export > Android** (Godot keeps the passwords in `export_credentials.cfg`, which is git-ignored).
-2. Run `npm run export:android` (writes `build/ludo.apk`).
+1. Create an upload keystore (the command is in `docs/play-store.md`) and set the `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` and `_PASSWORD` environment variables.
+2. Run `npm run export:android`. It builds `build/ludo.aab` for Google Play through the "Android Play" preset (Gradle build, target SDK 36). The first run installs Godot's Gradle template in `android/` (git-ignored) and downloads Gradle, so it takes a few minutes.
 
 iOS export needs a Mac with Xcode: **Project > Export > Add > iOS**, export the Xcode project, and build it in Xcode.
 

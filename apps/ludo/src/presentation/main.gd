@@ -1,22 +1,20 @@
 extends Control
-## Root node: paints the page (Day or Night), keeps screens clear
+## Root node: paints the page (midnight indigo), keeps screens clear
 ## of notches and the status bar, hosts whichever screen is showing, and routes
 ## the Android back button.
 
 var _host: Control
-var _page: TextureRect
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.build()
 
-	_page = TextureRect.new()
-	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_page.stretch_mode = TextureRect.STRETCH_SCALE
-	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page.texture = _page_gradient()
-	add_child(_page)
+	var page := ColorRect.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.color = Palette.BACKGROUND
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(page)
 	App.preferences.changed.connect(_follow_scheme)
 
 	_host = Control.new()
@@ -27,17 +25,6 @@ func _ready() -> void:
 
 	App.router.attach(_host)
 	App.router.go(App.HOME if App.preferences.get_flag("onboarded") else App.WELCOME)
-
-
-func _page_gradient() -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.set_color(0, Palette.PAGE_TOP)
-	gradient.set_color(1, Palette.PAGE_BOTTOM)
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill_from = Vector2(0.5, 0)
-	texture.fill_to = Vector2(0.5, 1)
-	return texture
 
 
 func _notification(what: int) -> void:
@@ -56,7 +43,6 @@ func _follow_scheme() -> void:
 		return
 	Palette.use_scheme(wanted)
 	theme = UiTheme.build()
-	_page.texture = _page_gradient()
 	if App.router.current_name() != App.GAME:
 		App.router.reload()
 

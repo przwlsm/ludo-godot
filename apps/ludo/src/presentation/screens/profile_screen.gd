@@ -26,7 +26,7 @@ func _ready() -> void:
 	outer.add_child(body)
 	outer.add_child(NavBar.new(App.PROFILE))
 	var column := Kit.page(body, 14, 8)
-	column.add_child(Kit.header("Player Card", "avatar", _edit, func() -> void: App.router.go(App.SETTINGS), true))
+	column.add_child(Kit.header("Player Card", "avatar", _edit, func() -> void: App.router.go(App.SETTINGS), true, App.profiles.profile.name))
 	var content := ScreenKit.scroller(column, 18)
 	var parts: Array = [
 		_card(profile),
@@ -90,8 +90,8 @@ func _card(profile: Profile) -> Control:
 	box.set_border_width_all(2)
 	box.set_content_margin_all(26)
 	panel.add_theme_stylebox_override("panel", box)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	Kit.satin(panel, Palette.EMERALD_CARD, 36, Color(Palette.GOLD, 0.3))
+	var column := Kit.vbox(10)
 	panel.add_child(column)
 	var top := HBoxContainer.new()
 	var region := OS.get_locale().right(2) if OS.get_locale().length() >= 5 else ""
@@ -194,8 +194,7 @@ func _xp_bar(profile: Profile) -> Control:
 func _ranks(profile: Profile) -> Control:
 	var current := rank_index(level_of(profile))
 	var panel := Kit.panel(true, 28, 20)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	var column := Kit.vbox(12)
 	panel.add_child(column)
 	var head := HBoxContainer.new()
 	var title := Kit.caps("Rank ladder", Palette.EMERALD_MUTED, 13)
@@ -232,15 +231,13 @@ func _ranks(profile: Profile) -> Control:
 # ---------- stats ----------
 
 func _stats(profile: Profile) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Kit.hbox(12)
 	var rate := (100.0 * profile.wins / profile.games) if profile.games > 0 else 0.0
 	var specs := [["dice", float(profile.games), "Played", "%d", Palette.LUDO_BLUE], ["crown", float(profile.wins), "Wins", "%d", Palette.GOLD_DEEP], ["chart", rate, "Win rate", "%.0f%%", Palette.GREEN_FILL]]
 	for spec in specs:
 		var tile := Kit.panel(true, 26, 16)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 6)
+		var column := Kit.vbox(6)
 		tile.add_child(column)
 		var icon := Kit.tile(spec[0], spec[4], 52)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -270,8 +267,7 @@ func _trophies(profile: Profile) -> Control:
 		if profile.thrones.has(Cups.HALLS[i].id):
 			won.append(i)
 	var panel := Kit.panel(true, 28, 18)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Kit.hbox(12)
 	panel.add_child(row)
 	for slot in 3:
 		var has: bool = slot < won.size()
@@ -307,9 +303,7 @@ func _trophies(profile: Profile) -> Control:
 func _streak(profile: Profile) -> Control:
 	var card := Kit.card(true, 18)
 	card.pressed.connect(func() -> void: App.router.go(App.MATCH, {"mode": "computer"}))
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 18)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := Kit.hbox(18, true)
 	card.add_child(line)
 	line.add_child(Kit.tile(str(profile.win_streak), Palette.GOLD, 90, Palette.ON_GOLD))
 	var texts := VBoxContainer.new()
@@ -330,8 +324,7 @@ func _streak(profile: Profile) -> Control:
 
 ## What is equipped: board, dice, pawn and table, each tappable.
 func _loadout(profile: Profile) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Kit.hbox(12)
 	var table_path := "res://assets/store/%s.jpg" % profile.table
 	var items := [
 		[profile.board, Art.texture("iso_board_" + profile.board), "Board", [App.STORE, {"tab": 0}]],
@@ -342,9 +335,7 @@ func _loadout(profile: Profile) -> Control:
 	for item in items:
 		var card := Kit.card(true, 10)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 4)
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var column := Kit.vbox(4, true)
 		card.add_child(column)
 		var art := Control.new()
 		art.custom_minimum_size = Vector2(0, 96)
@@ -382,8 +373,8 @@ func _medals(profile: Profile) -> Control:
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	for medal: Array in CollectionScreen.MEDALS:
-		var value: int = profile.thrones.size() if medal[3] == "thrones" else profile.get(medal[3])
+	for medal: Array in Medals.MEDALS:
+		var value := Medals.value(profile, medal[3])
 		var earned: bool = value >= medal[4]
 		var cell := Control.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -413,13 +404,13 @@ func _medals(profile: Profile) -> Control:
 
 
 func _copy_id() -> void:
-	DisplayServer.clipboard_set("Royal Road player %s · %s" % [App.profiles.profile.name, player_id()])
+	DisplayServer.clipboard_set("Ludo Rumble player %s · %s" % [App.profiles.profile.name, player_id()])
 	App.feedback.tap()
 	ScreenKit.toast(self, "Player ID copied", "check")
 
 
 func _edit() -> void:
-	Sheet.name_entry(self, "Edit your name", "Save", func(name: String) -> void:
+	NameSheet.open(self, "Edit your name", "Save", func(name: String) -> void:
 		App.profiles.rename(name)
 		App.router.reload()
 	)

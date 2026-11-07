@@ -27,20 +27,15 @@ func _init(
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(scroll)
-	var margin := MarginContainer.new()
+	var margin := Kit.pad(null, 24, 40, 24, 40)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
-	margin.add_theme_constant_override("margin_top", 40)
-	margin.add_theme_constant_override("margin_bottom", 40)
 	scroll.add_child(margin)
 	var panel := PanelContainer.new()
 	var box := UiTheme.card(Palette.SURFACE, 32, 30, Color(Palette.GOLD, 0.4))
 	box.set_content_margin_all(24)
 	panel.add_theme_stylebox_override("panel", box)
 	margin.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
+	var column := Kit.vbox(16)
 	panel.add_child(column)
 
 	column.add_child(_banner(state, names, winner_is_you, you))
@@ -68,8 +63,7 @@ func _init(
 
 
 func _banner(state: GameState, names: Callable, winner_is_you: bool, you: String) -> Control:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
+	var column := Kit.vbox(6)
 	var top := UiTheme.label("★  MATCH COMPLETE  ★", UiTheme.CAPTION - 2, Palette.GOLD_TEXT, 800)
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(top)
@@ -152,8 +146,8 @@ func _podium(state: GameState, names: Callable, tint_of: Callable, reward: Match
 		var detail := UiTheme.label("WINNER" if first else ["", "Silver", "Bronze"][rank], UiTheme.CAPTION - 3, Palette.GOLD_TEXT if first else Palette.SUBTLE, 800)
 		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(detail)
-		if seat == you and reward != null:
-			var chip := ScreenKit.tag("+%s coins" % CurrencyChip.format(reward.coins), Palette.GOLD, Palette.ON_GOLD, 16)
+		if seat == you and reward != null and reward.coins + reward.vault > 0:
+			var chip := ScreenKit.tag("+%s coins" % CurrencyChip.format(reward.coins + reward.vault), Palette.GOLD, Palette.ON_GOLD, 16)
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			column.add_child(chip)
 		row.add_child(cell)
@@ -163,31 +157,32 @@ func _podium(state: GameState, names: Callable, tint_of: Callable, reward: Match
 func _spoils(reward: MatchReward) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiTheme.card(Palette.SURFACE_LOW, 22, 0))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	var column := Kit.vbox(12)
 	card.add_child(column)
 	var head := HBoxContainer.new()
-	var title := UiTheme.label("Victory Spoils" if reward.won() else "Match Spoils", UiTheme.BODY, Palette.TEXT, 800)
+	var title := UiTheme.label("Victory Spoils" if reward.won else "Match Spoils", UiTheme.BODY, Palette.TEXT, 800)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(ScreenKit.tag("CLAIMED", Color(Palette.GREEN_FILL, 0.18), Palette.GREEN, 16))
 	column.add_child(head)
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 12)
+	var tiles := Kit.hbox(12)
 	column.add_child(tiles)
-	var items := [["coin", "Coins earned", "+%s" % CurrencyChip.format(reward.coins)], ["bolt", "Season XP", "+%d XP" % reward.xp]]
-	if reward.gems > 0:
-		items.append(["gem", "Gems", "+%d" % reward.gems])
+	# Exactly what was paid: a guest's coins go to the vault, and a win past
+	# today's cap pays no coins.
+	var coins := ["coin", "Coins earned", "+%s" % CurrencyChip.format(reward.coins)]
+	if reward.vault > 0:
+		coins = ["coin", "Guest Vault", "+%s" % CurrencyChip.format(reward.vault)]
+	var items := [coins, ["bolt", "XP", "+%d XP" % reward.xp]]
+	if reward.capped:
+		column.add_child(UiTheme.label("Today's %d paid wins are used: wins pay XP until tomorrow." % OfflineReward.PAID_PER_DAY, UiTheme.CAPTION - 2, Palette.SUBTLE, 600))
 	for i in items.size():
 		var tile := PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.add_theme_stylebox_override("panel", UiTheme.card(Palette.SURFACE, 18, 0))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
+		var line := Kit.hbox(10)
 		tile.add_child(line)
 		line.add_child(ScreenKit.icon_tile(items[i][0], Palette.GOLD if i == 0 else (Palette.BLUE if i == 1 else Palette.GEM), 52))
-		var texts := VBoxContainer.new()
-		texts.add_theme_constant_override("separation", 0)
+		var texts := Kit.vbox(0)
 		line.add_child(texts)
 		texts.add_child(UiTheme.label(items[i][1], UiTheme.CAPTION - 4, Palette.SUBTLE, 700))
 		texts.add_child(UiTheme.label(items[i][2], UiTheme.BODY, Palette.TEXT, 800))
@@ -206,13 +201,11 @@ func _spoils(reward: MatchReward) -> Control:
 func _pass_progress(xp_before: int, xp_after: int) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiTheme.card(Palette.SURFACE_LOW, 22, 0))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Kit.vbox(8)
 	card.add_child(box)
 	var tier_before := RoyalPass.tier_reached(xp_before)
 	var tier_after := RoyalPass.tier_reached(xp_after)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
+	var head := Kit.hbox(8)
 	var label := UiTheme.label("Tier %d → Tier %d" % [tier_before, tier_before + 1], UiTheme.LABEL, Palette.TEXT, 800)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
@@ -242,12 +235,10 @@ func _pass_progress(xp_before: int, xp_after: int) -> Control:
 func _highlights(state: GameState, stats: MatchStats, you: String) -> Control:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiTheme.card(Palette.SURFACE_LOW, 22, 0))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	var column := Kit.vbox(12)
 	card.add_child(column)
 	column.add_child(UiTheme.label("Match Highlights", UiTheme.BODY, Palette.TEXT, 800))
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 12)
+	var tiles := Kit.hbox(12)
 	column.add_child(tiles)
 	var home := 0
 	if you != "" and state.player_of(you) != null:

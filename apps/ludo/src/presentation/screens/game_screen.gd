@@ -48,8 +48,6 @@ var _human_turn := false
 
 # The dock.
 var _dock_avatar: Control
-var _dock_name := ""
-var _dock_tint := Color.WHITE
 var _title: Label
 var _sub: Label
 var _ring: Control
@@ -58,6 +56,7 @@ var _dice_caption: Label
 var _tip: Label
 var _tip_bar: Control
 var _subtitle: Label
+var _roll: PressButton
 
 
 func setup(params: Dictionary) -> void:
@@ -253,7 +252,7 @@ func _on_game_over(state: GameState) -> void:
 	if _cup:
 		App.cups.report(won)
 	var xp_before := App.profiles.profile.pass_xp
-	var reward := App.profiles.record_match(state, _you, _recorder.stats)
+	var reward := App.profiles.record_match(state, _you, _recorder.stats, _setup.vs_computer)
 	var xp_after := App.profiles.profile.pass_xp
 	if won or not _setup.vs_computer:
 		App.feedback.win()
@@ -395,10 +394,8 @@ func _set_active(color: String) -> void:
 
 
 func _set_dock(color: String, heading: String, hint: String) -> void:
-	_dock_name = _display_name(color)
-	_dock_tint = _tint(color)
 	_dock_avatar.queue_redraw()
-	_title.text = heading
+	_title.text = heading.to_upper()
 	_sub.text = hint
 	_dice_tile.queue_redraw()
 
@@ -433,9 +430,11 @@ func _build_layout() -> void:
 		add_child(diorama)
 	else:
 		add_child(EmeraldBackdrop.new(Vector2(0.5, 0.45), true))
-	var column := ScreenKit.page(self, 22, 12, 14)
-	column.add_theme_constant_override("separation", 10)
+	var column := ScreenKit.page(self, 30, 12, 14)
+	column.add_theme_constant_override("separation", 12)
 	column.add_child(_top_bar())
+	column.add_child(_info_row())
+	column.add_child(_rule_pill())
 
 	_board = diorama if diorama != null else BoardView.new()
 	_board.board_id = App.profiles.profile.board
@@ -448,7 +447,8 @@ func _build_layout() -> void:
 	_board.coin_captured.connect(func(_at: Vector2) -> void: App.feedback.capture())
 	_board.coin_home.connect(func(_c: String, _at: Vector2) -> void: App.feedback.home())
 
-	column.add_child(_seat_row())
+	var seat_rows := _seat_rows()
+	column.add_child(seat_rows[0])
 	var board_box := AspectRatioContainer.new()
 	board_box.ratio = 1.0
 	board_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -463,7 +463,8 @@ func _build_layout() -> void:
 	else:
 		board_box.add_child(_board)
 	column.add_child(board_box)
-	column.add_child(_chat_row())
+	column.add_child(seat_rows[1])
+	column.add_child(_timer_bar())
 	column.add_child(_dock())
 	column.add_child(_tip_line())
 
@@ -482,125 +483,172 @@ func _build_layout() -> void:
 
 
 func _top_bar() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var close := Kit.header_button("close", true)
-	close.pressed.connect(go_back)
-	row.add_child(close)
-	var titles := VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.alignment = BoxContainer.ALIGNMENT_CENTER
-	titles.add_theme_constant_override("separation", 0)
+	var row := Kit.hbox(15)
+	var back := ScreenKit.icon_button("arrow_back_ios_new", 81)
+	back.set_kind("icon")
+	back.pressed.connect(go_back)
+	row.add_child(back)
 	var mode: String = "Cup game" if _cup else GameVariant.INFO[_setup.variant].title.split(":")[0]
-	var where: String = Cups.hall(App.cups.bracket.hall_id).name if _cup else "Free table"
-	var top := Kit.caps("%s · %s" % [mode, where], Palette.GOLD, 14)
-	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titles.add_child(top)
-	_subtitle = Kit.body(_goal_text(), 18, Color(1, 1, 1, 0.75))
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titles.add_child(_subtitle)
-	row.add_child(titles)
-	var more := Kit.header_button("more", true)
+	var where: String = Cups.hall(App.cups.bracket.hall_id).name if _cup else ("Vs computer" if _setup.vs_computer else "Pass & play")
+	var title := Royal.caps("%s · %s" % [mode, where], UiTheme.HEAD_SM, Palette.ON_SURFACE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(title)
+	var more := ScreenKit.icon_button("more_horiz", 70)
+	more.set_kind("icon")
 	more.pressed.connect(_open_menu)
 	row.add_child(more)
 	return row
 
 
-## The other players across the top (everyone, in pass and play).
-func _seat_row() -> Control:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22 if _session.state.player_count() <= 4 else 2)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for player in _session.state.players:
-		if _setup.vs_computer and player.color == _you:
-			continue
-		var seat := SeatTile.new(player.color, _tint(player.color), _display_name(player.color))
-		if _session.state.player_count() > 4:
-			seat.custom_minimum_size.x = 104
-		_seats[player.color] = seat
-		row.add_child(seat)
+## The table bar: the rule, the number of players, and what a win pays.
+func _info_row() -> Control:
+	var row := Kit.hbox(15)
+	var rule: String = GameVariant.INFO[_setup.variant].title.split(":")[0]
+	row.add_child(Royal.tag(rule, Palette.HIGH, Palette.ON_SURFACE, UiTheme.LABEL_SM, "tag"))
+	row.add_child(Royal.tag("%dP" % _session.state.player_count(), Color(Palette.TERTIARY_C, 0.3), Palette.TERTIARY))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	# Pass and play pays nothing, so it shows no prize.
+	if _cup or _setup.vs_computer:
+		var prize: int = Cups.hall(App.cups.bracket.hall_id).prize if _cup else OfflineReward.WIN_COINS
+		var pot := Royal.tag("Win: %s" % CurrencyChip.format(prize), Palette.HIGH, Palette.SECONDARY_C, UiTheme.LABEL_MD, "monetization_on", false)
+		row.add_child(pot)
 	return row
 
 
-func _chat_row() -> Control:
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+## The goal of this table, updated with the turn count.
+func _rule_pill() -> Control:
 	var panel := PanelContainer.new()
-	var box := UiTheme.card(Color(0, 0, 0, 0.28), 24, 0, Color(1, 1, 1, 0.08))
-	box.set_content_margin_all(8)
+	var box := UiTheme.card(Color(Palette.CONTAINER, 0.7), UiTheme.PILL, 0)
+	box.content_margin_left = 22
+	box.content_margin_right = 22
+	box.content_margin_top = 7
+	box.content_margin_bottom = 7
 	panel.add_theme_stylebox_override("panel", box)
-	center.add_child(panel)
+	_subtitle = Royal.text(_goal_text(), UiTheme.BODY_SM, Palette.ON_SURFACE)
+	_subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_child(Royal.icon_label("verified", _subtitle, Palette.SECONDARY, 26, true, 7))
+	return panel
+
+
+## The players around the board, as pods in the corners where their yards
+## are drawn: the two top corners above the board, the two bottom ones below
+## it (an empty corner stays empty). Past four seats they simply share the rows.
+func _seat_rows() -> Array[Control]:
+	var players := _session.state.players
+	# Corners: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.
+	var slots: Array = [null, null, null, null]
+	if players.size() <= 4:
+		for player in players:
+			slots[_board.corner_of(player.color)] = player
+	var rows: Array[Control] = []
+	for corners: Array in [[0, 1], [3, 2]]:
+		var row := Kit.hbox(15, true)
+		rows.append(row)
+		for corner: int in corners:
+			var player: Player = slots[corner]
+			if player == null:
+				var gap := Control.new()
+				gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				row.add_child(gap)
+				continue
+			row.add_child(_pod(player, corner == 1 or corner == 2))
+	if players.size() > 4:
+		var half := ceili(players.size() / 2.0)
+		for i in players.size():
+			rows[0 if i < half else 1].add_child(_pod(players[i], false))
+	return rows
+
+
+func _pod(player: Player, right: bool) -> SeatTile:
+	var players := _session.state.players
+	var you := _setup.vs_computer and player == players[0]
+	var badge := "P%d" % (players.find(player) + 1)
+	if _setup.vs_computer:
+		badge = "YOU" if you else "AI"
+	var seat := SeatTile.new(player.color, _tint(player.color), _display_name(player.color), badge, you, right)
+	_seats[player.color] = seat
+	return seat
+
+
+## The turn timer as a bar running from gold to red, with the seconds left and
+## whose turn it is.
+func _timer_bar() -> Control:
+	var column := Kit.vbox(7, true)
+	_ring = Control.new()
+	_ring.custom_minimum_size = Vector2(0, 15)
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_ring)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	panel.add_child(row)
-	for chat in CHAT:
-		var chip := PressButton.new(chat[0], "ghost", "", 52, 17)
-		chip.custom_minimum_size.x = 66
-		chip.radius = 14.0
-		chip.set_kind("ghost")
-		var line: String = chat[1]
-		chip.pressed.connect(func() -> void: _chat(line))
-		row.add_child(chip)
-	return center
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(row)
+	var seconds := Royal.head("", UiTheme.LABEL_SM, Palette.SECONDARY_C, 800)
+	seconds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(Royal.icon_label("timer", seconds, Palette.SECONDARY_C, 26))
+	(row.get_child(0) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title = Royal.caps("", UiTheme.LABEL_SM, Palette.TERTIARY)
+	row.add_child(_title)
+	_ring.draw.connect(func() -> void:
+		var track := Rect2(Vector2.ZERO, _ring.size)
+		Smooth.rounded_rect(_ring, track, track.size.y / 2.0, Palette.LOWEST)
+		var share := (_timer / TURN_SECONDS) if _timing and not _auto else (1.0 if _auto else 0.0)
+		if share > 0.0:
+			var inner := track.grow(-2)
+			var w := maxf(inner.size.y, inner.size.x * share)
+			var fill := Rect2(inner.position, Vector2(w, inner.size.y))
+			Textures.draw_at(_ring, Textures.soft(), fill.end - Vector2(0, fill.size.y / 2.0), 24.0, Color(Palette.SECONDARY_C, 0.5))
+			var a := Palette.SECONDARY_C
+			var b := Palette.TERTIARY if share > 0.35 else Palette.ERROR
+			_ring.draw_polygon(PackedVector2Array([fill.position, Vector2(fill.end.x, fill.position.y), fill.end, Vector2(fill.position.x, fill.end.y)]),
+				PackedColorArray([a, b, b, a]))
+		if _auto:
+			seconds.text = "Auto play"
+		elif _timing:
+			seconds.text = "%ds Remaining" % ceili(_timer)
+		else:
+			seconds.text = "Waiting"
+	)
+	return column
 
 
-## The dock: the player on turn, the timer ring and the gold dice tile.
+## The dock: quick chat on the left, the gold dice tray and the ROLL! button.
 func _dock() -> Control:
 	var panel := PanelContainer.new()
-	var box := UiTheme.card(Color(0.05, 0.12, 0.08, 0.82), 32, 12, Color(1, 1, 1, 0.1))
-	box.content_margin_left = 18
-	box.content_margin_right = 16
-	box.content_margin_top = 14
-	box.content_margin_bottom = 14
+	var box := UiTheme.card(Palette.LOW, 44, 16)
+	box.set_content_margin_all(22)
 	panel.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var row := Kit.hbox(15)
 	panel.add_child(row)
-	_dock_avatar = Control.new()
-	_dock_avatar.custom_minimum_size = Vector2(76, 76)
-	_dock_avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dock_avatar.draw.connect(func() -> void:
-		var rect := Rect2(Vector2.ZERO, _dock_avatar.size)
-		Smooth.rounded_rect(_dock_avatar, rect, 22, _dock_tint)
-		Smooth.rounded_rect(_dock_avatar, rect.grow(-4), 19, Palette.avatar_color(_dock_name))
-		ScreenKit.centered_text(_dock_avatar, Kit.initials(_dock_name), rect.get_center(), 23, Color.WHITE, UiTheme.font(800))
-	)
-	row.add_child(_dock_avatar)
-	var texts := VBoxContainer.new()
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.add_theme_constant_override("separation", 2)
-	row.add_child(texts)
-	_title = UiTheme.label("", UiTheme.BODY - 1, Color.WHITE, 700)
-	_title.clip_text = true
-	texts.add_child(_title)
-	_sub = Kit.body("", 19, Color(1, 1, 1, 0.65))
-	texts.add_child(_sub)
-	_ring = Control.new()
-	_ring.custom_minimum_size = Vector2(76, 76)
-	_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_ring.draw.connect(func() -> void:
-		var c := _ring.size / 2.0
-		Smooth.ring(_ring, c, 30, 5, Color(1, 1, 1, 0.12))
-		if _timing and not _auto:
-			var share := _timer / TURN_SECONDS
-			var tint := Palette.GOLD if _timer > 5.0 else Palette.DANGER
-			_ring.draw_arc(c, 30, -PI / 2.0, -PI / 2.0 + TAU * share, 48, tint, 5, true)
-			ScreenKit.centered_text(_ring, str(ceili(_timer)), c, 22, Color.WHITE, UiTheme.font(800))
-		elif _auto:
-			ScreenKit.centered_text(_ring, "AUTO", c, 14, Palette.GOLD, UiTheme.font(800))
-	)
-	row.add_child(_ring)
+	var chats := Kit.hbox(11)
+	chats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(chats)
+	for chat in CHAT.slice(0, 3):
+		var chip := PressButton.new(chat[0], "quiet", "", 74, 20)
+		chip.custom_minimum_size.x = 74
+		chip.radius = 37.0
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		chip.set_kind("quiet")
+		var line: String = chat[1]
+		chip.pressed.connect(func() -> void: _chat(line))
+		chats.add_child(chip)
 	_dice_tile = Control.new()
-	_dice_tile.custom_minimum_size = Vector2(150, 150)
+	_dice_tile.custom_minimum_size = Vector2(130, 130)
 	_dice_tile.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dice_tile.draw.connect(func() -> void:
-		var rect := Rect2(Vector2.ZERO, _dice_tile.size)
+		var rect := Rect2(Vector2.ZERO, _dice_tile.size - Vector2(0, 10))
 		var live := _human_turn and not _over
-		Smooth.rounded_rect(_dice_tile, Rect2(rect.position + Vector2(0, 5), rect.size), 30, Palette.GOLD_DEEP if live else Color(0, 0, 0, 0.3))
-		Smooth.rounded_rect(_dice_tile, rect, 30, Palette.GOLD if live else Color(1, 1, 1, 0.08))
-		Smooth.rounded_rect(_dice_tile, Rect2(rect.position + Vector2(10, 8), Vector2(rect.size.x - 20, 40)), 18, Color(1, 1, 1, 0.18 if live else 0.04))
+		# A gold jewel tray on its brown shelf when it is yours to roll.
+		if live:
+			Textures.draw_at(_dice_tile, Textures.soft(), rect.get_center() + Vector2(0, 14), rect.size.x * 0.9, Color(Palette.SECONDARY_C, 0.45))
+		Smooth.rounded_rect(_dice_tile, Rect2(rect.position + Vector2(0, 10), rect.size), 30, Color("#8c3800") if live else Palette.LOWEST)
+		Smooth.rounded_rect(_dice_tile, rect, 30, Palette.SECONDARY_C if live else Palette.HIGH)
+		Smooth.rounded_rect(_dice_tile, rect.grow(-7), 24, Color("#1a0e00") if live else Palette.CONTAINER)
+		if _roll != null:
+			_roll.set_enabled(live and _dice.interactive)
 	)
 	_dice_tile.gui_input.connect(func(event: InputEvent) -> void:
 		var tap := event as InputEventMouseButton
@@ -612,13 +660,24 @@ func _dock() -> Control:
 		_snap_dice.call_deferred()
 	)
 	row.add_child(_dice_tile)
-	_dice_caption = Kit.caps("", Palette.ON_GOLD, 12)
-	_dice_tile.draw.connect(func() -> void: _dice_caption.add_theme_color_override("font_color", Palette.ON_GOLD if _human_turn and not _over else Color(1, 1, 1, 0.6)))
-	_dice_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_dice_caption.offset_top = -30
-	_dice_caption.offset_bottom = -10
-	_dice_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dice_caption = Royal.caps("", 15, Palette.ON_SECONDARY_C)
+	_dice_caption.visible = false
 	_dice_tile.add_child(_dice_caption)
+	_roll = PressButton.new("ROLL!", "primary", "casino", 96, UiTheme.HEAD_SM)
+	_roll.radius = 30.0
+	_roll.set_kind("primary")
+	_roll.custom_minimum_size.x = 200
+	_roll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_roll.pressed.connect(func() -> void:
+		if _dice.interactive:
+			_dice.throw()
+	)
+	row.add_child(_roll)
+	# Chat lines float up from the dice tray.
+	_dock_avatar = _dice_tile
+	_sub = Royal.text("", UiTheme.BODY_SM)
+	_sub.visible = false
+	panel.add_child(_sub)
 	return panel
 
 
@@ -630,8 +689,7 @@ func _tip_line() -> Control:
 	box.content_margin_top = 12
 	box.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	var row := Kit.hbox(14)
 	panel.add_child(row)
 	var info := Icon.new("info", 34, Color(1, 1, 1, 0.65))
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -653,8 +711,12 @@ func _open_menu() -> void:
 		["play", "Auto play", "The computer plays your turns · %s" % ("On" if _auto else "Off"), func() -> void:
 			_set_auto(not _auto)
 			ScreenKit.toast(self, "Auto play %s" % ("on" if _auto else "off"), "play")],
+		["music", "Music", "On" if App.preferences.get_flag("music") else "Off", func() -> void:
+			App.preferences.set_flag("music", not App.preferences.get_flag("music"))
+			ScreenKit.toast(self, "Music %s" % ("on" if App.preferences.get_flag("music") else "off"), "music")],
 		["sound", "Sound", "On" if App.preferences.get_flag("sound") else "Off", func() -> void:
-			App.preferences.set_flag("sound", not App.preferences.get_flag("sound"))],
+			App.preferences.set_flag("sound", not App.preferences.get_flag("sound"))
+			ScreenKit.toast(self, "Sound %s" % ("on" if App.preferences.get_flag("sound") else "off"), "sound")],
 		["info", "How to play", "Rules for this table", func() -> void:
 			Sheet.text_page(self, info.title, [["Goal", info.description], ["Turns", "Roll a six to bring a pawn out and roll again. Captures and pawns reaching home also earn a roll. You have %d seconds each turn." % int(TURN_SECONDS)]])],
 		["close", "Leave table", "Your progress in this game is lost", go_back],
@@ -683,8 +745,7 @@ func _confirm_leave() -> void:
 func _confirm(question: String, detail: String, on_leave: Callable) -> void:
 	var sheet := Sheet.new(question)
 	sheet.add(Kit.body(detail, 22, Palette.SUBTLE, true))
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 14)
+	var buttons := Kit.hbox(14)
 	var leave := CtaButton.new("Leave", "outline", false, 88)
 	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave.pressed.connect(on_leave)

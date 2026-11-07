@@ -1,6 +1,6 @@
 class_name MatchStats
 extends RefCounted
-## What one seat did during a match, for XP bonuses.
+## What one seat did during a match: it fills missions and achievements.
 
 var sixes := 0
 var captures := 0

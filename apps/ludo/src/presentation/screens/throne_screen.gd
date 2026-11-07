@@ -50,8 +50,7 @@ func _ready() -> void:
 	line.add_child(texts)
 	texts.add_child(Kit.caps("Collection status", Palette.EMERALD_MUTED, 13))
 	texts.add_child(UiTheme.label("%d of %d thrones" % [count, Cups.HALLS.size()], UiTheme.BODY - 1, Palette.EMERALD_TEXT, 700))
-	var percent := HBoxContainer.new()
-	percent.add_theme_constant_override("separation", 8)
+	var percent := Kit.hbox(8)
 	var dot := Control.new()
 	dot.custom_minimum_size = Vector2(16, 16)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -63,9 +62,7 @@ func _ready() -> void:
 	column.add_child(status)
 
 	var reward := Kit.card(true, 18)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := Kit.hbox(18, true)
 	reward.add_child(row)
 	var badge := Kit.tile("R", Palette.EMERALD_CARD_HIGH, 76, Palette.GOLD)
 	row.add_child(badge)

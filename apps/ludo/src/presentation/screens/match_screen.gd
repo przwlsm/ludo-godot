@@ -4,13 +4,17 @@ extends Control
 ## players orbiting it; below, "Find your table", the number of players and the
 ## rules, then the big gold button. Online play searches with the orbit
 ## spinning up; until online tables open it seats the computer instead and says
-## so. Params: {"mode": String, "friend": String (a friend's name to seat)}.
+## so. Params: {"mode": String, "friend": String (a friend's name to seat),
+## "rule": String (a GameVariant, or "teams", to pick first), "players": int
+## (2 to 4), "difficulty": int (0 relaxed, 1 smart)}.
 
 const MODES := [
 	[GameVariant.CLASSIC, "Classic", "All 4 home"],
 	[GameVariant.QUICK1, "Quick", "1 coin home"],
-	["teams", "2v2", "Team up"],
+	[GameVariant.QUICK2, "Quick 2", "2 coins home"],
+	[GameVariant.KILL, "Kill & Go", "Capture first"],
 	[GameVariant.POINTS, "Points", "12 turns"],
+	["teams", "2v2", "Team up"],
 ]
 
 var _mode := "computer"
@@ -34,6 +38,16 @@ func setup(params: Dictionary) -> void:
 	if params.get("quick", false):
 		_rules = 1
 		_players = 2
+	var rule: String = params.get("rule", "")
+	for i in MODES.size():
+		if MODES[i][0] == rule:
+			_rules = i
+	if rule == "teams":
+		_players = 4
+	elif params.has("players"):
+		_players = clampi(int(params.players), 2, 4)
+	if params.has("difficulty"):
+		_difficulty = int(params.difficulty)
 
 
 func _ready() -> void:
@@ -49,8 +63,7 @@ func _ready() -> void:
 	_orbit.draw.connect(_draw_orbit)
 	column.add_child(_orbit)
 
-	var intro := VBoxContainer.new()
-	intro.add_theme_constant_override("separation", 6)
+	var intro := Kit.vbox(6)
 	var ready := Kit.caps("Ready when you are" if _mode != "friends" else "Same phone, new rivals", Palette.GOLD, 15)
 	ready.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro.add_child(ready)
@@ -79,7 +92,7 @@ func _ready() -> void:
 		_orbit.queue_redraw()
 	)
 	column.add_child(_player_row)
-	var rules := Segmented.new(MODES.map(func(m: Array) -> String: return m[1]), _rules, "dark", MODES.map(func(m: Array) -> String: return m[2]), 92)
+	var rules := ChipGrid.new(MODES.map(func(m: Array) -> String: return m[1]), MODES.map(func(m: Array) -> String: return m[2]), _rules, 3, true, 92)
 	rules.changed.connect(func(i: int) -> void:
 		_rules = i
 		if MODES[i][0] == "teams":
@@ -91,7 +104,7 @@ func _ready() -> void:
 		level.changed.connect(func(i: int) -> void: _difficulty = i)
 		column.add_child(level)
 
-	_find = CtaButton.new({"online": "Find match", "computer": "Start match", "friends": "Start game"}.get(_mode, "Find match"), "primary", true, 100)
+	_find = CtaButton.new({"online": "Find match", "computer": "Start match", "friends": "Start game"}.get(_mode, "Find match"), "play", true, 100)
 	_find.pressed.connect(_on_find)
 	column.add_child(_find)
 	var note := Kit.body("✓  Secure random dice · Fair play" if _mode != "friends" else "✓  Pass the phone on each turn", 18, Palette.EMERALD_MUTED)

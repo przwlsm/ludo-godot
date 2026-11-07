@@ -1,22 +1,22 @@
 class_name CurrencyChip
 extends PanelContainer
-## A pill with a thin amber outline showing coins or gems, with a small "+"
-## that opens Rewards. Changes count up smoothly.
+## A pill with a thin amber outline showing coins or gems, with a small "+".
+## Tapping it calls `on_tap` (the screen decides where it leads). Changes
+## count up smoothly.
 
 var _label: Label
 var _shown := 0.0
 var _tween: Tween
 
 
-func _init(icon_kind: String, value: int) -> void:
+func _init(icon_kind: String, value: int, on_tap := Callable()) -> void:
 	var box := UiTheme.card(Palette.SURFACE_LOW, UiTheme.PILL, 0, Color(Palette.GOLD, 0.55), 0)
 	box.content_margin_left = 8
 	box.content_margin_right = 8
 	box.content_margin_top = 4
 	box.content_margin_bottom = 4
 	add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Kit.hbox(8)
 	add_child(row)
 	row.add_child(Icon.new(icon_kind, 34))
 	_label = UiTheme.label("", UiTheme.LABEL, Palette.TEXT, 700)
@@ -34,8 +34,9 @@ func _init(icon_kind: String, value: int) -> void:
 	gui_input.connect(func(event: InputEvent) -> void:
 		var tap := event as InputEventMouseButton
 		if tap != null and not tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT:
-			App.feedback.tap()
-			App.router.go(App.PASS)
+			UiFeedback.tap()
+			if on_tap.is_valid():
+				on_tap.call()
 	)
 	_shown = value
 	_label.text = format(value)

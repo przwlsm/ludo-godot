@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func test_coins_leave_the_yard_only_on_a_six() -> void:

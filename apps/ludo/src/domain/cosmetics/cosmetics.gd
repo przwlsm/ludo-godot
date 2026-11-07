@@ -20,27 +20,27 @@ const COINS := "coins"
 const GEMS := "gems"
 
 ## Tables everyone owns from the start.
-const FREE_TABLES := ["elemental-isles", "hero-keep", "classic-table", "royal-table", "sky-kingdom"]
+const FREE_TABLES := ["elemental-isles", "clockwork-citadel", "sunken-temple", "hero-keep", "classic-table", "royal-table", "sky-kingdom"]
 ## Testing: every table theme is owned by everyone. Set to false to sell them
 ## in the Theme Store at their prices again.
 const ALL_TABLES_FREE := true
 
 const ITEMS := {
 	"classic": {"kind": BOARD, "name": "Arcade Classic", "rarity": "Classic"},
-	"ocean": {"kind": BOARD, "name": "Ocean Blue", "rarity": "Rare", "price": 3000, "currency": COINS},
-	"forest": {"kind": BOARD, "name": "Forest Retreat", "rarity": "Rare", "price": 3000, "currency": COINS},
-	"sunset": {"kind": BOARD, "name": "Desert Gold", "rarity": "Rare", "price": 120, "currency": GEMS},
-	"heritage": {"kind": BOARD, "name": "Heritage Wood", "rarity": "Epic", "price": 7500, "currency": COINS},
-	"neon": {"kind": BOARD, "name": "Neon Arcade", "rarity": "Epic", "price": 180, "currency": GEMS},
-	"obsidian": {"kind": BOARD, "name": "Obsidian Gold", "rarity": "Legendary"},
-	"royal": {"kind": BOARD, "name": "Royal Palace", "rarity": "Legendary"},
+	"ocean": {"kind": BOARD, "name": "Ocean Blue", "rarity": "Rare", "price": 2500, "currency": COINS},
+	"forest": {"kind": BOARD, "name": "Forest Retreat", "rarity": "Rare", "price": 2500, "currency": COINS},
+	"sunset": {"kind": BOARD, "name": "Desert Gold", "rarity": "Rare", "price": 3500, "currency": COINS},
+	"heritage": {"kind": BOARD, "name": "Heritage Wood", "rarity": "Epic", "price": 2500, "currency": COINS},
+	"neon": {"kind": BOARD, "name": "Neon Arcade", "rarity": "Epic", "price": 7500, "currency": COINS},
+	"obsidian": {"kind": BOARD, "name": "Obsidian Gold", "rarity": "Legendary", "price": 600, "currency": GEMS},
+	"royal": {"kind": BOARD, "name": "Royal Palace", "rarity": "Legendary", "price": 480, "currency": GEMS},
 	"ivory": {"kind": DICE, "name": "Ivory Original", "rarity": "Classic"},
-	"ruby": {"kind": DICE, "name": "Ruby Red", "rarity": "Rare", "price": 2500, "currency": COINS},
-	"mint": {"kind": DICE, "name": "Fresh Mint", "rarity": "Rare", "price": 2500, "currency": COINS},
-	"gold": {"kind": DICE, "name": "Golden Hour", "rarity": "Epic", "price": 120, "currency": GEMS},
-	"galaxy": {"kind": DICE, "name": "Galaxy", "rarity": "Epic", "price": 150, "currency": GEMS},
-	"midnight": {"kind": DICE, "name": "Midnight Metal", "rarity": "Legendary"},
-	"royal-dice": {"kind": DICE, "name": "Royal Crest", "rarity": "Legendary"},
+	"ruby": {"kind": DICE, "name": "Ruby Red", "rarity": "Rare", "price": 2000, "currency": COINS},
+	"mint": {"kind": DICE, "name": "Fresh Mint", "rarity": "Rare", "price": 2000, "currency": COINS},
+	"gold": {"kind": DICE, "name": "Golden Hour", "rarity": "Epic", "price": 2400, "currency": COINS},
+	"galaxy": {"kind": DICE, "name": "Galaxy", "rarity": "Epic", "price": 5000, "currency": COINS},
+	"midnight": {"kind": DICE, "name": "Midnight Metal", "rarity": "Legendary", "price": 240, "currency": GEMS},
+	"royal-dice": {"kind": DICE, "name": "Royal Crest", "rarity": "Legendary", "price": 1200, "currency": COINS},
 	"aurora": {"kind": DICE, "name": "Aurora Crystal", "rarity": "Legendary", "price": 240, "currency": GEMS},
 	"classic-pawn": {"kind": PAWN, "name": "Classic Pawn", "rarity": "Classic"},
 	"ruby-regent": {"kind": PAWN, "name": "Ruby Regent", "rarity": "Legendary", "price": 220, "currency": GEMS},
@@ -50,6 +50,8 @@ const ITEMS := {
 	"sapphire-crown": {"kind": PAWN, "name": "Sapphire Crown", "rarity": "Rare", "price": 4000, "currency": COINS},
 	"gold-crown": {"kind": PAWN, "name": "Gold Crown", "rarity": "Epic", "price": 140, "currency": GEMS},
 	"elemental-isles": {"kind": TABLE, "name": "Elemental Isles", "rarity": "Legendary"},
+	"clockwork-citadel": {"kind": TABLE, "name": "Clockwork Citadel", "rarity": "Legendary"},
+	"sunken-temple": {"kind": TABLE, "name": "Sunken Temple", "rarity": "Legendary"},
 	"hero-keep": {"kind": TABLE, "name": "Champions' Keep", "rarity": "Legendary"},
 	"classic-table": {"kind": TABLE, "name": "Classic Table", "rarity": "Classic"},
 	"royal-table": {"kind": TABLE, "name": "Royal Hall", "rarity": "Classic"},
@@ -82,7 +84,7 @@ static func rarity_of(id: String) -> String:
 	return ITEMS[id].rarity if ITEMS.has(id) else ""
 
 
-## The store price, or 0 for items that are not sold (defaults, pass rewards).
+## The store price, or 0 for items that are not sold (the free defaults).
 static func price_of(id: String) -> int:
 	return ITEMS[id].get("price", 0) if ITEMS.has(id) else 0
 

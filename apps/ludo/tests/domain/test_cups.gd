@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func _bracket() -> CupBracket:

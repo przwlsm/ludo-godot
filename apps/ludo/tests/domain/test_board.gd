@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func test_entry_squares_are_thirteen_apart() -> void:

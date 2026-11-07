@@ -1,7 +1,7 @@
 class_name MatchRecorder
 extends RefCounted
 ## Counts what one seat does during a match (sixes, captures, coins home) by
-## listening to the session, for the XP bonuses at the end.
+## listening to the session, for missions (OfflineReward clamps them).
 
 var stats := MatchStats.new()
 var _color: String

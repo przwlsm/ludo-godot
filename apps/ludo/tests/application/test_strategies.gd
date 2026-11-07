@@ -1,4 +1,4 @@
-extends TestSuite
+extends LudoTestSuite
 
 
 func test_smart_prefers_a_capture() -> void:

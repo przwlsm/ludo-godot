@@ -49,7 +49,12 @@ var profiles: ProfileService
 var cups: CupService
 var tournament: TournamentService
 var feedback: GameFeedback
+var music: MusicPlayer
 var friends: FriendDirectory
+## Guest or member, and the server wallet (offline when no server is set).
+var account: AccountService
+
+var _http: SupabaseHttp
 
 
 func _init() -> void:
@@ -60,12 +65,27 @@ func _init() -> void:
 	cups = CupService.new(store, profiles, SecureRandom.new())
 	tournament = TournamentService.new(store, clock, profiles)
 	feedback = GameFeedback.new(preferences)
+	music = MusicPlayer.new(preferences)
 	friends = LocalFriendDirectory.new(store)
+	var auth := AuthGateway.new()
+	var wallet := WalletGateway.new()
+	var server := ServerConfig.load_active()
+	if not server.is_empty():
+		_http = SupabaseHttp.new(server.url, server.anon_key)
+		auth = SupabaseAuth.new(_http, store, clock)
+		wallet = SupabaseWallet.new(_http, auth, clock)
+	account = AccountService.new(auth, wallet, profiles)
+	UiFeedback.use(AppUiFeedback.new(feedback, preferences))
 	Palette.use_scheme(scheme())
 
 
 func _ready() -> void:
 	add_child(feedback)
+	add_child(music)
+	router.screen_changed.connect(music.follow_screen)
+	if _http != null:
+		add_child(_http)
+	account.start()
 
 
 ## The colour scheme to show: the player's choice, or the phone's own setting.
