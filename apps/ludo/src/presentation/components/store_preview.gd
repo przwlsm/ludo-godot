@@ -12,6 +12,7 @@ var _diorama: BoardSurface
 func _init(id: String) -> void:
 	_id = id
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z_index = Kit.OVERLAY_Z
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 

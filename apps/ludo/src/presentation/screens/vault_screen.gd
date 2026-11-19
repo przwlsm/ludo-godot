@@ -79,7 +79,7 @@ func _ready() -> void:
 
 
 func go_back() -> void:
-	App.router.go(App.STORE, {"tab": 1})
+	App.router.go(App.STORE, {"kind": Cosmetics.DICE})
 
 
 func _process(delta: float) -> void:

@@ -24,6 +24,7 @@ static func scroller(parent: Control, separation := 16) -> VBoxContainer:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	parent.add_child(scroll)
+	pass_drags(scroll)
 	# Room for card shadows at the edges.
 	var column := Kit.vbox(separation)
 	var margin := Kit.pad(column, 4, 4, 4, 4)
@@ -40,11 +41,35 @@ static func page_scroller(parent: Control, gap := 30, side := 30, top := 30, bot
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	parent.add_child(scroll)
+	pass_drags(scroll)
 	var column := Kit.vbox(gap)
 	var margin := Kit.pad(column, side, top, side, bottom)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margin)
 	return column
+
+
+## Lets a drag that starts anywhere on the page scroll it. Godot's panels,
+## colour rects and plain drawn controls stop touches by default, so a swipe
+## that begins on a decorative card never reaches the scroller. Anything
+## added under `scroll` that stops touches but has no tap handling of its own
+## (no script, nothing listening to gui_input) is switched to pass them on.
+## Buttons, cards and tappable links are left as they are.
+static func pass_drags(scroll: ScrollContainer) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var on_added := func(node: Node) -> void:
+		var control := node as Control
+		if control == null or control.mouse_filter != Control.MOUSE_FILTER_STOP or control.get_script() != null:
+			return
+		if not control.gui_input.get_connections().is_empty() or control is BaseButton or control is LineEdit or control is ScrollContainer:
+			return
+		if is_instance_valid(scroll) and scroll.is_ancestor_of(control):
+			control.mouse_filter = Control.MOUSE_FILTER_PASS
+	tree.node_added.connect(on_added)
+	scroll.tree_exiting.connect(func() -> void:
+		if tree.node_added.is_connected(on_added):
+			tree.node_added.disconnect(on_added)
+	, CONNECT_ONE_SHOT)
 
 
 ## Back button and a centred title, for screens that are not tabs.
@@ -186,6 +211,7 @@ static func toast(screen: Control, text: String, icon_kind := "check") -> void:
 	row.add_child(Icon.new(icon_kind, 34, Palette.GOLD if icon_kind != "check" else Palette.GREEN_FILL))
 	row.add_child(UiTheme.label(text, UiTheme.LABEL, Palette.ON_NAVY, 600))
 	panel.add_child(row)
+	panel.z_index = Kit.OVERLAY_Z
 	screen.add_child(panel)
 	panel.position = Vector2((screen.size.x - panel.get_combined_minimum_size().x) / 2.0, -120)
 	var tween := panel.create_tween()

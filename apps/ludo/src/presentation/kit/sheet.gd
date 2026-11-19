@@ -13,6 +13,7 @@ var _dim: ColorRect
 
 func _init(title_text := "", dark := false) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z_index = Kit.OVERLAY_Z
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim = ColorRect.new()
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

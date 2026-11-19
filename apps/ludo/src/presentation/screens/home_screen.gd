@@ -1,18 +1,18 @@
 extends Control
 ## Play: the lobby from the Royal Ludo Champions design. Under the top bar: a
 ## fair-dice ribbon; the Weekly League banner; Lucky Spin, the 7-day streak and
-## the Royal Pass as three small cards; the rule set as chips; the Quick Match
+## the Royal Pass as three small cards; the rule set as five chips side by side; the Quick Match
 ## hero card (table formation and a gold Start Battle); Royal Road Cups and
 ## Teams 2v2 side by side; then "Local & Social Play": Vs Computer with its
 ## difficulty, Pass & Play, Friends, and today's missions.
 
-## The rule chips: [variant, label, icon].
+## The rule chips: [variant, label, icon, hint].
 const RULES := [
-	[GameVariant.CLASSIC, "Classic (4 Home)", "check_circle"],
-	[GameVariant.QUICK1, "Quick (1 Home)", "bolt"],
-	[GameVariant.QUICK2, "Quick (2 Home)", "bolt"],
-	[GameVariant.KILL, "Kill & Go", "swords"],
-	[GameVariant.POINTS, "Points", "timer"],
+	[GameVariant.CLASSIC, "Classic", "check_circle", "4 home"],
+	[GameVariant.QUICK1, "Quick 1", "bolt", "1 home"],
+	[GameVariant.QUICK2, "Quick 2", "bolt", "2 home"],
+	[GameVariant.KILL, "Kill & Go", "swords", "capture first"],
+	[GameVariant.POINTS, "Points", "timer", "12 turns"],
 ]
 ## The table formations: [label, players, rule override].
 const TABLES := [["2 Players", 2, ""], ["3 Players", 3, ""], ["4 Players", 4, ""], ["2v2 Duo", 4, "teams"]]
@@ -160,13 +160,9 @@ func _daily_cards() -> Control:
 func _rules() -> Control:
 	var column := Kit.vbox(7)
 	column.add_child(Royal.section("Gameplay Ruleset", "All rules", Palette.GOLD_DIM, "tune", func() -> void: App.router.go(App.MATCH, {"mode": "computer"})))
-	var scroll := ScrollContainer.new()
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.custom_minimum_size = Vector2(0, 66)
-	column.add_child(scroll)
+	# Every rule in view at once: the chips share the row equally.
 	var row := Kit.hbox(7)
-	scroll.add_child(row)
+	column.add_child(row)
 	for i in RULES.size():
 		var chip := _chip(i)
 		_chips.append(chip)
@@ -174,25 +170,27 @@ func _rules() -> Control:
 	return column
 
 
-## A rule chip: gold with a tick when picked, dark otherwise.
+## A rule chip: its icon, name and a short hint, stacked and centred; gold
+## with a tick when picked, dark otherwise.
 func _chip(i: int) -> Control:
 	var spec: Array = RULES[i]
-	var label: String = spec[1]
 	var font := UiTheme.display_font(800)
-	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.LABEL_SM).x + 22 + 30 + 8 + 22
+	var hint_font := UiTheme.font(600)
 	var chip := Control.new()
-	chip.custom_minimum_size = Vector2(width, 60)
+	chip.custom_minimum_size = Vector2(0, 104)
+	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
 	chip.draw.connect(func() -> void:
 		var on := i == _rule
 		var rect := Rect2(Vector2.ZERO, chip.size)
 		if on:
-			Smooth.rounded_rect(chip, Rect2(rect.position + Vector2(0, 3), rect.size), 30, Color(0, 0, 0, 0.35))
-		Smooth.rounded_rect(chip, rect, 30, Palette.SECONDARY_C if on else Palette.CONTAINER)
+			Smooth.rounded_rect(chip, Rect2(rect.position + Vector2(0, 3), rect.size), 22, Color(0, 0, 0, 0.35))
+		Smooth.rounded_rect(chip, rect, 22, Palette.SECONDARY_C if on else Palette.CONTAINER)
 		var ink := Palette.ON_SECONDARY_C if on else Palette.ON_VARIANT
 		var icon: String = "check_circle" if on else spec[2]
-		Symbol.paint(chip, icon, Vector2(22 + 15, rect.size.y / 2.0), 26, ink)
-		chip.draw_string(font, Vector2(22 + 30 + 8, rect.size.y / 2.0 + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.LABEL_SM, ink)
+		Symbol.paint(chip, icon, Vector2(rect.size.x / 2.0, 28), 30, ink)
+		ScreenKit.centered_text(chip, spec[1], Vector2(rect.size.x / 2.0, 62), UiTheme.LABEL_SM, ink, font)
+		ScreenKit.centered_text(chip, spec[3], Vector2(rect.size.x / 2.0, 85), 15, Color(ink, 0.75), hint_font)
 	)
 	chip.gui_input.connect(func(event: InputEvent) -> void:
 		var tap := event as InputEventMouseButton

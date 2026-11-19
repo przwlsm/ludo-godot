@@ -327,10 +327,10 @@ func _loadout(profile: Profile) -> Control:
 	var row := Kit.hbox(12)
 	var table_path := "res://assets/store/%s.jpg" % profile.table
 	var items := [
-		[profile.board, Art.texture("iso_board_" + profile.board), "Board", [App.STORE, {"tab": 0}]],
+		[profile.board, Art.texture("iso_board_" + profile.board), "Board", [App.STORE, {"kind": Cosmetics.BOARD}]],
 		[profile.dice, Art.texture("iso_dice_" + profile.dice), "Dice", [App.VAULT, {"id": profile.dice}]],
 		[profile.pawn, Art.texture("pawn_crown_" + profile.pawn), "Pawn", [App.ATELIER, {"id": profile.pawn}]],
-		[profile.table, load(table_path) if ResourceLoader.exists(table_path) else null, "Table", [App.STORE, {"tab": 3}]],
+		[profile.table, load(table_path) if ResourceLoader.exists(table_path) else null, "Table", [App.STORE, {"kind": Cosmetics.TABLE}]],
 	]
 	for item in items:
 		var card := Kit.card(true, 10)

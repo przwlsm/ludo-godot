@@ -21,6 +21,7 @@ var _spinning := false
 func _init() -> void:
 	color = Color(Palette.SCRIM, 0.0)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	z_index = Kit.OVERLAY_Z
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

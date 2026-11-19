@@ -1,22 +1,22 @@
 extends Control
 ## Royal Store, from the Royal Ludo Champions design: the cosmetic-only ribbon;
-## category pills (Boards, Dice, Pawns, Table Styles); the featured item as a
+## category pills (Themes, Boards, Dice, Pawns; Themes open first); the featured item as a
 ## hero card with its art, rarity and an Unlock button on the price shelf; the
 ## Royal Pass and Lucky Spin side by side; rarity filters; the items two to a
 ## row; and the 3D Dice Vault strip. Dice open the Dice Vault, pawns the Pawn
 ## Atelier, table styles their live preview, boards a close-up sheet.
 
-## [label, icon, kind].
+## [label, icon, kind]. The first is the one the Store opens on.
 const TABS := [
+	["Themes", "table_restaurant", Cosmetics.TABLE],
 	["Boards", "dashboard", Cosmetics.BOARD],
 	["Dice", "casino", Cosmetics.DICE],
 	["Pawns", "token", Cosmetics.PAWN],
-	["Table Styles", "table_restaurant", Cosmetics.TABLE],
 ]
 const RARITIES := ["All", "Classic", "Rare", "Epic", "Legendary"]
 const SECTION := {
 	Cosmetics.BOARD: ["palette", "Board Arenas"], Cosmetics.DICE: ["casino", "Dice Finishes"],
-	Cosmetics.PAWN: ["token", "Signature Pawns"], Cosmetics.TABLE: ["table_restaurant", "Table Styles"],
+	Cosmetics.PAWN: ["token", "Signature Pawns"], Cosmetics.TABLE: ["table_restaurant", "Table Themes"],
 }
 
 var _tab := 0
@@ -24,8 +24,10 @@ var _rarity := 0
 var _body: VBoxContainer
 
 
+## `kind` (a Cosmetics kind) opens that category; the Store opens on Themes.
 func setup(params: Dictionary) -> void:
-	_tab = clampi(params.get("tab", 0), 0, TABS.size() - 1)
+	var kind: String = params.get("kind", TABS[0][2])
+	_tab = maxi(0, TABS.map(func(t: Array) -> String: return t[2]).find(kind))
 
 
 func _ready() -> void:
@@ -87,32 +89,31 @@ func _ribbon() -> Control:
 	return panel
 
 
-## The category pills, sliding sideways.
+## The four category pills, sharing the row so every one is in full view
+## (the count is shown below, as "N Available").
 func _tabs() -> Control:
-	var scroll := ScrollContainer.new()
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.custom_minimum_size = Vector2(0, 70)
 	var row := Kit.hbox(7)
-	scroll.add_child(row)
 	for i in TABS.size():
 		var spec: Array = TABS[i]
-		var count := (TableCatalog.order() if spec[2] == Cosmetics.TABLE else Cosmetics.ids_of(spec[2])).size()
-		row.add_child(_pill("%s (%d)" % [spec[0], count], spec[1], i == _tab, UiTheme.LABEL_MD, func() -> void:
+		var pill := _pill(spec[0], spec[1], i == _tab, UiTheme.LABEL_MD, func() -> void:
 			_tab = i
 			_rarity = 0
 			_fill()
-		))
-	return scroll
+		, Palette.ON_VARIANT, true)
+		row.add_child(pill)
+	return row
 
 
-## A pill button: gold with dark text when on, dark surface otherwise.
-func _pill(text: String, icon: String, on: bool, font_size: int, action: Callable, off_ink := Palette.ON_VARIANT) -> Control:
+## A pill button: gold with dark text when on, dark surface otherwise. A `fill`
+## pill shares its row's width and centres its icon and text.
+func _pill(text: String, icon: String, on: bool, font_size: int, action: Callable, off_ink := Palette.ON_VARIANT, fill := false) -> Control:
 	var font := UiTheme.display_font(700)
 	var icon_size := font_size * 1.3 if icon != "" else 0.0
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 44 + (icon_size + 7 if icon != "" else 0.0)
+	var content := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + (icon_size + 7 if icon != "" else 0.0)
 	var pill := Control.new()
-	pill.custom_minimum_size = Vector2(width, font_size * 2.6)
+	pill.custom_minimum_size = Vector2(0.0 if fill else content + 44, font_size * 2.6)
+	if fill:
+		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pill.mouse_filter = Control.MOUSE_FILTER_STOP
 	pill.draw.connect(func() -> void:
@@ -121,7 +122,7 @@ func _pill(text: String, icon: String, on: bool, font_size: int, action: Callabl
 			Smooth.rounded_rect(pill, Rect2(rect.position + Vector2(0, 3), rect.size), rect.size.y / 2.0, Color(0, 0, 0, 0.35))
 		Smooth.rounded_rect(pill, rect, rect.size.y / 2.0, Palette.SECONDARY_C if on else Palette.CONTAINER)
 		var ink := Palette.ON_SECONDARY_C if on else off_ink
-		var x := 22.0
+		var x := maxf(10.0, (rect.size.x - content) / 2.0) if fill else 22.0
 		if icon != "":
 			Symbol.paint(pill, icon, Vector2(x + icon_size / 2.0, rect.size.y / 2.0), icon_size, ink, on)
 			x += icon_size + 7

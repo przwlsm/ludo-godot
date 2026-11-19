@@ -27,6 +27,7 @@ func _init(
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(scroll)
+	ScreenKit.pass_drags(scroll)
 	var margin := Kit.pad(null, 24, 40, 24, 40)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(margin)

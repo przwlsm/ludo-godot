@@ -7,6 +7,10 @@ class_name Kit
 ## Palette; a piece meant for an emerald screen takes `dark := true`.
 
 const HEADER_BUTTON := 64.0
+## Draw order for anything opened over a screen (sheets, modals, previews,
+## toasts): above the hub's top bar and tab bar, which sit at 1 so their
+## shadows fall over the page.
+const OVERLAY_Z := 10
 
 
 # ---------- layout ----------

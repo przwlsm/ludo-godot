@@ -17,7 +17,8 @@ static func body(screen: Control, current: String) -> Control:
 	outer.add_theme_constant_override("separation", 0)
 	screen.add_child(outer)
 	var header := AppHeader.new(screen)
-	# The bars cast their shadows over the page.
+	# The bars cast their shadows over the page; overlays sit above them
+	# (Kit.OVERLAY_Z).
 	header.z_index = 1
 	outer.add_child(header)
 	var body := Control.new()
