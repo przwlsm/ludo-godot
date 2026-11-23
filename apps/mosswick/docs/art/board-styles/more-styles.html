@@ -1,0 +1,177 @@
+<!doctype html><html><head><meta charset="utf-8"><title>More board styles</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:28px;background:#E4DED2;font-family:Nunito,"Segoe UI",sans-serif;color:#3E2F26;width:1150px}
+h1{font:600 26px Fredoka,"Segoe UI",sans-serif;margin:0 0 4px}
+.sub{margin:0 0 20px;font-size:14px;opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{border-radius:22px;padding:16px 16px 18px}
+.card h2{font:600 19px Fredoka,"Segoe UI",sans-serif;margin:0}
+.card .tag{font-size:12.5px;margin:3px 0 12px;opacity:.85;min-height:52px;line-height:1.4}
+.card .tag b{font-weight:800}
+.card svg{display:block;margin:0 auto}
+.dark{color:#EEE8F6}
+.pick{display:inline-block;font-size:11px;font-weight:800;background:#6F9160;color:#fff;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:3px}
+</style></head><body>
+<h1>More board styles: calm, clean, and our own</h1>
+<p class="sub">Same 10×10 puzzle in every style: 3 pandas placed, × marks filled in. Each style has one thing that no other Queens / Star Battle game has.</p>
+<div class="grid" id="out"></div>
+<script>
+const N = 10, S = 30, PAD = 11, ART = "../redpanda-board/";
+const SOL = [0, 2, 4, 6, 8, 1, 3, 5, 7, 9];
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
+const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+function grow(seed) {
+  const R = rng(seed), M = Array.from({ length: N }, () => Array(N).fill(-1)), size = Array(N).fill(1);
+  SOL.forEach((c, r) => M[r][c] = r);
+  for (let left = N * N - N; left > 0; left--) {
+    const cand = [], w = []; let tot = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] < 0)
+      D4.forEach(([a, b]) => { if (inside(r + a, c + b) && M[r + a][c + b] >= 0) { const g = M[r + a][c + b], v = 1 / (size[g] ** 2.2); cand.push([r, c, g]); w.push(v); tot += v; } });
+    let t = R() * tot, k = 0; while (t > w[k]) t -= w[k++];
+    const [r, c, g] = cand[k]; M[r][c] = g; size[g]++;
+  }
+  return M;
+}
+const M = grow(11);
+const SIMILAR = [[4,8],[5,7],[3,9],[0,6],[2,8],[2,7],[1,9],[1,3],[4,6]];
+const adj = new Set();
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) D4.forEach(([a, b]) => { if (inside(r + a, c + b) && M[r][c] !== M[r + a][c + b]) adj.add(M[r][c] + "," + M[r + a][c + b]); });
+let perm; { const R = rng(5); for (let i = 0; i < 5000; i++) { const p = [...Array(N).keys()].sort(() => R() - 0.5); perm = p; if (!SIMILAR.some(([x, y]) => adj.has(p.indexOf(x) + "," + p.indexOf(y)))) break; } }
+
+const ROWS = [0, 4, 7], FACES = ["calm", "hi", "calm"];
+const X = new Set();
+ROWS.forEach(r => { const c = SOL[r], g = M[r][c];
+  for (let i = 0; i < N; i++) { X.add(r + "," + i); X.add(i + "," + c); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (M[i][j] === g) X.add(i + "," + j);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (inside(r + a, c + b)) X.add((r + a) + "," + (c + b)); });
+ROWS.forEach(r => X.delete(r + "," + SOL[r]));
+
+const px = x => PAD + x * S;
+function shade(h, k) { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)))); return "#" + [n >> 16, n >> 8 & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, "0")).join(""); }
+function regionPath(g, dx = 0, dy = 0) {
+  const E = new Map(), add = (a, b, c, d) => { const k = a + "," + b; if (!E.has(k)) E.set(k, []); E.get(k).push([c, d]); };
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] === g) {
+    if (!(inside(r - 1, c) && M[r - 1][c] === g)) add(c, r, c + 1, r);
+    if (!(inside(r, c + 1) && M[r][c + 1] === g)) add(c + 1, r, c + 1, r + 1);
+    if (!(inside(r + 1, c) && M[r + 1][c] === g)) add(c + 1, r + 1, c, r + 1);
+    if (!(inside(r, c - 1) && M[r][c - 1] === g)) add(c, r + 1, c, r);
+  }
+  let d = "";
+  while (E.size) {
+    let [k] = E.keys().next().value ? [E.keys().next().value] : [];
+    let [x, y] = k.split(",").map(Number); const sx = x, sy = y; d += `M${px(x) + dx} ${px(y) + dy}`;
+    for (;;) { const kk = x + "," + y, l = E.get(kk); if (!l) break; [x, y] = l.pop(); if (!l.length) E.delete(kk); d += `L${px(x) + dx} ${px(y) + dy}`; if (x === sx && y === sy) break; }
+    d += "Z";
+  }
+  return d;
+}
+// lines between cells of the same region (cell guides) and between different regions (borders)
+let guides = "", borders = "";
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+  if (c < N - 1) { const s = `M${px(c + 1)} ${px(r)}V${px(r + 1)}`; if (M[r][c] === M[r][c + 1]) guides += s; else borders += s; }
+  if (r < N - 1) { const s = `M${px(c)} ${px(r + 1)}H${px(c + 1)}`; if (M[r][c] === M[r + 1][c]) guides += s; else borders += s; }
+}
+const W = N * S, T = W + 2 * PAD;
+
+function xMarks(col, op, w, brush) {
+  let s = ""; const q = S * 0.14;
+  X.forEach(k => { const [r, c] = k.split(",").map(Number), x = px(c) + S / 2, y = px(r) + S / 2;
+    s += brush
+      ? `<path d="M${x - q} ${y - q * .9}Q${x} ${y - q * .2} ${x + q} ${y + q}M${x + q * .9} ${y - q}Q${x + q * .1} ${y} ${x - q} ${y + q * .9}" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`
+      : `<path d="M${x - q} ${y - q}L${x + q} ${y + q}M${x + q} ${y - q}L${x - q} ${y + q}" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"/>`; });
+  return s;
+}
+function pandas(acc, lamp) {
+  let s = "";
+  ROWS.forEach((r, i) => { const c = SOL[r], pz = S * 1.04, x = px(c) + (S - pz) / 2, y = px(r) + (S - pz) / 2 - 1;
+    if (lamp) s += `<circle cx="${px(c) + S / 2}" cy="${px(r) + S / 2 + 2}" r="${S * .62}" fill="url(#${lamp})"/>`;
+    ["tail", "body", "face-" + FACES[i]].concat(acc ? ["acc-" + acc] : []).forEach(n => s += `<image href="${ART}${n}.svg" x="${x}" y="${y}" width="${pz}" height="${pz}"/>`); });
+  return s;
+}
+const goo = (id, blur, thr, shadow) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${T}" height="${T + 10}"><feGaussianBlur stdDeviation="${blur}"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 30 ${-30 * thr}"/>${shadow || ""}</filter>`;
+const frame = (fill, lip, r = 20, lipH = 5) => `<rect x="0" y="${lipH}" width="${T}" height="${T}" rx="${r}" fill="${lip}"/><rect width="${T}" height="${T}" rx="${r}" fill="${fill}"/>`;
+const svg = (body, defs = "", extra = 6) => `<svg width="${T}" height="${T + extra}" viewBox="0 0 ${T} ${T + extra}"><defs>${defs}<clipPath id="clip"><rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8"/></clipPath></defs>${body}</svg>`;
+
+// ---------- styles ----------
+const STYLES = [];
+
+// 0 · Garden Clean (picked)
+STYLES.push({ name: "Garden Clean <span class='pick'>picked</span>", page: "#F5F1E8",
+  tag: "Flat garden colours, cream stone paths, hedge frame, white × marks.", draw() {
+  const C = ["#8DB47A","#E2BD57","#A58BC9","#DD9A74","#74AED0","#E296AC","#66B9A2","#B97A9E","#8C98C8","#B98E6E"];
+  let cells = ""; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells += `<rect x="${px(c)}" y="${px(r)}" width="${S + .5}" height="${S + .5}" fill="${C[perm[M[r][c]]]}"/>`;
+  const outer = `<rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8" fill="none"/>`;
+  return svg(frame("#6F9160", "#4D6B42") + `<g clip-path="url(#clip)">${cells}<path d="${guides}" stroke="#FFFFFF33"/></g>`
+    + `<g transform="translate(0 1.2)" stroke="#2A3A2028" stroke-width="3" stroke-linecap="round" fill="none"><path d="${borders}"/>${outer}</g>`
+    + `<g stroke="#FBF6EA" stroke-width="3" stroke-linecap="round" fill="none"><path d="${borders}"/>${outer}</g>` + xMarks("#fff", .95, 3.2) + pandas("leafcrown"));
+}});
+
+// 1 · Paper Garden: each region is a raised paper cut-out with a soft shadow
+STYLES.push({ name: "Paper Garden", page: "#F7F2E9",
+  tag: "<b>Unique:</b> every region is a <b>paper cut-out</b> raised off the board with a soft shadow. When a region is complete it lifts a little higher. Fits the Village.", draw() {
+  const C = ["#9CC48A","#EDCB6A","#B7A0D6","#E8AA84","#86BCDB","#EDA6BA","#79C6AF","#C78DAE","#9EA9D4","#C9A27F"];
+  const defs = goo("pg", 2.4, .82, `<feDropShadow dx="0" dy="2.6" stdDeviation="1.4" flood-color="#5A4632" flood-opacity=".38"/>`);
+  let regs = ""; for (let g = 0; g < N; g++) regs += `<path d="${regionPath(g)}" fill="${C[perm[g]]}" filter="url(#pg)"/>`;
+  return svg(frame("#FFFBF2", "#D9CDB8", 20, 5) + `<rect x="${PAD - 2}" y="${PAD - 2}" width="${W + 4}" height="${W + 4}" rx="10" fill="#DCD0BA"/>`
+    + regs + `<path d="${guides}" stroke="#FFFFFF59" stroke-width="1"/>` + xMarks("#fff", .95, 3.2) + pandas("scarf"), defs);
+}});
+
+// 2 · Clay Blocks: regions are thick toy blocks with a visible side
+STYLES.push({ name: "Clay Blocks", page: "#F3EDE4",
+  tag: "<b>Unique:</b> regions are <b>chunky clay tiles</b> with a thick side, like a toy. A wrong panda makes its block wobble. Soft and touchable, still flat colour.", draw() {
+  const C = ["#8FBF7F","#E8C25E","#AC92D0","#E39F7A","#7DB4D8","#E79DB2","#6EBFA8","#BE83A6","#949FD0","#BF977A"];
+  const defs = goo("cb", 2.4, .82);
+  let side = "", top = "";
+  for (let g = 0; g < N; g++) { const col = C[perm[g]]; side += `<path d="${regionPath(g, 0, 5)}" fill="${shade(col, .66)}" filter="url(#cb)"/>`; top += `<path d="${regionPath(g)}" fill="${col}" filter="url(#cb)"/>`; }
+  return svg(frame("#C9A887", "#9C7B5C", 20, 6) + `<rect x="${PAD - 3}" y="${PAD - 3}" width="${W + 6}" height="${W + 9}" rx="11" fill="#E6D9C6"/>`
+    + side + top + `<path d="${guides}" stroke="#FFFFFF40" stroke-width="1"/>` + xMarks("#fff", .95, 3.2) + pandas("leafcrown"), defs, 7);
+}});
+
+// 3 · Kintsugi: ceramic glaze colours joined by gold seams, lacquer frame
+STYLES.push({ name: "Kintsugi Tea Garden", page: "#F1ECE4",
+  tag: "<b>Unique:</b> soft <b>ceramic glaze</b> colours joined by <b>gold seams</b>, like mended pottery, in a black lacquer frame. × marks are brush strokes. Red pandas come from the Himalayas, so this fits them.", draw() {
+  const C = ["#9DBFAE","#D8C49A","#8E7FA8","#D9906B","#6F8FAF","#E2B6B8","#5E9E9A","#A8728E","#A9B2C8","#B88A6A"];
+  let cells = ""; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells += `<rect x="${px(c)}" y="${px(r)}" width="${S + .5}" height="${S + .5}" fill="${C[perm[M[r][c]]]}"/>`;
+  const defs = `<filter id="wob" filterUnits="userSpaceOnUse" x="0" y="0" width="${T}" height="${T}"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D27A"/><stop offset=".5" stop-color="#C9962E"/><stop offset="1" stop-color="#F0CB6A"/></linearGradient>
+    <filter id="glaze"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.14 0 0 0 -0.05"/></filter>`;
+  const outer = `<rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8" fill="none"/>`;
+  return svg(frame("#2B2726", "#141212", 20, 5) + `<rect x="4.5" y="4.5" width="${T - 9}" height="${T - 9}" rx="16" fill="none" stroke="#C9962E" stroke-width="1.2" stroke-opacity=".7"/>`
+    + `<g clip-path="url(#clip)">${cells}<rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" filter="url(#glaze)"/><path d="${guides}" stroke="#FFFFFF2a"/></g>`
+    + `<g filter="url(#wob)"><g stroke="#7A5A14" stroke-opacity=".35" stroke-width="3.6" stroke-linecap="round" fill="none"><path d="${borders}"/></g><g stroke="url(#gold)" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="${borders}"/></g></g>`
+    + `<g stroke="url(#gold)" stroke-width="2" fill="none">${outer}</g>` + xMarks("#FFF8EC", .92, 2.8, true) + pandas(""), defs);
+}});
+
+// 4 · Stained Glass Lantern: glowing glass panes in dark lead, for night districts
+STYLES.push({ name: "Lantern Glass", page: "#1E1B2E", dark: 1,
+  tag: "<b>Unique:</b> regions are <b>stained-glass panes</b> lit from behind. Each placed panda lights its pane up warmer. Calm night board for the Observatory and Lantern Garden.", draw() {
+  const C = ["#6FA86A","#E6B84C","#9A7CD0","#E08A5E","#5E9FD0","#E08AA6","#4FB0A0","#B06A9A","#7C8AD0","#B88A62"];
+  let grads = "", panes = "";
+  for (let g = 0; g < N; g++) { const col = C[perm[g]];
+    grads += `<radialGradient id="gl${g}" cx="35%" cy="30%" r="90%"><stop offset="0" stop-color="${shade(col, 1.35)}"/><stop offset=".6" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, .7)}"/></radialGradient>`;
+    panes += `<path d="${regionPath(g)}" fill="url(#gl${g})" filter="url(#sg)"/>`; }
+  const defs = grads + goo("sg", 2.4, .84) + `<radialGradient id="lampA"><stop offset="0" stop-color="#FFE2A0" stop-opacity=".95"/><stop offset="1" stop-color="#FFE2A0" stop-opacity="0"/></radialGradient>`;
+  return svg(frame("#3A3350", "#18152A", 20, 5) + `<rect x="${PAD - 3}" y="${PAD - 3}" width="${W + 6}" height="${W + 6}" rx="10" fill="#211D2E"/>`
+    + panes + `<path d="${guides}" stroke="#1E1B2E" stroke-opacity=".35" stroke-width="1.2"/>` + xMarks("#FFF6E4", .85, 3) + pandas("lantern", "lampA"), defs);
+}});
+
+// 5 · Moonlit Moss: the calm dark version of Garden Clean
+STYLES.push({ name: "Moonlit Moss", page: "#1D2620", dark: 1,
+  tag: "<b>Unique:</b> the <b>night-time Garden Clean</b>: deep moss colours, moonlit paths and slow fireflies drifting over the board. Doubles as the game's dark mode.", draw() {
+  const C = ["#4F7A55","#9C8640","#6A5F92","#9A6248","#4A7596","#94607A","#3F8274","#7D5B87","#5A689C","#7E6650"];
+  let cells = ""; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells += `<rect x="${px(c)}" y="${px(r)}" width="${S + .5}" height="${S + .5}" fill="${C[perm[M[r][c]]]}"/>`;
+  const R = rng(3); let flies = ""; for (let i = 0; i < 9; i++) { const x = PAD + R() * W, y = PAD + R() * W; flies += `<circle cx="${x}" cy="${y}" r="5" fill="url(#fly)"/><circle cx="${x}" cy="${y}" r="1.4" fill="#F4FFB8"/>`; }
+  const defs = `<filter id="mg" filterUnits="userSpaceOnUse" x="0" y="0" width="${T}" height="${T}"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="fly"><stop offset="0" stop-color="#E9FF9A" stop-opacity=".8"/><stop offset="1" stop-color="#E9FF9A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lampB"><stop offset="0" stop-color="#FFE7A8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE7A8" stop-opacity="0"/></radialGradient>`;
+  const outer = `<rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8" fill="none"/>`;
+  return svg(frame("#2E4233", "#16211A") + `<g clip-path="url(#clip)">${cells}<path d="${guides}" stroke="#FFFFFF14"/></g>`
+    + `<g stroke="#CFE3B8" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round" fill="none" filter="url(#mg)"><path d="${borders}"/>${outer}</g>`
+    + xMarks("#E8F2DA", .8, 3) + pandas("nightcap", "lampB") + flies, defs);
+}});
+
+const out = document.getElementById("out");
+STYLES.forEach(st => out.insertAdjacentHTML("beforeend", `<div class="card ${st.dark ? "dark" : ""}" style="background:${st.page}"><h2>${st.name}</h2><p class="tag">${st.tag}</p>${st.draw()}</div>`));
+</script></body></html>

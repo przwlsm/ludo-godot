@@ -1,0 +1,44 @@
+; Engine configuration file.
+; Edit through Project > Project Settings in the Godot editor when possible.
+
+config_version=5
+
+[application]
+
+config/name="Mosswick: Puzzle Village"
+config/version="0.1.0"
+config/description="Calm logic puzzles in a storybook village: place red pandas so no two share a row, column or region, and none touch."
+run/main_scene="res://src/presentation/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/icon/play_store_512.png"
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(1, 0.965, 0.937, 1)
+boot_splash/image="res://assets/icon/splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
+
+[autoload]
+
+App="*res://src/config/app.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+
+[debug]
+
+gdscript/warnings/redundant_await=0

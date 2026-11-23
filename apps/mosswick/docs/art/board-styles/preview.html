@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mosswick board styles</title>
+<style>
+body{margin:0;padding:28px;background:#EDE6DA;font-family:Nunito,"Segoe UI",sans-serif;color:#3E2F26;width:960px}
+h1{font-family:Fredoka,"Segoe UI",sans-serif;font-size:26px;margin:0 0 4px}
+.sub{margin:0 0 22px;font-size:14px;opacity:.75}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.card{border-radius:22px;padding:18px 18px 14px}
+.card h2{font-family:Fredoka,"Segoe UI",sans-serif;margin:0;font-size:20px}
+.card .tag{font-size:13px;margin:2px 0 12px;opacity:.8;min-height:36px}
+.card svg{display:block;margin:0 auto}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.sw div{font:600 10px/1 Consolas,monospace;padding:16px 4px 4px;border-radius:7px;width:52px;text-align:center;box-shadow:inset 0 0 0 1px #0000001a}
+.dark{color:#EDE7FF}
+</style></head><body>
+<h1>Board styles: pick one direction</h1>
+<p class="sub">Same 7×7 puzzle in every style: 6 pandas placed, 2 of them touching (rule break), × marks, and every region has its own pattern as well as its colour.</p>
+<div class="grid" id="out"></div>
+<script>
+const N = 7, S = 54;
+const MAP = ["AAABBCC", "AABBBCC", "ADBBCCC", "DDEBFCC", "DDEEFFG", "DEEFFFG", "DEEFFGG"];
+const reg = (r, c) => MAP[r].charCodeAt(c) - 65;
+const PIECES = [[0,1,"hi"],[1,3,"shy",1],[2,2,"shy",1],[3,0,"calm"],[5,4,"calm"],[6,6,"sleepy"]];
+const XS = [[0,0],[0,2],[1,0],[1,1],[4,0],[4,1],[6,5],[5,6],[4,6],[0,4]];
+const ART = "../redpanda-board/";
+const KINDS = ["dots", "diag", "gingham", "waves", "leaf", "plus", "chevron"];
+
+function pat(kind, ink, op, id) {
+  const a = `fill="${ink}" fill-opacity="${op}"`, s = `stroke="${ink}" stroke-opacity="${op}" stroke-width="2" fill="none" stroke-linecap="round"`;
+  const body = {
+    dots: `<circle cx="7" cy="7" r="2.2" ${a}/>`,
+    diag: `<path d="M-2 4 L4 -2 M0 14 L14 0 M10 16 L16 10" ${s}/>`,
+    gingham: `<rect x="0" y="0" width="7" height="14" ${a}/><rect x="0" y="0" width="14" height="7" ${a}/>`,
+    waves: `<path d="M0 9 Q3.5 4 7 9 T14 9" ${s}/>`,
+    leaf: `<path d="M4 10 Q4 4 10 4 Q10 10 4 10 Z" ${a}/>`,
+    plus: `<path d="M7 4 V10 M4 7 H10" ${s}/>`,
+    chevron: `<path d="M1 9 L7 4 L13 9" ${s}/>`,
+  }[kind];
+  return `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse">${body}</pattern>`;
+}
+
+function board(st, uid) {
+  const W = N * S, P = st.pad, T = W + 2 * P, cx = c => P + c * S, cy = r => P + r * S;
+  let d = "", g = "";
+  st.regions.forEach((rg, i) => d += pat(KINDS[i], rg.ink, st.patOp, `${uid}p${i}`));
+  d += `<filter id="${uid}wob"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${st.wobble || 0}"/></filter>`;
+  d += `<filter id="${uid}glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  d += `<filter id="${uid}tex"><feTurbulence type="fractalNoise" baseFrequency="${st.tex ? st.tex[0] : 0.05}" numOctaves="3" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 ${st.tex ? st.tex[2] : 0}  0 0 0 0 ${st.tex ? st.tex[2] : 0}  0 0 0 0 ${st.tex ? st.tex[2] : 0}  ${st.tex ? st.tex[1] : 0} 0 0 0 ${st.tex ? -st.tex[1] * 0.45 : 0}"/></filter>`;
+  d += `<radialGradient id="${uid}lamp"><stop offset="0" stop-color="${st.lamp || "#fff"}" stop-opacity=".9"/><stop offset="1" stop-color="${st.lamp || "#fff"}" stop-opacity="0"/></radialGradient>`;
+  d += `<clipPath id="${uid}clip"><rect x="${P}" y="${P}" width="${W}" height="${W}" rx="${st.innerR}"/></clipPath>`;
+
+  // frame with a lip underneath
+  g += `<rect x="0" y="${st.lip}" width="${T}" height="${T}" rx="${st.frameR}" fill="${st.frameLip}"/>`;
+  g += `<rect x="0" y="0" width="${T}" height="${T}" rx="${st.frameR}" fill="${st.frame}"/>`;
+  if (st.frameStitch) g += `<rect x="${P / 2}" y="${P / 2}" width="${T - P}" height="${T - P}" rx="${st.frameR - P / 2}" fill="none" stroke="${st.frameStitch}" stroke-width="2" stroke-dasharray="6 5"/>`;
+
+  // cells: region colour, then pattern, then texture
+  let cells = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = reg(r, c);
+    cells += `<rect x="${cx(c)}" y="${cy(r)}" width="${S + 0.5}" height="${S + 0.5}" fill="${st.regions[i].fill}"/>`;
+    cells += `<rect x="${cx(c)}" y="${cy(r)}" width="${S + 0.5}" height="${S + 0.5}" fill="url(#${uid}p${i})"/>`;
+  }
+  if (st.tex) cells += `<rect x="${P}" y="${P}" width="${W}" height="${W}" filter="url(#${uid}tex)"/>`;
+  // faint guides between cells of the same region
+  let guides = "";
+  for (let k = 1; k < N; k++) guides += `M${cx(k)} ${P}V${P + W}M${P} ${cy(k)}H${P + W}`;
+  cells += `<path d="${guides}" stroke="${st.guide}" stroke-width="1.2" ${st.guideDash ? `stroke-dasharray="${st.guideDash}"` : ""} fill="none"/>`;
+  g += `<g clip-path="url(#${uid}clip)">${cells}</g>`;
+
+  // region borders
+  let e = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    if (c < N - 1 && reg(r, c) !== reg(r, c + 1)) e += `M${cx(c + 1)} ${cy(r)}V${cy(r + 1)}`;
+    if (r < N - 1 && reg(r, c) !== reg(r + 1, c)) e += `M${cx(c)} ${cy(r + 1)}H${cx(c + 1)}`;
+  }
+  const B = st.border, outer = `<rect x="${P}" y="${P}" width="${W}" height="${W}" rx="${st.innerR}" fill="none"/>`;
+  const fx = B.glow ? `filter="url(#${uid}glow)"` : st.wobble ? `filter="url(#${uid}wob)"` : "";
+  if (B.under) g += `<g transform="translate(0 ${B.underY || 0})" stroke="${B.under}" stroke-width="${B.underW}" stroke-linecap="round" fill="none" ${st.wobble ? `filter="url(#${uid}wob)"` : ""}><path d="${e}"/>${outer}</g>`;
+  g += `<g stroke="${B.color}" stroke-width="${B.w}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${B.dash ? `stroke-dasharray="${B.dash}"` : ""} ${fx}><path d="${e}"/>${outer}</g>`;
+
+  // × marks
+  const q = S * 0.13;
+  XS.forEach(([r, c]) => {
+    const x = cx(c) + S / 2, y = cy(r) + S / 2;
+    g += `<path d="M${x - q} ${y - q}L${x + q} ${y + q}M${x + q} ${y - q}L${x - q} ${y + q}" stroke="${st.x}" stroke-width="3" stroke-linecap="round"/>`;
+  });
+
+  // pieces
+  PIECES.forEach(([r, c, face, bad]) => {
+    const x = cx(c), y = cy(r);
+    if (bad) g += `<rect x="${x + 3}" y="${y + 3}" width="${S - 6}" height="${S - 6}" rx="10" fill="${st.bad}" fill-opacity=".28" stroke="${st.bad}" stroke-width="3" ${B.glow ? `filter="url(#${uid}glow)"` : ""}/>`;
+    else if (st.lamp) g += `<circle cx="${x + S / 2}" cy="${y + S / 2 + 4}" r="${S * 0.55}" fill="url(#${uid}lamp)"/>`;
+    const pz = S * 0.98, px = x + (S - pz) / 2, py = y + (S - pz) / 2 - 1;
+    ["tail", "body", "face-" + face].concat(st.acc ? ["acc-" + st.acc] : []).forEach(n =>
+      g += `<image href="${ART}${n}.svg" x="${px}" y="${py}" width="${pz}" height="${pz}"/>`);
+  });
+  return `<svg width="${T}" height="${T + st.lip}" viewBox="0 0 ${T} ${T + st.lip}"><defs>${d}</defs>${g}</svg>`;
+}
+
+const R = (fill, ink) => ({ fill, ink });
+const STYLES = [
+  {
+    name: "1 · Storybook Map", tag: "Watercolour regions on parchment, hand-drawn brown ink borders. Feels like a page from a picture book. Fits the Village.",
+    page: "#FBF4E6", acc: "scarf", pad: 14, frameR: 20, innerR: 8, lip: 6, frame: "#F3E6CC", frameLip: "#CDB48C",
+    regions: [R("#A9CB8A","#4E6B33"),R("#F4B47C","#8A4A1C"),R("#93C4E6","#2F5F86"),R("#F2D266","#8A6B10"),R("#EE9FAE","#8A3245"),R("#BBA5E2","#4E3A86"),R("#86D0BD","#22685A")],
+    patOp: 0.22, tex: [0.035, 0.9, 0.35], guide: "#4A322633", guideDash: "2 5",
+    border: { color: "#4A3226", w: 3.6 }, wobble: 2.2, x: "#4A3226aa", bad: "#D8434F",
+  },
+  {
+    name: "2 · Moss Garden", tag: "Garden beds in rich earthy colours, split by pale stone paths, inside a hedge frame. Fits Whispering Woods.",
+    page: "#E6EFDA", acc: "leafcrown", pad: 16, frameR: 24, innerR: 10, lip: 8, frame: "#4F7F3B", frameLip: "#2F5524",
+    regions: [R("#7DB85A","#2F5A1C"),R("#E2BE5A","#7A5A10"),R("#A38BD6","#3E2A78"),R("#D98A5F","#6E3315"),R("#5FA8CF","#1C4F70"),R("#E68FA8","#7A2A44"),R("#4FAF96","#175A4A")],
+    patOp: 0.2, tex: [0.6, 0.25, 0], guide: "#1F2A1426",
+    border: { color: "#F1E8D2", w: 6, under: "#1F2A14", underW: 6, underY: 2 }, x: "#22301899", bad: "#E0344A",
+  },
+  {
+    name: "3 · Lantern Dusk", tag: "Deep jewel colours on a night board, glowing gold borders, each panda sits in lantern light. Fits Observatory + Lantern Garden.",
+    page: "#1C1A33", dark: 1, acc: "nightcap", pad: 14, frameR: 22, innerR: 10, lip: 7, frame: "#2E2B55", frameLip: "#121126",
+    regions: [R("#1F5E6B","#9FE6F0"),R("#5A3770","#E6C2FF"),R("#7A4E22","#FFD39A"),R("#2F5B3A","#B6F0C2"),R("#6E2A40","#FFB3C6"),R("#34407A","#C2CCFF"),R("#6B5E1E","#FFF0A0")],
+    patOp: 0.16, guide: "#FFFFFF14", lamp: "#FFC56B",
+    border: { color: "#FFD68A", w: 2.4, glow: 1 }, x: "#FFE9C2aa", bad: "#FF5C70",
+  },
+  {
+    name: "4 · Patchwork Quilt", tag: "Each region is a fabric print (gingham, polka, stripes, plaid), joined by white stitches with a red binding. Cozy, very different look.",
+    page: "#F7EEF2", acc: "", pad: 16, frameR: 18, innerR: 6, lip: 6, frame: "#C8524E", frameLip: "#8E3330", frameStitch: "#FFE7DF",
+    regions: [R("#A9CF8E","#3E6A24"),R("#F5BF94","#8A4A1C"),R("#9CC4E4","#2F5F86"),R("#EBC65A","#7A5A10"),R("#F2A9B8","#8A3245"),R("#C3B0E8","#4E3A86"),R("#A6DCC6","#22685A")],
+    patOp: 0.4, tex: [0.9, 0.35, 0], guide: "#00000000",
+    border: { color: "#FFFFFF", w: 2.6, dash: "6 5", under: "#00000038", underW: 7 }, x: "#5A3A3A99", bad: "#D8343F",
+  },
+];
+
+const out = document.getElementById("out");
+STYLES.forEach((st, i) => {
+  const sw = [st.frame].concat(st.regions.map(r => r.fill)).concat([st.border.color])
+    .map(h => `<div style="background:${h};color:${parseInt(h.slice(1, 3), 16) + parseInt(h.slice(3, 5), 16) + parseInt(h.slice(5, 7), 16) < 380 ? "#fff" : "#3E2F26"}">${h}</div>`).join("");
+  out.insertAdjacentHTML("beforeend",
+    `<div class="card ${st.dark ? "dark" : ""}" style="background:${st.page}"><h2>${st.name}</h2><p class="tag">${st.tag}</p>${board(st, "s" + i)}<div class="sw">${sw}</div></div>`);
+});
+</script></body></html>

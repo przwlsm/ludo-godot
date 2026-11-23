@@ -1,0 +1,26 @@
+{
+  "name": "Night Lagoon",
+  "label": "NIGHT LAGOON",
+  "tray": "#233A5E",
+  "trayDark": "#14233D",
+  "pool": "#2F4A70",
+  "badge": "#0F1B30",
+  "badgeText": "#E8F1FF",
+  "mark": "#FFFFFF",
+  "regions": [
+    "#2EC4B6",
+    "#3F88C5",
+    "#F49D6E",
+    "#E76F8B",
+    "#7B6CD9",
+    "#58B368",
+    "#F2C14E",
+    "#5FA8D3",
+    "#C17FD8",
+    "#A3B4C8"
+  ],
+  "round": 0.3,
+  "gap": 0.1,
+  "depth": 0.11,
+  "autoDarkMark": false
+}

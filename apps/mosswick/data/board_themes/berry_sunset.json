@@ -1,0 +1,26 @@
+{
+  "name": "Berry Sunset",
+  "label": "BERRY PATCH",
+  "tray": "#B4536A",
+  "trayDark": "#7E3347",
+  "pool": "#F7E1DC",
+  "badge": "#7E3347",
+  "badgeText": "#FFFFFF",
+  "mark": "#FFFFFF",
+  "regions": [
+    "#F28C8C",
+    "#F6B26B",
+    "#FFD966",
+    "#9AD0A0",
+    "#7FB3D5",
+    "#B39DDB",
+    "#F48FB1",
+    "#FFCCBC",
+    "#80CBC4",
+    "#CE93D8"
+  ],
+  "round": 0.3,
+  "gap": 0.1,
+  "depth": 0.11,
+  "autoDarkMark": true
+}

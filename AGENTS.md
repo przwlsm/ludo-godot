@@ -3,7 +3,8 @@ This is a Turborepo monorepo of Godot 4.7 mobile games (npm workspaces).
 - `apps/<game>/`: one Godot 4 project per game. GDScript only (no C#), GL Compatibility renderer, portrait.
 - `packages/godot-tools/`: the `godot-tools` CLI (`sync`, `check`, `test`, `open`, `export`) shared by every game.
 - `packages/godot-kit/`: shared GDScript for every game, with no game rules in it:
-  - ports and adapters: `RandomProvider`, `KeyValueStore`, `Clock`, plus `SecureRandom`, `FileStore`, `SystemClock` and their test doubles;
+  - ports and adapters: `RandomProvider`, `KeyValueStore`, `Clock`, plus `SecureRandom`, `FileStore`, `SystemClock` and their test doubles (`SeededRandom` for build tools);
+  - `SafeRead`: typed, range-checked reads of saves and data files (treat both as untrusted);
   - `SceneRouter`;
   - drawing and motion: `Smooth`, `Motion`, confetti;
   - the `UiFeedback` port;
@@ -43,7 +44,7 @@ npm run test --workspace ludo      # one game
 npm run android --workspace ludo   # debug APK on the USB-connected phone
 ```
 
-`check` imports the project headlessly (catches script errors). `test` runs `tests/run_tests.gd` headlessly. Both need Godot on `PATH` or in the `GODOT` environment variable. Run both before declaring a task done.
+`check` imports the project headlessly and loads every script (catches script errors, even in scripts nothing uses yet). `test` runs `tests/run_tests.gd` headlessly. Both need Godot on `PATH` or in the `GODOT` environment variable. Run both before declaring a task done.
 
 Never commit `export_credentials.cfg` or keystores.
 

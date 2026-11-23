@@ -1,0 +1,36 @@
+{
+  "solve_by_band": {
+    "easy": 10,
+    "medium": 15,
+    "hard": 25,
+    "expert": 40
+  },
+  "perfect_bonus": 0.5,
+  "chapter_complete": 100,
+  "start_lamps": 5,
+  "lamps_per_day": 1,
+  "lamps_per_ad": 1,
+  "ad_lamps_per_day": 10,
+  "daily_reward": 30,
+  "daily_streak_step": 5,
+  "daily_streak_cap": 50,
+  "streak_freeze_cost": 200,
+  "daily_milestones": [
+    [
+      7,
+      50
+    ],
+    [
+      14,
+      100
+    ],
+    [
+      21,
+      150
+    ],
+    [
+      28,
+      250
+    ]
+  ]
+}

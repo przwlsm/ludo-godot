@@ -5,8 +5,9 @@ Shared GDScript for every game in this repo. Nothing in it knows about a particu
 | Folder              | What                                                       | Classes                                                                                   |
 | ------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `ports/`            | Base classes a game's rules and use cases depend on        | `RandomProvider`, `KeyValueStore`, `Clock`                                                |
-| `adapters/`         | Real implementations, and test doubles                     | `SecureRandom`, `FileStore`, `SystemClock`; `SequenceRandom`, `MemoryStore`, `FixedClock` |
-| `ui/`               | Screen routing, drawing, motion, effects                   | `SceneRouter`, `Smooth`, `Motion`, `Confetti`, `Sparkle`                                  |
+| `adapters/`         | Real implementations, and test doubles                     | `SecureRandom`, `FileStore`, `SystemClock`; `SequenceRandom`, `MemoryStore`, `FixedClock`; `SeededRandom` (build tools only) |
+| `data/`             | Typed, range-checked reads of saves and JSON               | `SafeRead` |
+| `ui/`               | Screen routing, drawing, motion, effects                   | `SceneRouter`, `Smooth`, `Motion`, `Confetti`, `Sparkle`, `TouchScroll`                                  |
 | `ui/ui_feedback.gd` | Port for tap sounds, buzzes and the reduced-motion setting | `UiFeedback`                                                                              |
 | `testing/`          | Test base class and runner                                 | `TestSuite`, `TestRunner`                                                                 |
 | `tests/`            | The kit's own tests                                        | `GodotKitTests.SUITES`                                                                    |
@@ -21,5 +22,6 @@ Shared GDScript for every game in this repo. Nothing in it knows about a particu
 ## Rules
 
 - Edit files here, never the copy in a game. The next command overwrites the copy.
+- Treat saves and data files as untrusted: read them with `SafeRead`, never with `str_to_var` or `bytes_to_var`. `FileStore` only accepts keys of 1-48 lowercase letters, digits and underscores.
 - Code is added here only once it is free of any one game. No game classes, no `App`, no game assets.
 - Commit the `.uid` file next to every script. After adding a script, run `godot-tools check` in a game, then copy the new `.uid` back from `addons/godot_kit/`.

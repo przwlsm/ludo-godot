@@ -54,14 +54,50 @@ if (!existsSync('project.godot')) {
   process.exit(1);
 }
 
-// Godot's import exits 0 even when scripts fail to parse, so read its output.
+// Loads every script in the project. The import alone never parses a class
+// script that no scene uses, so a broken one would slip through.
+const LOAD_ALL = `extends SceneTree
+
+const SKIP := [".godot", ".git", "android", "build", "node_modules"]
+
+
+func _initialize() -> void:
+	var failed := 0
+	var paths: Array[String] = []
+	_walk("res://", paths)
+	for path in paths:
+		var script = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if script == null:
+			failed += 1
+			printerr("godot-tools check: could not load %s" % path)
+	print("godot-tools check: loaded %d scripts" % (paths.size() - failed))
+	quit(1 if failed > 0 else 0)
+
+
+func _walk(dir: String, found: Array[String]) -> void:
+	for file in DirAccess.get_files_at(dir):
+		if file.ends_with(".gd"):
+			found.append(dir.path_join(file))
+	for sub in DirAccess.get_directories_at(dir):
+		if not SKIP.has(sub):
+			_walk(dir.path_join(sub), found)
+`;
+
+// Godot exits 0 even when scripts fail to parse, so read its output too.
 function check(godot) {
-  const result = spawnSync(godot, ['--headless', '--path', '.', '--import'], { encoding: 'utf8' });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
-  process.stdout.write(output);
-  if (result.status !== 0 || /SCRIPT ERROR|Parse Error|Failed to load script/.test(output)) {
-    console.error('godot-tools check: script errors found.');
-    process.exit(1);
+  const steps = [['--headless', '--path', '.', '--import']];
+  const checker = join('.godot', 'godot-tools', 'load_all.gd');
+  mkdirSync(dirname(checker), { recursive: true });
+  writeFileSync(checker, LOAD_ALL);
+  steps.push(['--headless', '--path', '.', '-s', 'res://.godot/godot-tools/load_all.gd']);
+  for (const args of steps) {
+    const result = spawnSync(godot, args, { encoding: 'utf8' });
+    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+    process.stdout.write(output);
+    if (result.status !== 0 || /SCRIPT ERROR|Parse Error|Failed to load script/.test(output)) {
+      console.error('godot-tools check: script errors found.');
+      process.exit(1);
+    }
   }
 }
 

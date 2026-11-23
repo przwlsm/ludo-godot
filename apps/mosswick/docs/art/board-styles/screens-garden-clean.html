@@ -1,0 +1,185 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Garden Clean screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--page:#F5F1E8;--card:#FFFDF7;--ink:#3E2F26;--soft:#7A6A5C;--moss:#6F9160;--mossLip:#4D6B42;--honey:#E2BD57;--honeyLip:#B8922F}
+body{margin:0;padding:28px;background:#E4DED2;font-family:Nunito,"Segoe UI",sans-serif;color:var(--ink);width:900px}
+.row{display:flex;gap:40px;justify-content:center}
+.cap{text-align:center;font:700 15px Fredoka,"Segoe UI",sans-serif;margin-top:12px}
+.phone{width:390px;height:844px;border-radius:46px;background:var(--page);box-shadow:0 0 0 10px #2B2622,0 18px 40px #0005;position:relative;overflow:hidden}
+.bg{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 0%,#E9F1DF 0%,#F5F1E8 60%)}
+.hill{position:absolute;left:-40px;right:-40px;bottom:-60px;height:200px;border-radius:50%;background:#DDE8CF}
+.hill.b{bottom:-110px;left:120px;right:-120px;background:#D2E0C1}
+.in{position:relative;padding:50px 14px 0}
+.top{display:flex;align-items:center;justify-content:space-between}
+.rb{width:42px;height:42px;border-radius:50%;background:var(--card);box-shadow:0 3px 0 #D8CFBF;display:flex;align-items:center;justify-content:center}
+.title{text-align:center}
+.title b{display:block;font:600 19px/1.1 Fredoka,"Segoe UI",sans-serif}
+.title span{font-size:12px;color:var(--soft);font-weight:700}
+.info{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 10px}
+.pill{background:var(--card);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 0 #D8CFBF;display:flex;align-items:center;gap:6px}
+.rules{display:flex;gap:6px;margin-bottom:12px}
+.rule{flex:1;background:#FFFDF7cc;border-radius:12px;padding:6px 4px;font-size:10.5px;font-weight:800;color:var(--soft);text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tools{position:absolute;left:14px;right:14px;bottom:34px;display:flex;justify-content:space-between}
+.tool{width:80px;text-align:center;font-size:12px;font-weight:800;color:var(--soft)}
+.tool .ic{width:60px;height:60px;margin:0 auto 5px;border-radius:20px;background:var(--card);box-shadow:0 4px 0 #D8CFBF;display:flex;align-items:center;justify-content:center;position:relative}
+.tool.on .ic{background:var(--moss);box-shadow:0 4px 0 var(--mossLip)}
+.tool.hint .ic{background:var(--honey);box-shadow:0 4px 0 var(--honeyLip)}
+.badge{position:absolute;top:-6px;right:-6px;background:#D9505C;color:#fff;font-size:11px;font-weight:800;border-radius:999px;min-width:20px;height:20px;line-height:20px;box-shadow:0 0 0 3px var(--page)}
+.hintcard{position:absolute;left:14px;right:14px;bottom:30px;background:var(--card);border-radius:24px;padding:14px 14px 14px 12px;box-shadow:0 6px 0 #D8CFBF,0 12px 30px #3E2F2626;display:flex;gap:10px;align-items:flex-start}
+.hintcard .av{width:58px;height:58px;flex:none;position:relative;background:#EEF3E6;border-radius:18px}
+.hintcard .av img{position:absolute;inset:3px;width:52px;height:52px}
+.hintcard h4{margin:0 0 3px;font:600 16px Fredoka,"Segoe UI",sans-serif}
+.hintcard p{margin:0 0 10px;font-size:13.5px;line-height:1.35;font-weight:700;color:#5A4A3E}
+.btns{display:flex;gap:8px}
+.btn{border-radius:14px;padding:9px 14px;font:600 14px Fredoka,"Segoe UI",sans-serif}
+.btn.p{background:var(--moss);color:#fff;box-shadow:0 3px 0 var(--mossLip)}
+.btn.s{background:#EFE8DA;color:var(--ink)}
+.step{font-size:11px;font-weight:800;color:var(--honeyLip);letter-spacing:.06em}
+</style></head><body>
+<div class="row">
+  <div><div class="phone" id="a"></div><div class="cap">Mid-game: × marks fill in as you place pandas</div></div>
+  <div><div class="phone" id="b"></div><div class="cap">Teaching hint: shows where, then explains why</div></div>
+</div>
+<script>
+const N = 10, S = 34, PAD = 11, ART = "../redpanda-board/";
+const SOL = [0, 2, 4, 6, 8, 1, 3, 5, 7, 9];          // column of the panda in each row
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
+const inside = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+
+// grow one region from each solution panda (random flood fill, smaller regions grow first)
+function grow(seed) {
+  const R = rng(seed), M = Array.from({ length: N }, () => Array(N).fill(-1)), size = Array(N).fill(1);
+  SOL.forEach((c, r) => M[r][c] = r);
+  for (let left = N * N - N; left > 0; left--) {
+    const cand = [], w = []; let tot = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] < 0)
+      D4.forEach(([a, b]) => { if (inside(r + a, c + b) && M[r + a][c + b] >= 0) { const g = M[r + a][c + b], v = 1 / (size[g] ** 2.2); cand.push([r, c, g]); w.push(v); tot += v; } });
+    let t = R() * tot, k = 0; while (t > w[k]) t -= w[k++];
+    const [r, c, g] = cand[k]; M[r][c] = g; size[g]++;
+  }
+  return M;
+}
+const M = grow(11);
+
+// Garden Clean colours; similar pairs never touch
+const COLS = ["#8DB47A","#E2BD57","#A58BC9","#DD9A74","#74AED0","#E296AC","#66B9A2","#B97A9E","#8C98C8","#B98E6E"];
+const NAMES = ["green","yellow","lavender","orange","blue","pink","teal","berry","slate","brown"];
+const SIMILAR = [[4,8],[5,7],[3,9],[0,6],[2,8],[2,7],[1,9],[1,3],[4,6]];
+const adj = new Set();
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) D4.forEach(([a, b]) => { if (inside(r + a, c + b) && M[r][c] !== M[r + a][c + b]) adj.add(M[r][c] + "," + M[r + a][c + b]); });
+let colourOf;
+{ const R = rng(5);
+  for (let tries = 0; tries < 5000; tries++) {
+    const p = [...Array(N).keys()].sort(() => R() - 0.5);
+    const bad = SIMILAR.some(([x, y]) => { const gx = p.indexOf(x), gy = p.indexOf(y); return adj.has(gx + "," + gy); });
+    colourOf = p; if (!bad) break;
+  } }
+
+// auto × marks: same row, column, region, and the 8 neighbours of every placed panda
+function marks(rows) {
+  const X = new Set(), P = new Set(rows.map(r => r + "," + SOL[r]));
+  rows.forEach(r => { const c = SOL[r], g = M[r][c];
+    for (let i = 0; i < N; i++) { X.add(r + "," + i); X.add(i + "," + c); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (M[i][j] === g) X.add(i + "," + j);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (inside(r + a, c + b)) X.add((r + a) + "," + (c + b)); });
+  P.forEach(k => X.delete(k));
+  return X;
+}
+
+function board(rows, faces, opt = {}) {
+  const W = N * S, T = W + 2 * PAD, cx = c => PAD + c * S, cy = r => PAD + r * S, X = marks(rows);
+  let g = `<defs><clipPath id="cl${opt.id}"><rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8"/></clipPath>
+    <filter id="gl${opt.id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  g += `<rect x="0" y="5" width="${T}" height="${T}" rx="20" fill="#4D6B42"/><rect width="${T}" height="${T}" rx="20" fill="#6F9160"/>`;
+  let cells = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) cells += `<rect x="${cx(c)}" y="${cy(r)}" width="${S + .5}" height="${S + .5}" fill="${COLS[colourOf[M[r][c]]]}"/>`;
+  let gd = ""; for (let k = 1; k < N; k++) gd += `M${cx(k)} ${PAD}V${PAD + W}M${PAD} ${cy(k)}H${PAD + W}`;
+  cells += `<path d="${gd}" stroke="#FFFFFF33" stroke-width="1"/>`;
+  if (opt.focus !== undefined) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] !== opt.focus) cells += `<rect x="${cx(c)}" y="${cy(r)}" width="${S + .5}" height="${S + .5}" fill="#F5F1E8" fill-opacity=".55"/>`;
+  g += `<g clip-path="url(#cl${opt.id})">${cells}</g>`;
+  let e = "", f = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    if (c < N - 1 && M[r][c] !== M[r][c + 1]) { e += `M${cx(c + 1)} ${cy(r)}V${cy(r + 1)}`; if (M[r][c] === opt.focus || M[r][c + 1] === opt.focus) f += `M${cx(c + 1)} ${cy(r)}V${cy(r + 1)}`; }
+    if (r < N - 1 && M[r][c] !== M[r + 1][c]) { e += `M${cx(c)} ${cy(r + 1)}H${cx(c + 1)}`; if (M[r][c] === opt.focus || M[r + 1][c] === opt.focus) f += `M${cx(c)} ${cy(r + 1)}H${cx(c + 1)}`; }
+  }
+  const outer = `<rect x="${PAD}" y="${PAD}" width="${W}" height="${W}" rx="8" fill="none"/>`;
+  g += `<g transform="translate(0 1.2)" stroke="#2A3A2028" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="${e}"/>${outer}</g>`;
+  g += `<g stroke="#FBF6EA" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="${e}"/>${outer}</g>`;
+  if (opt.focus !== undefined) {
+    // outer edges of the focus region on the board rim
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] === opt.focus) {
+      if (r === 0) f += `M${cx(c)} ${cy(0)}H${cx(c + 1)}`; if (r === N - 1) f += `M${cx(c)} ${cy(N)}H${cx(c + 1)}`;
+      if (c === 0) f += `M${cx(0)} ${cy(r)}V${cy(r + 1)}`; if (c === N - 1) f += `M${cx(N)} ${cy(r)}V${cy(r + 1)}`; }
+    g += `<path d="${f}" stroke="#FFD25E" stroke-width="4" stroke-linecap="round" fill="none" filter="url(#gl${opt.id})"/>`;
+    if (opt.line) { const [kind, k] = opt.line;
+      const rx = kind === "row" ? [PAD + 2, cy(k) + 2, W - 4, S - 4] : [cx(k) + 2, PAD + 2, S - 4, W - 4];
+      g += `<rect x="${rx[0]}" y="${rx[1]}" width="${rx[2]}" height="${rx[3]}" rx="8" fill="none" stroke="#B8922F" stroke-width="2.2" stroke-dasharray="5 4"/>`; }
+  }
+  const q = S * 0.14;
+  X.forEach(k => { const [r, c] = k.split(",").map(Number); const x = cx(c) + S / 2, y = cy(r) + S / 2;
+    const dim = opt.focus !== undefined && M[r][c] !== opt.focus;
+    g += `<path d="M${x - q} ${y - q}L${x + q} ${y + q}M${x + q} ${y - q}L${x - q} ${y + q}" stroke="#FFFFFF" stroke-opacity="${dim ? .6 : .95}" stroke-width="3.6" stroke-linecap="round"/>`; });
+  rows.forEach((r, i) => { const c = SOL[r], pz = S * 1.02, px = cx(c) + (S - pz) / 2, py = cy(r) + (S - pz) / 2 - 1;
+    ["tail", "body", "face-" + faces[i], "acc-leafcrown"].forEach(n => g += `<image href="${ART}${n}.svg" x="${px}" y="${py}" width="${pz}" height="${pz}"/>`); });
+  return `<svg width="${T}" height="${T + 5}" viewBox="0 0 ${T} ${T + 5}" style="display:block;margin:0 auto">${g}</svg>`;
+}
+
+const IC = {
+  back: `<svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#3E2F26" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  gear: `<svg width="24" height="24" viewBox="0 0 24 24"><g fill="#3E2F26">${[0,45,90,135,180,225,270,315].map(a => `<rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(${a} 12 12)"/>`).join("")}<circle cx="12" cy="12" r="7.6"/></g><circle cx="12" cy="12" r="3" fill="#FFFDF7"/></svg>`,
+  undo: `<svg width="28" height="28" viewBox="0 0 24 24"><path d="M9 7H4V2M4 7a8.5 8.5 0 1 1-1 6" stroke="#3E2F26" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  mark: `<svg width="28" height="28" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+  bulb: `<svg width="28" height="28" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" stroke="#5A3E10" stroke-width="2.3" fill="#FFF3C4" stroke-linejoin="round"/></svg>`,
+  redo: `<svg width="28" height="28" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" stroke="#3E2F26" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  leaf: `<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15z" fill="#6F9160"/></svg>`,
+  clock: `<svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#7A6A5C" stroke-width="2.6"/><path d="M12 7v5l3 2" stroke="#7A6A5C" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`,
+};
+const mini = (k) => `<svg width="30" height="16" viewBox="0 0 30 16">${{
+  line: `<rect x="1" y="5" width="28" height="6" rx="3" fill="#E6DCC9"/><circle cx="8" cy="8" r="4" fill="#DD9A74"/>`,
+  region: `<rect x="1" y="1" width="28" height="14" rx="4" fill="#8DB47A"/><circle cx="15" cy="8" r="4" fill="#DD9A74"/>`,
+  touch: `<circle cx="9" cy="8" r="4.5" fill="#DD9A74"/><circle cx="21" cy="8" r="4.5" fill="#DD9A74" opacity=".35"/><path d="M13 4l4 8M17 4l-4 8" stroke="#D9505C" stroke-width="1.8" stroke-linecap="round"/>`,
+}[k]}</svg>`;
+
+function screen(id, rows, faces, opt) {
+  const placed = rows.length;
+  let h = `<div class="bg"></div><div class="hill"></div><div class="hill b"></div><div class="in">
+    <div class="top"><div class="rb">${IC.back}</div><div class="title"><b>Whispering Woods</b><span>Puzzle 12 · Medium</span></div><div class="rb">${IC.gear}</div></div>
+    <div class="info"><div class="pill">${IC.leaf} Pandas ${placed} / ${N}</div><div class="pill" style="color:#7A6A5C">${IC.clock} 03:42</div></div>
+    <div class="rules"><div class="rule">${mini("line")}1 per row &amp; column</div><div class="rule">${mini("region")}1 per colour</div><div class="rule">${mini("touch")}No touching</div></div>
+    ${board(rows, faces, Object.assign({ id }, opt))}</div>`;
+  if (opt.hint) h += opt.hint;
+  else h += `<div class="tools">
+    <div class="tool"><div class="ic">${IC.undo}</div>Undo</div>
+    <div class="tool on"><div class="ic">${IC.mark}</div>Mark ×</div>
+    <div class="tool hint"><div class="ic">${IC.bulb}<span class="badge">3</span></div>Hint</div>
+    <div class="tool"><div class="ic">${IC.redo}</div>Restart</div></div>`;
+  document.getElementById(id).innerHTML = h;
+}
+
+// Screen A: three pandas placed
+screen("a", [0, 4, 7], ["calm", "hi", "calm"], {});
+
+// Screen B: four pandas placed, then find a real "region in one line" deduction
+const rowsB = [0, 4, 7, 2], Xb = marks(rowsB), done = new Set(rowsB.map(r => M[r][SOL[r]]));
+let hint = null;
+for (let g = 0; g < N && !hint; g++) if (!done.has(g)) {
+  const free = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] === g && !Xb.has(r + "," + c)) free.push([r, c]);
+  const rs = new Set(free.map(p => p[0])), cs = new Set(free.map(p => p[1]));
+  const outside = (kind, k) => { let n = 0; for (let i = 0; i < N; i++) { const [r, c] = kind === "row" ? [k, i] : [i, k]; if (M[r][c] !== g && !Xb.has(r + "," + c) && !rowsB.some(q => q === r && SOL[q] === c)) n++; } return n; };
+  if (free.length > 1 && rs.size === 1 && outside("row", [...rs][0]) > 0) hint = { g, line: ["row", [...rs][0]] };
+  else if (free.length > 1 && cs.size === 1 && outside("col", [...cs][0]) > 0) hint = { g, line: ["col", [...cs][0]] };
+}
+if (!hint) hint = { g: [...Array(N).keys()].find(g => !done.has(g)) };
+const cname = NAMES[colourOf[hint.g]], lineTxt = hint.line ? `${hint.line[0] === "row" ? "row" : "column"} ${hint.line[1] + 1}` : "";
+const text = hint.line
+  ? `The <b>${cname}</b> region only has space left in ${lineTxt}. Its panda must go there, so nothing else in ${lineTxt} can have one.`
+  : `Look at the <b>${cname}</b> region: count where its panda can still go.`;
+screen("b", rowsB, ["calm", "calm", "hmm", "hi"], {
+  focus: hint.g, line: hint.line,
+  hint: `<div class="hintcard"><div class="av"><img src="${ART}tail.svg"><img src="${ART}body.svg"><img src="${ART}face-hmm.svg"><img src="${ART}acc-leafcrown.svg"></div>
+    <div><div class="step">HINT · STEP 2 OF 2</div><h4>Region in one line</h4><p>${text}</p>
+    <div class="btns"><div class="btn p">Cross them out</div><div class="btn s">Got it</div></div></div></div>`,
+});
+</script></body></html>

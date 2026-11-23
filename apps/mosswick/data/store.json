@@ -1,0 +1,55 @@
+{
+  "products": [
+    {
+      "id": "supporter_bundle",
+      "section": "featured",
+      "title": "Supporter Crate",
+      "detail": "Remove Ads, 30 hint lamps and an exclusive village decoration set.",
+      "price": "$4.99",
+      "badge": "Best value"
+    },
+    {
+      "id": "remove_ads",
+      "section": "featured",
+      "title": "Barnaby's Quiet Grove",
+      "detail": "No ads between puzzles. Rewarded tales stay optional.",
+      "price": "$2.99"
+    },
+    {
+      "id": "lamps_10",
+      "section": "lamps",
+      "title": "10 Lamps",
+      "detail": "Starter shelf",
+      "price": "$0.99"
+    },
+    {
+      "id": "lamps_30",
+      "section": "lamps",
+      "title": "30 Lamps",
+      "detail": "Lantern basket",
+      "price": "$1.99",
+      "badge": "Popular"
+    },
+    {
+      "id": "lamps_80",
+      "section": "lamps",
+      "title": "80 Lamps",
+      "detail": "Lighthouse",
+      "price": "$3.99"
+    },
+    {
+      "id": "autumn_glade",
+      "section": "decor",
+      "title": "Autumn Glade",
+      "detail": "Warm harvest leaves and pumpkin styles for the village.",
+      "price": "$1.99"
+    },
+    {
+      "id": "winter_frost",
+      "section": "decor",
+      "title": "Winter Frost",
+      "detail": "Snow-dusted roofs and chimney smoke.",
+      "price": "$1.99"
+    }
+  ]
+}

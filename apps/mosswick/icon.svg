@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Editor placeholder only. The store icon will live in assets/icon/. -->
+  <rect width="512" height="512" rx="112" fill="#2B8A94"/>
+  <rect x="64" y="64" width="384" height="384" rx="72" fill="#BFE0E5"/>
+  <path d="M256 128c-84 40-118 132-74 214 18 34 48 50 74 58 26-8 56-24 74-58 44-82 10-174-74-214z" fill="#4CAF7D"/>
+  <path d="M256 168v226" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+</svg>

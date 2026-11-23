@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Mark options</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:28px;background:#E7EEF0;font-family:Nunito,"Segoe UI",sans-serif;color:#163A4A;width:1180px}
+h1{font:600 26px Fredoka,"Segoe UI",sans-serif;margin:0 0 4px}
+.sub{margin:0 0 20px;font-size:14px;opacity:.75;max-width:940px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{border-radius:24px;padding:14px 14px 12px;background:#F7FBFB;box-shadow:0 2px 0 #D3E1E4}
+.card h2{font:600 19px Fredoka,"Segoe UI",sans-serif;margin:0;display:flex;align-items:center;gap:8px}
+.card h2 small{font:800 11px Nunito,sans-serif;background:#163A4A;color:#fff;border-radius:99px;padding:3px 8px}
+.card h2 small.old{background:#C9D6DA;color:#163A4A}
+.card .tag{font-size:12.5px;margin:3px 0 8px;opacity:.85;line-height:1.4;min-height:52px}
+.card svg{display:block;margin:0 auto}
+.tile{cursor:pointer}
+</style></head><body>
+<h1>Mark options</h1>
+<p class="sub">The same 8×8 Ocean Splash puzzle, drawn with six different marks for "no panda here". Three pandas are placed and their marks filled in. Tap a tile to cycle empty → mark → panda. Check the pale tiles too: there the mark switches to a darker shade so it stays readable.</p>
+<div class="grid" id="out"></div>
+<script>
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const rgb2hex = a => "#" + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const shade = (h, k) => rgb2hex(hex2rgb(h).map(v => k < 1 ? v * k : v + (255 - v) * (k - 1)));
+const lum = h => { const [r, g, b] = hex2rgb(h).map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+const cdist = (a, b) => { const x = hex2rgb(a), y = hex2rgb(b), m = (x[0] + y[0]) / 2; return Math.sqrt((2 + m / 256) * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + (2 + (255 - m) / 256) * (x[2] - y[2]) ** 2); };
+const T = { tray: "#2B8A94", trayDark: "#1B5C63", pool: "#BFE0E5", x: "#FFFFFF",
+  regions: ["#2EC4B6","#4CAF7D","#FF9478","#0EA5E9","#2C4A7C","#FFD3B6","#A9D6DC","#D4F3F4","#A99BE8","#F7B267"], round: 0.3, gap: 0.1, depth: 0.11 };
+const N = 8, D4 = [[1,0],[-1,0],[0,1],[0,-1]], ART = "../redpanda-board/";
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// one puzzle shared by every card
+const R = rng(11), sol = [], used = new Set();
+(function place(r) {
+  if (r === N) return true;
+  const cs = [...Array(N).keys()].filter(c => !used.has(c) && (r === 0 || Math.abs(c - sol[r - 1]) >= 2)).sort(() => R() - .5);
+  for (const c of cs) { sol[r] = c; used.add(c); if (place(r + 1)) return true; used.delete(c); }
+  return false;
+})(0);
+const M = Array.from({ length: N }, () => Array(N).fill(-1)), size = Array(N).fill(1);
+sol.forEach((c, r) => M[r][c] = r);
+for (let left = N * N - N; left > 0; left--) {
+  const cand = [], w = []; let tot = 0;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c] < 0)
+    D4.forEach(([a, d]) => { const rr = r + a, cc = c + d; if (rr >= 0 && rr < N && cc >= 0 && cc < N && M[rr][cc] >= 0) { const g = M[rr][cc], v = 1 / size[g] ** 2.2; cand.push([r, c, g]); w.push(v); tot += v; } });
+  let t = R() * tot, k = 0; while (t > w[k]) t -= w[k++];
+  const [r, c, g] = cand[k]; M[r][c] = g; size[g]++;
+}
+const adj = [];
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) [[0,1],[1,0]].forEach(([a, d]) => { if (r + a < N && c + d < N && M[r][c] !== M[r + a][c + d]) adj.push([M[r][c], M[r + a][c + d]]); });
+// the eight most different colours, placed so the most similar never touch
+const PAL = [0, 1, 2, 3, 4, 5, 7, 8].map(i => T.regions[i]);
+let perm, bs = -1;
+for (let i = 0; i < 4000; i++) { const p = [...Array(N).keys()].sort(() => R() - .5), sc = Math.min(...adj.map(([a, b]) => cdist(PAL[p[a]], PAL[p[b]]))); if (sc > bs) { bs = sc; perm = p; } }
+const start = () => { const cells = Array.from({ length: N }, () => Array(N).fill(0));
+  [1, 4, 6].forEach(r => { const c = sol[r], g = M[r][c];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (i === r || j === c || M[i][j] === g || (Math.abs(i - r) <= 1 && Math.abs(j - c) <= 1)) cells[i][j] = 1; });
+  [1, 4, 6].forEach(r => cells[r][sol[r]] = 2); return cells; };
+
+// ---------- the marks: each draws at tile centre (cx, cy), tile size t ----------
+// m = mark colour, sh = soft shadow colour under it
+const MARKS = [
+  { name: "Leaf", pick: true, tag: "A small moss leaf: the place is \"planted\", no panda. Ties straight to the name Mosswick, and no other Queens-style game uses it.",
+    draw: (cx, cy, t, m, sh, col) => { const k = t * .24, P = (x, y) => `${cx + x * k} ${cy + y * k}`;
+      const leaf = `M${P(-.9, .9)}C${P(-1.25, -.2)} ${P(-.2, -1.05)} ${P(.95, -.95)}C${P(1.05, .2)} ${P(.2, 1.25)} ${P(-.9, .9)}Z`;
+      return `<path d="${leaf}" transform="translate(0 1.3)" fill="${sh}"/><path d="${leaf}" fill="${m}"/>
+        <path d="M${P(-.95, .95)}L${P(.45, -.45)}" stroke="${col}" stroke-opacity=".55" stroke-width="${t * .045}" stroke-linecap="round"/>`; } },
+  { name: "Sprout", tag: "A tiny two-leaf sprout grows where no panda can go. Cute and on brand, but it has more detail, so it is busier on a full 10×10 board.",
+    draw: (cx, cy, t, m, sh) => { const k = t * .22, X = x => cx + x * k, Y = y => cy + y * k;
+      const sp = f => `<path d="M${X(0)} ${Y(.95)}V${Y(.05)}" stroke="${f}" stroke-width="${t * .075}" stroke-linecap="round"/>
+        <ellipse cx="${X(-.5)}" cy="${Y(-.2)}" rx="${.6 * k}" ry="${.36 * k}" transform="rotate(-30 ${X(-.5)} ${Y(-.2)})" fill="${f}"/>
+        <ellipse cx="${X(.5)}" cy="${Y(-.4)}" rx="${.6 * k}" ry="${.36 * k}" transform="rotate(30 ${X(.5)} ${Y(-.4)})" fill="${f}"/>`;
+      return `<g transform="translate(0 1.3)">${sp(sh)}</g>${sp(m)}`; } },
+  { name: "Bubble", tag: "A white ring with a shine, like a bubble in the pool. Fits Ocean Splash best, but it is a round mark, so it says less about \"no\".",
+    draw: (cx, cy, t, m, sh) => `<circle cx="${cx}" cy="${cy + 1.3}" r="${t * .15}" fill="none" stroke="${sh}" stroke-width="${t * .075}"/>
+      <circle cx="${cx}" cy="${cy}" r="${t * .15}" fill="${m}" fill-opacity=".18" stroke="${m}" stroke-width="${t * .075}"/>
+      <circle cx="${cx + t * .055}" cy="${cy - t * .055}" r="${t * .035}" fill="${m}"/>` },
+  { name: "Dot", tag: "A plain soft dot, as used in printed Star Battle puzzles. The cleanest and calmest, but also the least ours.",
+    draw: (cx, cy, t, m, sh) => `<circle cx="${cx}" cy="${cy + 1.3}" r="${t * .13}" fill="${sh}"/><circle cx="${cx}" cy="${cy}" r="${t * .13}" fill="${m}"/>` },
+  { name: "Pressed tile", press: true, tag: "No symbol: the tile is pushed down and goes matte, like a pressed toy button. Very unique, but harder to see at a glance on a busy board.",
+    draw: (cx, cy, t, m, sh) => `<circle cx="${cx}" cy="${cy}" r="${t * .06}" fill="${m}" fill-opacity=".7"/>` },
+  { name: "× (now)", old: true, tag: "The current mark. Clear, but it is the same white × that Meowdoku and most Queens-style games use.",
+    draw: (cx, cy, t, m, sh) => { const q = t * .16, p = `M${cx - q} ${cy - q}L${cx + q} ${cy + q}M${cx + q} ${cy - q}L${cx - q} ${cy + q}`;
+      return `<path d="${p}" transform="translate(0 1.3)" stroke="${sh}" stroke-width="${t * .1}" stroke-linecap="round"/><path d="${p}" stroke="${m}" stroke-width="${t * .1}" stroke-linecap="round"/>`; } },
+];
+
+function render(mk, cells, id) {
+  const C = 36, g = C * T.gap, t = C - g, dep = C * T.depth, rx = t * T.round, pp = 12, rim = 20;
+  const ox = rim + pp, oy = rim + pp, W = N * C + 2 * ox, H = W + 20, P = id + "-";
+  let d = `<linearGradient id="${P}tray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(T.tray, 1.14)}"/><stop offset=".55" stop-color="${T.tray}"/><stop offset="1" stop-color="${T.trayDark}"/></linearGradient>
+    <filter id="${P}tsh" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="${dep * .5}" stdDeviation="${dep * .5}" flood-color="#0B2A30" flood-opacity=".24"/></filter>`;
+  PAL.forEach((col, i) => d += `<linearGradient id="${P}tg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(col, 1.16)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, .95)}"/></linearGradient>`);
+  let s = `<rect x="0" y="7" width="${W}" height="${W}" rx="30" fill="${shade(T.trayDark, .8)}"/>
+    <rect x="1.5" y="1.5" width="${W - 3}" height="${W - 3}" rx="29" fill="url(#${P}tray)" stroke="${shade(T.tray, 1.32)}" stroke-width="3"/>
+    <rect x="${rim}" y="${rim}" width="${W - 2 * rim}" height="${W - 2 * rim}" rx="20" fill="${T.pool}" stroke="${shade(T.pool, 1.18)}" stroke-width="2"/>`;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const idx = perm[M[r][c]], col = PAL[idx], st = cells[r][c], x = ox + c * C + g / 2, y = oy + r * C + g / 2;
+    const pressed = mk.press && st === 1, sink = st === 2 ? dep * .45 : pressed ? dep * .8 : 0;
+    s += `<g class="tile" data-card="${id}" data-cell="${r},${c}">`;
+    s += `<rect x="${x}" y="${y + dep}" width="${t}" height="${t}" rx="${rx}" fill="${shade(col, .7)}" filter="${pressed ? "" : `url(#${P}tsh)`}"/>`;
+    s += `<rect x="${x}" y="${y + sink}" width="${t}" height="${t}" rx="${rx}" fill="${pressed ? shade(col, .84) : `url(#${P}tg${idx})`}"/>`;
+    if (!pressed) s += `<rect x="${x + t * .16}" y="${y + sink + t * .08}" width="${t * .68}" height="${t * .12}" rx="${t * .06}" fill="#fff" opacity=".3"/>`;
+    else s += `<rect x="${x + 1}" y="${y + sink + 1}" width="${t - 2}" height="${t - 2}" rx="${rx}" fill="none" stroke="${shade(col, .6)}" stroke-opacity=".35" stroke-width="2"/>`;
+    if (st === 1) { const m = lum(col) > .72 ? shade(col, .5) : T.x, sh = shade(col, .55) + "73";
+      s += mk.draw(x + t / 2, y + sink + t / 2, t, m, sh, col); }
+    if (st === 2) { const pz = t * 1.1, px = x + (t - pz) / 2, py = y + sink + (t - pz) / 2 - 1;
+      ["tail", "body", "face-calm"].forEach(n => s += `<image href="${ART}${n}.svg" x="${px}" y="${py}" width="${pz}" height="${pz}" pointer-events="none"/>`); }
+    s += `</g>`;
+  }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${d}</defs>${s}</svg>`;
+}
+
+const out = document.getElementById("out"), boards = MARKS.map(start);
+MARKS.forEach((mk, i) => out.insertAdjacentHTML("beforeend", `<div class="card"><h2>${mk.name}${mk.pick ? " <small>Recommended</small>" : mk.old ? " <small class=old>Current</small>" : ""}</h2><p class="tag">${mk.tag}</p><div id="b${i}">${render(mk, boards[i], "m" + i)}</div></div>`));
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-cell]"); if (!el) return;
+  const i = +el.dataset.card.slice(1), [r, c] = el.dataset.cell.split(",").map(Number);
+  boards[i][r][c] = (boards[i][r][c] + 1) % 3;
+  document.getElementById("b" + i).innerHTML = render(MARKS[i], boards[i], "m" + i);
+});
+</script></body></html>

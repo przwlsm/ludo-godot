@@ -1,0 +1,120 @@
+extends MossTestSuite
+## Board themes and piece sets come from data files, so they are checked like
+## any outside input: bad values fall back, bad paths are refused.
+
+
+func test_theme_rejects_missing_regions_and_clamps_shape() -> void:
+	expect_null(BoardTheme.from_dict({"name": "Broken", "regions": ["#fff"]}))
+	var regions := []
+	for i in 10:
+		regions.append("#336699")
+	var theme := BoardTheme.from_dict({"name": "Odd", "regions": regions, "round": 9, "tray": "not a colour", "gap": "wide"})
+	expect_eq(theme.round, 0.5)
+	expect_eq(theme.tray, BoardTheme.new().tray)
+	expect_eq(theme.gap, BoardTheme.new().gap)
+
+
+func test_region_colours_differ_for_touching_regions() -> void:
+	var theme := BoardTheme.fallback()
+	var puzzle := small_puzzle()
+	var colours := theme.colours_for(puzzle)
+	expect_eq(colours.size(), 5)
+	var unique := {}
+	for colour in colours:
+		unique[colour] = true
+	expect_eq(unique.size(), 5, "every region gets its own colour")
+
+
+func test_piece_set_refuses_paths_outside_its_folder() -> void:
+	expect_null(PieceSet.from_dict({"id": "x", "folder": "res://src", "body": "body.svg", "faces": {"calm": "face-calm.svg"}}))
+	expect_null(PieceSet.from_dict({"id": "x", "folder": "res://assets/pieces/../../src", "body": "body.svg", "faces": {"calm": "face-calm.svg"}}))
+	var sneaky := PieceSet.from_dict({"id": "x", "folder": "res://assets/pieces/red_panda", "body": "../../../project.godot", "faces": {"calm": "face-calm.svg"}})
+	expect_null(sneaky, "a body outside the folder leaves the set unusable")
+
+
+func test_shipped_piece_set_loads() -> void:
+	var data := Catalog.read_json("res://data/piece_sets/red_panda.json")
+	var pandas := PieceSet.from_dict(data)
+	expect_true(pandas != null)
+	if pandas != null:
+		expect_eq(pandas.noun, "panda")
+		expect_true(pandas.tail != null and pandas.faces.size() == PieceSet.MOODS.size())
+		expect_eq(pandas.accessories.size(), PieceSet.DISTRICTS.size())
+
+
+func test_hint_copy_names_the_unit() -> void:
+	var hint := Hint.new(Hint.DEDUCTION, "last_space", 1)
+	hint.focus.append(small_puzzle().columns()[2])
+	hint.place = PackedInt32Array([7])
+	expect_eq(HintCopy.title(hint, 1, "panda", "pandas"), "This column has just one spot left.")
+
+
+func test_board_speech_reads_a_tile() -> void:
+	var puzzle := small_puzzle()
+	var state := board(puzzle, [1], [0])
+	expect_eq(BoardSpeech.cell(state, 1, "panda", false, false, false), "Row 1, column 2, patch 1: panda")
+	expect_eq(BoardSpeech.cell(state, 0, "panda", true, false, true), "Row 1, column 1, patch 1, dots: leaf, hint")
+	expect_eq(BoardSpeech.cell(state, 24, "panda", false, true, false), "Row 5, column 5, patch 5: empty, breaks a rule")
+
+
+func test_every_region_has_its_own_pattern() -> void:
+	expect_eq(RegionPatterns.NAMES.size(), RegionPatterns.COUNT)
+	var unique := {}
+	for name: String in RegionPatterns.NAMES:
+		unique[name] = true
+	expect_eq(unique.size(), RegionPatterns.COUNT)
+
+
+func test_district_refuses_art_outside_assets_and_bad_ids() -> void:
+	expect_null(DistrictInfo.from_dict({"id": "no spaces", "name": "Bad"}))
+	expect_null(DistrictInfo.from_dict({"id": "ok", "name": ""}))
+	var sneaky := DistrictInfo.from_dict({"id": "ok", "name": "Ok", "art": "res://assets/../project.godot", "pool": "bad pool"})
+	expect_eq(sneaky.art, "", "art outside assets/ is dropped")
+	expect_eq(sneaky.pool, "", "an invalid pool means not open")
+	var outside := DistrictInfo.from_dict({"id": "ok", "name": "Ok", "art": "res://src/x.png"})
+	expect_eq(outside.art, "")
+
+
+func test_district_list_skips_junk_and_caps_size() -> void:
+	var entries := [42, "text", {"id": "a", "name": "A"}]
+	for i in DistrictInfo.MAX_DISTRICTS + 5:
+		entries.append({"id": "d%d" % i, "name": "D"})
+	var list := DistrictInfo.list_from({"districts": entries})
+	expect_eq(list.size(), DistrictInfo.MAX_DISTRICTS)
+	expect_eq(list[0].id, "a")
+	expect_eq(DistrictInfo.list_from({"districts": "nope"}).size(), 0)
+
+
+func test_shipped_districts_load_with_art() -> void:
+	var list := DistrictInfo.list_from(Catalog.read_json("res://data/districts.json"))
+	expect_true(list.size() >= 1)
+	for info in list:
+		expect_true(ResourceLoader.exists(info.art), "%s has its painting" % info.id)
+
+
+func test_theme_switches_are_read_and_capped() -> void:
+	var regions := []
+	for i in 10:
+		regions.append("#336699")
+	var flat := BoardTheme.from_dict({"name": "Flat", "regions": regions, "flat": true, "showLabel": false, "feet": false, "shine": 9.0, "lipShade": -1.0})
+	expect_true(flat.flat)
+	expect_false(flat.show_label)
+	expect_false(flat.feet)
+	expect_eq(flat.shine, 0.6, "shine is capped")
+	expect_eq(flat.lip_shade, 0.0, "lip shade is clamped")
+	var plain := BoardTheme.from_dict({"name": "Plain", "regions": regions, "flat": "yes"})
+	expect_false(plain.flat, "a wrong type keeps the molded tray")
+	expect_true(plain.show_label and plain.feet)
+
+
+func test_joined_theme_values_are_read_and_capped() -> void:
+	var data := Catalog.read_json("res://data/board_themes/storybook_paper.json")
+	var story := BoardTheme.from_dict(data)
+	expect_true(story != null and story.joined, "Storybook Paper is a joined theme")
+	data["lineWidth"] = 5.0
+	data["regionAlpha"] = 0.0
+	data["line"] = "ink"
+	var odd := BoardTheme.from_dict(data)
+	expect_eq(odd.line_width, 0.2, "outline width capped")
+	expect_eq(odd.region_alpha, 0.3, "wash never vanishes")
+	expect_eq(odd.line, BoardTheme.new().line, "a bad colour keeps the default ink")

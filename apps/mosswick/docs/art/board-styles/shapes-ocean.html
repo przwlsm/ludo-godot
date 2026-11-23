@@ -1,0 +1,172 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Triangle and Diamond</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:28px;background:#E7EEF0;font-family:Nunito,"Segoe UI",sans-serif;color:#163A4A;width:1130px}
+h1{font:600 26px Fredoka,"Segoe UI",sans-serif;margin:0 0 4px}
+.sub{margin:0 0 20px;font-size:14px;opacity:.75;max-width:880px;line-height:1.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{border-radius:24px;padding:16px 16px 14px;background:#F7FBFB;box-shadow:0 2px 0 #D3E1E4}
+.card h2{font:600 19px Fredoka,"Segoe UI",sans-serif;margin:0}
+.card .tag{font-size:12.5px;margin:3px 0 6px;opacity:.85;line-height:1.4;min-height:36px}
+.card svg{display:block;margin:0 auto}
+.themes{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.themes button{font:700 12px Nunito,sans-serif;border:2px solid #CFE0E3;background:#fff;color:#163A4A;border-radius:99px;padding:5px 12px;cursor:pointer}
+.themes button.on{background:#163A4A;color:#fff;border-color:#163A4A}
+.tile{cursor:pointer}
+</style></head><body>
+<h1>Triangle and Diamond boards</h1>
+<p class="sub">Ocean Splash style. The tray and pool follow the board's outline. Each board is a real 10×10 puzzle with the corners switched off: one panda per row, column and colour, none touching. Three pandas are placed and the leaf marks are filled in. Tap a tile to cycle empty → leaf → panda, and use the buttons to switch theme.</p>
+<div class="grid" id="out"></div>
+<script>
+// ---------- colour helpers (same as board-designer.html) ----------
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const rgb2hex = a => "#" + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const shade = (h, k) => rgb2hex(hex2rgb(h).map(v => k < 1 ? v * k : v + (255 - v) * (k - 1)));
+const lum = h => { const [r, g, b] = hex2rgb(h).map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+const cdist = (a, b) => { const x = hex2rgb(a), y = hex2rgb(b), m = (x[0] + y[0]) / 2; return Math.sqrt((2 + m / 256) * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + (2 + (255 - m) / 256) * (x[2] - y[2]) ** 2); };
+const PRESETS = {
+  "Ocean Splash": { tray: "#2B8A94", trayDark: "#1B5C63", pool: "#BFE0E5", badge: "#16505A", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#2EC4B6","#4CAF7D","#FF9478","#0EA5E9","#2C4A7C","#FFD3B6","#A9D6DC","#D4F3F4","#A99BE8","#F7B267"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Moss Garden": { tray: "#5E8A4E", trayDark: "#3E6234", pool: "#E3EBD3", badge: "#3E6234", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#8DB47A","#E2BD57","#A58BC9","#DD9A74","#74AED0","#E296AC","#66B9A2","#B97A9E","#8C98C8","#B98E6E"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Berry Sunset": { tray: "#B4536A", trayDark: "#7E3347", pool: "#F7E1DC", badge: "#7E3347", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#F28C8C","#F6B26B","#FFD966","#9AD0A0","#7FB3D5","#B39DDB","#F48FB1","#FFCCBC","#80CBC4","#CE93D8"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Night Lagoon": { tray: "#233A5E", trayDark: "#14233D", pool: "#2F4A70", badge: "#0F1B30", badgeText: "#E8F1FF", mark: "#FFFFFF",
+    regions: ["#2EC4B6","#3F88C5","#F49D6E","#E76F8B","#7B6CD9","#58B368","#F2C14E","#5FA8D3","#C17FD8","#A3B4C8"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: false },
+};
+const BOARDS = [
+  { name: "Triangle", label: "TIDE PEAK", seed: 7, tag: "Narrow top: the first two rows only have 2 and 4 tiles, so the top pandas are found first. The outer columns exist only in the bottom rows.",
+    mask: ["....##....","...####...","...####...","..######..","..######..",".########.",".########.","##########","##########","##########"] },
+  { name: "Diamond", label: "DIAMOND COVE", seed: 4, tag: "Points at both ends: rows 1 and 10 and columns 1 and 10 each have only 2 tiles, so the puzzle opens from the four tips.",
+    mask: ["....##....","...####...","..######..",".########.","##########","##########",".########.","..######..","...####...","....##...."] },
+];
+// the mark for "no panda here": a small moss leaf (darker on light tiles when autoDarkMark is on)
+function leaf(cx, cy, t, m, col) {
+  const k = t * .24, P = (x, y) => `${cx + x * k} ${cy + y * k}`;
+  const d = `M${P(-.9, .9)}C${P(-1.25, -.2)} ${P(-.2, -1.05)} ${P(.95, -.95)}C${P(1.05, .2)} ${P(.2, 1.25)} ${P(-.9, .9)}Z`;
+  return `<path d="${d}" transform="translate(0 1.3)" fill="${shade(col, .55)}" fill-opacity=".45"/><path d="${d}" fill="${m}"/>` +
+    `<path d="M${P(-.9, .9)}L${P(.45, -.45)}" stroke="${col}" stroke-opacity=".55" stroke-width="${t * .045}" stroke-linecap="round"/>`;
+}
+const N = 10, D4 = [[1,0],[-1,0],[0,1],[0,-1]], ART = "../redpanda-board/";
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function build(b) {
+  const on = (r, c) => r >= 0 && r < N && c >= 0 && c < N && b.mask[r][c] === "#", R = rng(b.seed);
+  const sol = [], used = new Set();
+  (function place(r) {
+    if (r === N) return true;
+    const cs = [...Array(N).keys()].filter(c => on(r, c) && !used.has(c) && (r === 0 || Math.abs(c - sol[r - 1]) >= 2)).sort(() => R() - .5);
+    for (const c of cs) { sol[r] = c; used.add(c); if (place(r + 1)) return true; used.delete(c); }
+    return false;
+  })(0);
+  const M = Array.from({ length: N }, () => Array(N).fill(-1)), size = Array(N).fill(1);
+  sol.forEach((c, r) => M[r][c] = r);
+  let left = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c) && M[r][c] < 0) left++;
+  for (; left > 0; left--) {
+    const cand = [], w = []; let tot = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c) && M[r][c] < 0)
+      D4.forEach(([a, d]) => { if (on(r + a, c + d) && M[r + a][c + d] >= 0) { const g = M[r + a][c + d], v = 1 / size[g] ** 2.2; cand.push([r, c, g]); w.push(v); tot += v; } });
+    let t = R() * tot, k = 0; while (t > w[k]) t -= w[k++];
+    const [r, c, g] = cand[k]; M[r][c] = g; size[g]++;
+  }
+  const adj = new Set();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c)) D4.forEach(([a, d]) => { if (on(r + a, c + d) && M[r][c] !== M[r + a][c + d]) adj.add(M[r][c] + "," + M[r + a][c + d]); });
+  const cells = Array.from({ length: N }, () => Array(N).fill(0));
+  // three pandas with their auto leaf marks
+  [1, 5, 8].forEach(r => { const c = sol[r], g = M[r][c];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (on(i, j) && (i === r || j === c || M[i][j] === g || (Math.abs(i - r) <= 1 && Math.abs(j - c) <= 1))) cells[i][j] = 1; });
+  [1, 5, 8].forEach(r => cells[r][sol[r]] = 2);
+  return { on, sol, M, cells, pairs: [...adj].map(s => s.split(",").map(Number)), R };
+}
+// most similar colours never touch
+function spread(G, T) {
+  let best = null, bs = -1;
+  for (let i = 0; i < 3000; i++) {
+    const p = [...Array(10).keys()].sort(() => G.R() - .5), sc = Math.min(...G.pairs.map(([a, b]) => cdist(T.regions[p[a]], T.regions[p[b]])));
+    if (sc > bs) { bs = sc; best = p; }
+  }
+  return best;
+}
+// convex hull of the board's tile corners: the tray and pool follow it
+function hull(on) {
+  const P = [];
+  for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) if (on(r, c) || on(r - 1, c) || on(r, c - 1) || on(r - 1, c - 1)) P.push([c, r]);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of P.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function conflicts(G) {
+  const P = [], bad = new Set();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (G.cells[r][c] === 2) P.push([r, c]);
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const [a, b] = P[i], [c, d] = P[j];
+    if (a === c || b === d || G.M[a][b] === G.M[c][d] || (Math.abs(a - c) <= 1 && Math.abs(b - d) <= 1)) { bad.add(a + "," + b); bad.add(c + "," + d); }
+  }
+  return { bad, solved: P.length === N && bad.size === 0 };
+}
+
+function render(B, G, T, perm, id) {
+  const C = 42, g = Math.max(2, C * T.gap), t = C - g, dep = Math.max(2, C * T.depth), rx = t * T.round;
+  const pp = 12, rim = 22, top = 30, ox = rim + pp + 8, oy = top + rim + pp, W = N * C + 2 * ox, H = oy + N * C + pp + rim + 30;
+  const st = conflicts(G), pts = hull(G.on).map(([c, r]) => [ox + c * C, oy + r * C]);
+  const path = "M" + pts.map(p => p.join(" ")).join("L") + "Z";
+  const ys = pts.map(p => p[1]), yTop = Math.min(...ys) - pp - rim, yBot = Math.max(...ys) + pp + rim;
+  const P = `${id}-`;
+  let d = `<linearGradient id="${P}tray" gradientUnits="userSpaceOnUse" x1="0" y1="${yTop}" x2="0" y2="${yBot}"><stop offset="0" stop-color="${shade(T.tray, 1.14)}"/><stop offset=".55" stop-color="${T.tray}"/><stop offset="1" stop-color="${T.trayDark}"/></linearGradient>
+    <linearGradient id="${P}pool" gradientUnits="userSpaceOnUse" x1="0" y1="${yTop + rim}" x2="0" y2="${yBot - rim}"><stop offset="0" stop-color="${shade(T.pool, .86)}"/><stop offset=".06" stop-color="${T.pool}"/><stop offset="1" stop-color="${shade(T.pool, 1.07)}"/></linearGradient>
+    <filter id="${P}tsh" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="${dep * .5}" stdDeviation="${dep * .5}" flood-color="#0B2A30" flood-opacity=".24"/></filter>`;
+  T.regions.forEach((col, i) => d += `<linearGradient id="${P}tg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(col, 1.16)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, .95)}"/></linearGradient>`);
+  const blob = (fill, w, dy = 0) => `<path d="${path}" transform="translate(0 ${dy})" fill="${fill}" stroke="${fill}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  let s = "";
+  // feet under the flat bottom edge
+  const bot = pts.filter(p => p[1] === Math.max(...ys)).map(p => p[0]), x0 = Math.min(...bot), x1 = Math.max(...bot);
+  (x1 - x0 > 5 * C ? [.2, .5, .8] : [.5]).forEach(f => s += `<rect x="${x0 + (x1 - x0) * f - 13}" y="${yBot}" width="26" height="14" rx="6" fill="${shade(T.trayDark, .55)}"/>`);
+  // tray: shadow, light rim, body; then the recessed pool
+  const TW = 2 * (pp + rim);
+  s += blob(shade(T.trayDark, .8), TW, 8) + blob(shade(T.tray, 1.32), TW) + blob(`url(#${P}tray)`, TW - 6);
+  s += blob(shade(T.pool, 1.18), 2 * pp + 3) + blob(`url(#${P}pool)`, 2 * pp - 1);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (G.on(r, c)) {
+    const k = r + "," + c, idx = perm[G.M[r][c]], col = T.regions[idx], state = G.cells[r][c], bad = st.bad.has(k);
+    const sink = state === 2 ? dep * .45 : 0, x = ox + c * C + g / 2, y = oy + r * C + g / 2;
+    s += `<g class="tile" data-board="${id}" data-cell="${k}">`;
+    s += `<rect x="${x}" y="${y + dep}" width="${t}" height="${t}" rx="${rx}" fill="${shade(col, .7)}" filter="url(#${P}tsh)"/>`;
+    s += `<rect x="${x}" y="${y + sink}" width="${t}" height="${t}" rx="${rx}" fill="url(#${P}tg${idx})"/>`;
+    s += `<rect x="${x + t * .16}" y="${y + sink + t * .08}" width="${t * .68}" height="${t * .12}" rx="${t * .06}" fill="#fff" opacity=".3"/>`;
+    if (state === 1) {
+      const mc = T.autoDarkMark && lum(col) > .72 ? shade(col, .5) : T.mark;
+      s += leaf(x + t / 2, y + t / 2, t, mc, col);
+    }
+    if (bad) s += `<rect x="${x - 2}" y="${y + sink - 2}" width="${t + 4}" height="${t + 4}" rx="${rx + 2}" fill="none" stroke="#E5484D" stroke-width="3"/>`;
+    if (state === 2) {
+      const face = st.solved ? "yay" : bad ? "shy" : "calm", pz = t * 1.1, px = x + (t - pz) / 2, py = y + sink + (t - pz) / 2 - 1;
+      ["tail", "body", "face-" + face].forEach(n => s += `<image href="${ART}${n}.svg" x="${px}" y="${py}" width="${pz}" height="${pz}" pointer-events="none"/>`);
+    }
+    s += `</g>`;
+  }
+  // label badge over the top edge
+  const bw = B.label.length * 9.2 + 64, bx = (W - bw) / 2, by = yTop + 2;
+  s += `<rect x="${bx}" y="${by - 15}" width="${bw}" height="31" rx="15.5" fill="${T.badge}" stroke="${shade(T.tray, 1.32)}" stroke-width="3"/>`;
+  s += `<circle cx="${bx + 20}" cy="${by + .5}" r="3.6" fill="${T.pool}"/><circle cx="${bx + bw - 20}" cy="${by + .5}" r="3.6" fill="${T.pool}"/>`;
+  s += `<text x="${W / 2}" y="${by + 5.5}" text-anchor="middle" font-family="Fredoka, Segoe UI, sans-serif" font-weight="600" font-size="15" letter-spacing="1" fill="${T.badgeText}">${B.label}</text>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${d}</defs>${s}</svg>`;
+}
+
+const out = document.getElementById("out"), state = BOARDS.map(B => ({ B, G: build(B), theme: "Ocean Splash" }));
+state.forEach((S, i) => { S.perm = spread(S.G, PRESETS[S.theme]);
+  out.insertAdjacentHTML("beforeend", `<div class="card"><h2>${S.B.name}</h2><p class="tag">${S.B.tag}</p><div id="b${i}"></div><div class="themes" id="t${i}"></div></div>`); });
+function draw(i) {
+  const S = state[i];
+  document.getElementById("b" + i).innerHTML = render(S.B, S.G, PRESETS[S.theme], S.perm, "s" + i);
+  document.getElementById("t" + i).innerHTML = Object.keys(PRESETS).map(n => `<button data-i="${i}" data-theme="${n}" class="${n === S.theme ? "on" : ""}">${n}</button>`).join("");
+}
+state.forEach((_, i) => draw(i));
+document.addEventListener("click", e => {
+  const tb = e.target.closest("[data-theme]");
+  if (tb) { const S = state[+tb.dataset.i]; S.theme = tb.dataset.theme; S.perm = spread(S.G, PRESETS[S.theme]); draw(+tb.dataset.i); return; }
+  const el = e.target.closest("[data-cell]"); if (!el) return;
+  const i = +el.dataset.board.slice(1), [r, c] = el.dataset.cell.split(",").map(Number), S = state[i];
+  S.G.cells[r][c] = (S.G.cells[r][c] + 1) % 3; draw(i);
+});
+</script></body></html>

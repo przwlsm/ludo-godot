@@ -1,0 +1,25 @@
+{
+  "districts": [
+    {
+      "id": "village",
+      "name": "Mosswick Village",
+      "tagline": "Cottages along the cobblestones",
+      "art": "res://assets/bg3.png",
+      "pool": "village"
+    },
+    {
+      "id": "observatory",
+      "name": "Observatory Hill",
+      "tagline": "Constellations over the hill",
+      "art": "res://assets/bg1.png",
+      "pool": ""
+    },
+    {
+      "id": "lantern_garden",
+      "name": "Lantern Garden",
+      "tagline": "Festival lights by the pond",
+      "art": "res://assets/bg2.png",
+      "pool": ""
+    }
+  ]
+}

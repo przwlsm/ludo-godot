@@ -1,0 +1,78 @@
+{
+  "buildings": [
+    {
+      "id": "cottage",
+      "name": "Grandma's Cottage",
+      "plot": "Plot 1 · Cobblestone Lane",
+      "story": "Grandma's key still turns the lock. Clear the moss and the kettle can sing again.",
+      "cost": 100,
+      "styles": [
+        {"id": "thatch", "name": "Thatched Moss"},
+        {"id": "terracotta", "name": "Terracotta Tile", "cost": 80},
+        {"id": "timber", "name": "Timber Shingle", "cost": 150}
+      ]
+    },
+    {
+      "id": "well",
+      "name": "Courtyard Well",
+      "plot": "Plot 2 · Village Square",
+      "story": "Fresh water brings the square back to life, and the pigeons with it.",
+      "cost": 200,
+      "styles": [
+        {"id": "stone", "name": "Mossy Stone"},
+        {"id": "brick", "name": "Red Brick", "cost": 100},
+        {"id": "flower", "name": "Flower Crown", "cost": 180}
+      ]
+    },
+    {
+      "id": "bakery",
+      "name": "The Old Bakery",
+      "plot": "Plot 3 · Bramble Hearth",
+      "story": "Restore the bakery and Baker Bramble opens the shutters with fresh honey tarts.",
+      "cost": 350,
+      "styles": [
+        {"id": "thatch", "name": "Thatched Moss"},
+        {"id": "terracotta", "name": "Terracotta Tile", "cost": 120},
+        {"id": "timber", "name": "Timber Shingle", "cost": 220}
+      ]
+    },
+    {
+      "id": "mill",
+      "name": "Flora's Mill",
+      "plot": "Plot 4 · Millstone Brook",
+      "story": "The water wheel creaks, then turns. Flora waves from the window.",
+      "cost": 600,
+      "styles": [
+        {"id": "oak", "name": "Old Oak"},
+        {"id": "painted", "name": "Painted Blue", "cost": 160},
+        {"id": "ivy", "name": "Ivy Trellis", "cost": 260}
+      ]
+    },
+    {
+      "id": "telescope",
+      "name": "The Old Telescope",
+      "plot": "Plot 5 · Hilltop Path",
+      "story": "Polish the brass lens and the path to Observatory Hill opens under the stars.",
+      "cost": 900,
+      "opens": "observatory",
+      "styles": [
+        {"id": "brass", "name": "Polished Brass"},
+        {"id": "copper", "name": "Copper Dome", "cost": 200},
+        {"id": "starry", "name": "Starry Canopy", "cost": 320}
+      ]
+    },
+    {
+      "id": "workshop",
+      "name": "Lantern Workshop",
+      "plot": "Plot 6 · Garden Gate",
+      "story": "Paper, glue and a little candle light. The Lantern Garden gate swings open.",
+      "cost": 1200,
+      "opens": "lantern_garden",
+      "styles": [
+        {"id": "paper", "name": "Paper Lanterns"},
+        {"id": "glass", "name": "Glass Lanterns", "cost": 240},
+        {"id": "festival", "name": "Festival Lights", "cost": 400}
+      ]
+    }
+  ]
+}

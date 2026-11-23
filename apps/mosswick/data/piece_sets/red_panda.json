@@ -1,0 +1,28 @@
+{
+  "id": "red_panda",
+  "name": "Red Pandas",
+  "noun": "panda",
+  "plural": "pandas",
+  "folder": "res://assets/pieces/red_panda",
+  "tail": "tail.svg",
+  "body": "body.svg",
+  "tail_pivot": [
+    0.67,
+    0.875
+  ],
+  "faces": {
+    "calm": "face-calm.svg",
+    "hi": "face-hi.svg",
+    "yay": "face-yay.svg",
+    "hmm": "face-hmm.svg",
+    "shy": "face-shy.svg",
+    "sleepy": "face-sleepy.svg"
+  },
+  "accessories": {
+    "village": "acc-scarf.svg",
+    "observatory": "acc-nightcap.svg",
+    "lantern_garden": "acc-lantern.svg",
+    "woods": "acc-leafcrown.svg",
+    "dragon_roost": "acc-eggshell.svg"
+  }
+}

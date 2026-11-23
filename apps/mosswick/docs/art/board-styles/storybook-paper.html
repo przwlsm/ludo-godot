@@ -1,0 +1,355 @@
+<title>Storybook Paper Boards</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Comfortaa:wght@500;700&display=swap">
+<style>
+/* Layout: a dark writing desk with two torn storybook pages on it (7x7 and 10x10), notes below. */
+:root {
+  color-scheme: dark;
+  --desk: #2B2620;
+  --desk-ink: #EFE3C8;
+  --desk-soft: #B9AA8C;
+  --desk-line: #4A4136;
+  --chip: #3A332A;
+  --chip-on: #EFE3C8;
+  --chip-on-ink: #2B2620;
+  /* page tokens, overridden per paper below */
+  --page: #F4EAD5;
+  --page-edge: #D9C29A;
+  --ink: #4A3526;
+  --ink-soft: #7A6450;
+  --font-story: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Comfortaa", "Nunito", system-ui, sans-serif;
+}
+.desk[data-paper="lamp"] {
+  --page: #E8CF9E;
+  --page-edge: #BF9B62;
+  --ink: #2F2541;
+  --ink-soft: #5B4C68;
+}
+body { background: var(--desk); color: var(--desk-ink); font-family: var(--font-ui); }
+.desk {
+  max-width: 900px; margin: 0 auto;
+  padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px;
+}
+header { display: grid; gap: 10px; }
+.eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--desk-soft); }
+h1 { font-family: var(--font-story); font-weight: 400; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 i { color: var(--desk-soft); }
+.lede { margin: 0; max-width: 60ch; color: var(--desk-soft); line-height: 1.6; font-size: 14px; }
+.papers { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.papers span { font-size: 12px; color: var(--desk-soft); margin-right: 4px; }
+.papers button {
+  font: 700 13px var(--font-ui); color: var(--desk-ink); background: var(--chip);
+  border: 1px solid var(--desk-line); border-radius: 999px; padding: 9px 16px; cursor: pointer;
+}
+.papers button[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.papers button:focus-visible { outline: 2px solid var(--desk-ink); outline-offset: 2px; }
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px; align-items: start; }
+figure { margin: 0; display: grid; gap: 12px; min-width: 0; }
+figcaption { display: flex; align-items: baseline; gap: 10px; }
+figcaption b { font-family: var(--font-ui); font-weight: 700; font-size: 22px; font-variant-numeric: lining-nums; }
+figcaption span { font-size: 12px; color: var(--desk-soft); }
+.sheet { filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.page {
+  position: relative; color: var(--ink);
+  background-color: var(--page);
+  background-image:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, color-mix(in srgb, var(--page-edge) 70%, transparent) 100%),
+    radial-gradient(circle at 86% 92%, color-mix(in srgb, var(--page-edge) 45%, transparent) 0 18px, transparent 40px),
+    radial-gradient(circle at 9% 12%, color-mix(in srgb, var(--page-edge) 30%, transparent) 0 10px, transparent 26px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  padding: 22px 18px 16px;
+  display: grid; gap: 10px;
+}
+.page-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 6px; }
+.chapter { font-family: var(--font-story); font-style: italic; font-size: 13px; color: var(--ink-soft); }
+.title { font-family: var(--font-story); font-size: 24px; line-height: 1.1; margin: 0; text-align: center; }
+.rule { display: block; width: 120px; height: 14px; margin: -4px auto 0; color: var(--ink-soft); }
+.board { width: 100%; height: auto; display: block; }
+.page-foot { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px; font-size: 12px; color: var(--ink-soft); }
+.page-foot .count { font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
+.folio { font-family: var(--font-story); font-style: italic; font-size: 13px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; border-top: 1px solid var(--desk-line); padding-top: 24px; }
+.notes h2 { font-family: var(--font-story); font-weight: 400; font-size: 22px; margin: 0 0 10px; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--desk-soft); font-size: 13px; line-height: 1.55; }
+.notes li b { color: var(--desk-ink); font-weight: 700; }
+</style>
+
+<main class="desk" id="desk" data-paper="cream">
+  <header>
+    <div class="eyebrow">Mosswick · board concept</div>
+    <h1>Storybook Paper <i>boards</i></h1>
+    <p class="lede">Each puzzle is a page torn from Grandma's storybook. The patches are watercolour washes, the patch borders are hand-inked, the grid is pencil, crossed-off cells get an inked moss leaf, and the red pandas sit on top as paper cut-out stickers.</p>
+    <div class="papers" role="group" aria-label="Paper">
+      <span>Paper</span>
+      <button type="button" id="paper-cream" data-paper="cream" aria-pressed="true">Cream page · day</button>
+      <button type="button" id="paper-lamp" data-paper="lamp" aria-pressed="false">Lamplight page · dusk</button>
+    </div>
+  </header>
+
+  <section class="boards">
+    <figure>
+      <figcaption><b>7 × 7</b><span>early chapters · 3 of 7 pandas placed</span></figcaption>
+      <div class="sheet"><div class="page" data-deckle>
+        <div class="page-head"><span class="chapter">Chapter I</span><span class="chapter">The Village</span></div>
+        <h3 class="title">Maple's Garden Gate</h3>
+        <svg class="rule" viewBox="0 0 120 14" aria-hidden="true"><path d="M4 7 H48 M72 7 H116" stroke="currentColor" stroke-width="1" fill="none"/><path d="M60 2 C64 5 64 9 60 12 C56 9 56 5 60 2 Z" fill="currentColor"/><circle cx="52" cy="7" r="1.4" fill="currentColor"/><circle cx="68" cy="7" r="1.4" fill="currentColor"/></svg>
+        <svg class="board" id="board7" viewBox="0 0 360 360" role="img" aria-label="7 by 7 storybook board, mid-game"></svg>
+        <div class="page-foot"><span class="count">3 / 7 pandas</span><span class="folio">— 14 —</span></div>
+      </div></div>
+    </figure>
+    <figure>
+      <figcaption><b>10 × 10</b><span>late chapters · 4 of 10 pandas placed</span></figcaption>
+      <div class="sheet"><div class="page" data-deckle>
+        <div class="page-head"><span class="chapter">Chapter IV</span><span class="chapter">Whispering Woods</span></div>
+        <h3 class="title">Where the Ferns Whisper</h3>
+        <svg class="rule" viewBox="0 0 120 14" aria-hidden="true"><path d="M4 7 H48 M72 7 H116" stroke="currentColor" stroke-width="1" fill="none"/><path d="M60 2 C64 5 64 9 60 12 C56 9 56 5 60 2 Z" fill="currentColor"/><circle cx="52" cy="7" r="1.4" fill="currentColor"/><circle cx="68" cy="7" r="1.4" fill="currentColor"/></svg>
+        <svg class="board" id="board10" viewBox="0 0 360 360" role="img" aria-label="10 by 10 storybook board, mid-game"></svg>
+        <div class="page-foot"><span class="count">4 / 10 pandas</span><span class="folio">— 61 —</span></div>
+      </div></div>
+    </figure>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h2>What makes it a storybook</h2>
+      <ul>
+        <li><b>Paper grain and foxing:</b> fine fibre noise, darker edges and a few age spots. The page edge is torn, not cut.</li>
+        <li><b>Watercolour washes:</b> each patch is one wash with mottled pigment and a darker rim where the paint dried. Touching patches get the most different colours, same rule as the game.</li>
+        <li><b>Ink and pencil:</b> patch borders are a wobbly sepia pen line; cells inside a patch are faint pencil.</li>
+        <li><b>Inked leaf mark:</b> each leaf is drawn at a slightly different angle, like someone ticked them off by hand.</li>
+        <li><b>Sticker pandas:</b> a white cut-out edge and a small shadow lift them off the page.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Building it in Godot</h2>
+      <ul>
+        <li><b>New board style, same theme file:</b> a <b>"paper"</b> style in data/board_themes, with page, ink, leaf and 10 wash colours, so Cream and Lamplight are two JSON files.</li>
+        <li><b>Paper:</b> one small tiling grain texture (WebP), tinted by the page colour.</li>
+        <li><b>Wobbly ink and washes:</b> a canvas shader with a noise texture offsets the lines and mottles the wash. It costs one draw per layer, fine on GL Compatibility.</li>
+        <li><b>Sticker edge:</b> an outline pass on PieceView, so it works for any piece set.</li>
+        <li><b>10 × 10 size:</b> cells are about 28 px wide at phone width, so the ink lines are thinner on 10 × 10 to keep the patches readable.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+const ART = {
+  body: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4NCjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZnVyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjAiIHkxPSIzNiIgeDI9IjAiIHkyPSIxMTIiPg0KPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRjA4QTRCIi8+PHN0b3Agb2Zmc2V0PSIwLjU1IiBzdG9wLWNvbG9yPSIjREI2QTMzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQkY1MjI5Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+DQo8ZWxsaXBzZSBjeD0iNjQiIGN5PSIxMTciIHJ4PSIzNCIgcnk9IjUiIGZpbGw9IiM1QTJBMTgiIG9wYWNpdHk9IjAuMTYiLz4NCjxnIGZpbGw9IiM0QTJDMjIiIHN0cm9rZT0iIzJFMUExNCIgc3Ryb2tlLXdpZHRoPSIyIj48ZWxsaXBzZSBjeD0iNDYiIGN5PSIxMTAiIHJ4PSIxMSIgcnk9IjciLz48ZWxsaXBzZSBjeD0iODIiIGN5PSIxMTAiIHJ4PSIxMSIgcnk9IjciLz48L2c+DQo8cGF0aCBkPSJNMjIgNTIgQzE1IDMxIDIxIDEzIDM2IDExIEM0NyAxMyA1NSAyNiA1NSAzNyBaIiBmaWxsPSIjRDI2MDJGIiBzdHJva2U9IiM4RTM0MTgiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yOSA0NSBDMjUgMzEgMjkgMjAgMzcgMTkgQzQ0IDIxIDQ4IDMwIDQ4IDM3IFoiIGZpbGw9IiM0QTJDMjIiLz48cGF0aCBkPSJNMzEgNDIgQzMwIDMzIDMzIDI2IDM4IDI1IEMzNiAzMiAzNyAzOCA0MSA0MyBaIiBmaWxsPSIjRkZGNkVBIiBvcGFjaXR5PSIwLjkiLz48cGF0aCBkPSJNIDEwNiA1MiBDIDExMyAzMSAxMDcgMTMgOTIgMTEgQyA4MSAxMyA3MyAyNiA3MyAzNyBaIiBmaWxsPSIjRDI2MDJGIiBzdHJva2U9IiM4RTM0MTgiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gOTkgNDUgQyAxMDMgMzEgOTkgMjAgOTEgMTkgQyA4NCAyMSA4MCAzMCA4MCAzNyBaIiBmaWxsPSIjNEEyQzIyIi8+PHBhdGggZD0iTSA5NyA0MiBDIDk4IDMzIDk1IDI2IDkwIDI1IEMgOTIgMzIgOTEgMzggODcgNDMgWiIgZmlsbD0iI0ZGRjZFQSIgb3BhY2l0eT0iMC45Ii8+DQo8ZyBmaWxsPSIjOEUzNDE4IiBzdHJva2U9IiM4RTM0MTgiIHN0cm9rZS13aWR0aD0iNS41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iNjQiIGN5PSI3NCIgcng9IjQ3IiByeT0iMzgiLz48ZWxsaXBzZSBjeD0iMzMiIGN5PSI4NyIgcng9IjE3IiByeT0iMTQiLz48ZWxsaXBzZSBjeD0iOTUiIGN5PSI4NyIgcng9IjE3IiByeT0iMTQiLz48L2c+DQo8ZyBmaWxsPSJ1cmwoI2Z1cikiPjxlbGxpcHNlIGN4PSI2NCIgY3k9Ijc0IiByeD0iNDciIHJ5PSIzOCIvPjwvZz4NCjxnIGZpbGw9IiNGRkY2RUEiPjxlbGxpcHNlIGN4PSIzMyIgY3k9Ijg3IiByeD0iMTciIHJ5PSIxNCIvPjxlbGxpcHNlIGN4PSI5NSIgY3k9Ijg3IiByeD0iMTciIHJ5PSIxNCIvPjwvZz4NCjxlbGxpcHNlIGN4PSI1MiIgY3k9IjQ4IiByeD0iMTUiIHJ5PSI2IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTUgNTIgNDgpIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjIyIi8+DQo8ZyBmaWxsPSIjRkZGNkVBIj48ZWxsaXBzZSBjeD0iNDYiIGN5PSI1NSIgcng9IjgiIHJ5PSI1IiB0cmFuc2Zvcm09InJvdGF0ZSgtMTIgNDYgNTUpIi8+PGVsbGlwc2UgY3g9IjgyIiBjeT0iNTUiIHJ4PSI4IiByeT0iNSIgdHJhbnNmb3JtPSJyb3RhdGUoMTIgODIgNTUpIi8+DQo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI4OSIgcng9IjE3IiByeT0iMTIiLz48L2c+DQo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNBODQ0MUUiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjkiPjxwYXRoIGQ9Ik00NSA3OSBDNDQgODcgNDcgOTQgNTIgOTgiLz48cGF0aCBkPSJNODMgNzkgQzg0IDg3IDgxIDk0IDc2IDk4Ii8+PC9nPg0KPHBhdGggZD0iTTU4IDgyIFE2NCA3OSA3MCA4MiBRNjggODcuNSA2NCA4OC41IFE2MCA4Ny41IDU4IDgyIFoiIGZpbGw9IiMzQTI0MjAiLz4NCjxlbGxpcHNlIGN4PSI2MiIgY3k9IjgyLjMiIHJ4PSIyIiByeT0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC42Ii8+DQo8L3N2Zz4=", tail: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4NCjxwYXRoIGQ9Ik04NiAxMTIgQzExMiAxMTQgMTIxIDk0IDExMiA3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN0EyRTE0IiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4NCjxwYXRoIGQ9Ik04NiAxMTIgQzExMiAxMTQgMTIxIDk0IDExMiA3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjREU2RTMzIiBzdHJva2Utd2lkdGg9IjE3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4NCjxwYXRoIGQ9Ik04NiAxMTIgQzExMiAxMTQgMTIxIDk0IDExMiA3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOUMzRTFDIiBzdHJva2Utd2lkdGg9IjE3IiBzdHJva2UtZGFzaGFycmF5PSI1IDgiIHN0cm9rZS1kYXNob2Zmc2V0PSIyIi8+DQo8Y2lyY2xlIGN4PSIxMTIiIGN5PSI3MiIgcj0iOC41IiBmaWxsPSIjNUEyQTE4Ii8+DQo8L3N2Zz4=",
+  calm: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSIjRkY4RkE4IiBvcGFjaXR5PSIwLjY1Ij48ZWxsaXBzZSBjeD0iMzAiIGN5PSI5MSIgcng9IjcuNSIgcnk9IjQuMiIvPjxlbGxpcHNlIGN4PSI5OCIgY3k9IjkxIiByeD0iNy41IiByeT0iNC4yIi8+PC9nPjxnIGZpbGw9IiMyRTFFMUEiPjxlbGxpcHNlIGN4PSI0OCIgY3k9IjcwIiByeD0iNi40IiByeT0iOCIvPjxlbGxpcHNlIGN4PSI4MCIgY3k9IjcwIiByeD0iNi40IiByeT0iOCIvPjwvZz48ZyBmaWxsPSIjZmZmIj48Y2lyY2xlIGN4PSI1MC40IiBjeT0iNjYuNiIgcj0iMi43Ii8+PGNpcmNsZSBjeD0iODIuNCIgY3k9IjY2LjYiIHI9IjIuNyIvPjxjaXJjbGUgY3g9IjQ2LjIiIGN5PSI3My40IiByPSIxLjIiLz48Y2lyY2xlIGN4PSI3OC4yIiBjeT0iNzMuNCIgcj0iMS4yIi8+PC9nPjxwYXRoIGQ9Ik01OCA5MiBRNjEgOTUgNjQgOTIgUTY3IDk1IDcwIDkyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyRTFFMUEiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=", yay: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSIjRkY4RkE4IiBvcGFjaXR5PSIwLjY1Ij48ZWxsaXBzZSBjeD0iMzAiIGN5PSI5MSIgcng9IjcuNSIgcnk9IjQuMiIvPjxlbGxpcHNlIGN4PSI5OCIgY3k9IjkxIiByeD0iNy41IiByeT0iNC4yIi8+PC9nPg0KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkUxRTFBIiBzdHJva2Utd2lkdGg9IjMuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNNDAgNzMgUTQ4IDYxIDU2IDczIi8+PHBhdGggZD0iTTcyIDczIFE4MCA2MSA4OCA3MyIvPjwvZz4NCjxwYXRoIGQ9Ik01NiA5MC41IFE2NCAxMDUgNzIgOTAuNSBaIiBmaWxsPSIjMkUxRTFBIiBzdHJva2U9IiMyRTFFMUEiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+DQo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5OCIgcng9IjQiIHJ5PSIyLjIiIGZpbGw9IiNGRjhGQTgiLz4NCjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyIDU4KSBzY2FsZSgwLjc1KSIgZD0iTTAgLTggTDIgLTIgTDggMCBMMiAyIEwwIDggTC0yIDIgTC04IDAgTC0yIC0yIFoiIGZpbGw9IiNGRkQ2NkIiIHN0cm9rZT0iI0U4QUUzQyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE3IDU4KSBzY2FsZSgwLjg1KSIgZD0iTTAgLTggTDIgLTIgTDggMCBMMiAyIEwwIDggTC0yIDIgTC04IDAgTC0yIC0yIFoiIGZpbGw9IiNGRkQ2NkIiIHN0cm9rZT0iI0U4QUUzQyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE4IDg4KSBzY2FsZSgwLjU1KSIgZD0iTTAgLTggTDIgLTIgTDggMCBMMiAyIEwwIDggTC0yIDIgTC04IDAgTC0yIC0yIFoiIGZpbGw9IiNGRkQ2NkIiIHN0cm9rZT0iI0U4QUUzQyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+DQo8L3N2Zz4=", hi: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSIjRkY4RkE4IiBvcGFjaXR5PSIwLjY1Ij48ZWxsaXBzZSBjeD0iMzAiIGN5PSI5MSIgcng9IjcuNSIgcnk9IjQuMiIvPjxlbGxpcHNlIGN4PSI5OCIgY3k9IjkxIiByeD0iNy41IiByeT0iNC4yIi8+PC9nPg0KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkUxRTFBIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNNDEgNzIgUTQ4IDYzIDU1IDcyIi8+PHBhdGggZD0iTTczIDcyIFE4MCA2MyA4NyA3MiIvPjwvZz4NCjxwYXRoIGQ9Ik01OCA5MS41IFE2NCAxMDEuNSA3MCA5MS41IFoiIGZpbGw9IiMyRTFFMUEiIHN0cm9rZT0iIzJFMUUxQSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4NCjxlbGxpcHNlIGN4PSI2NCIgY3k9Ijk2LjUiIHJ4PSIzIiByeT0iMS43IiBmaWxsPSIjRkY4RkE4Ii8+DQo8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMTYgNTgpIHNjYWxlKDAuNykiIGQ9Ik0wIC04IEwyIC0yIEw4IDAgTDIgMiBMMCA4IEwtMiAyIEwtOCAwIEwtMiAtMiBaIiBmaWxsPSIjRkZENjZCIiBzdHJva2U9IiNFOEFFM0MiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyIDYwKSBzY2FsZSgwLjU1KSIgZD0iTTAgLTggTDIgLTIgTDggMCBMMiAyIEwwIDggTC0yIDIgTC04IDAgTC0yIC0yIFoiIGZpbGw9IiNGRkQ2NkIiIHN0cm9rZT0iI0U4QUUzQyIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+DQo8L3N2Zz4=", sleepy: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSIjRkY4RkE4IiBvcGFjaXR5PSIwLjY1Ij48ZWxsaXBzZSBjeD0iMzAiIGN5PSI5MSIgcng9IjcuNSIgcnk9IjQuMiIvPjxlbGxpcHNlIGN4PSI5OCIgY3k9IjkxIiByeD0iNy41IiByeT0iNC4yIi8+PC9nPg0KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkUxRTFBIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNNDIgNjkgUTQ4IDc1LjUgNTQgNjkiLz48cGF0aCBkPSJNNzQgNjkgUTgwIDc1LjUgODYgNjkiLz48L2c+DQo8ZWxsaXBzZSBjeD0iNjQiIGN5PSI5NCIgcng9IjIuNSIgcnk9IjIuOSIgZmlsbD0iIzJFMUUxQSIvPg0KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOEE4NkM4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik03IDYyIGg3IGwtNyA3IGg3IiBzdHJva2Utd2lkdGg9IjIuNSIvPjxwYXRoIGQ9Ik0xMyA0OSBoNSBsLTUgNSBoNSIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9nPg0KPC9zdmc+",
+  scarf: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4NCjxwYXRoIGQ9Ik04NiAxMDYgTDkzIDEyNSBMMTA0IDEyMSBMOTYgMTAzIFoiIGZpbGw9IiM2RkIyNTciIHN0cm9rZT0iIzNFN0EzOCIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4NCjxwYXRoIGQ9Ik0yNCAxMDAgUTY0IDExNyAxMDQgMTAwIEwxMDQgMTA5IFE2NCAxMjYgMjQgMTA5IFoiIGZpbGw9IiM3Q0MxNjAiIHN0cm9rZT0iIzNFN0EzOCIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4NCjxnIHN0cm9rZT0iI0ZGRjZFQSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC45Ij48cGF0aCBkPSJNNDAgMTA2IEw0MCAxMTQiLz48cGF0aCBkPSJNNTYgMTA5IEw1NiAxMTciLz48cGF0aCBkPSJNNzIgMTA5IEw3MiAxMTciLz48cGF0aCBkPSJNODggMTA2IEw4OCAxMTQiLz48cGF0aCBkPSJNOTIgMTE1IEwxMDAgMTEyIi8+PC9nPg0KPC9zdmc+", leafcrown: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij4NCjxnIGZpbGw9IiM4NkNGNkMiIHN0cm9rZT0iIzNFN0EzOCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZWxsaXBzZSBjeD0iNDIiIGN5PSI0NCIgcng9IjUuNSIgcnk9IjEwIiB0cmFuc2Zvcm09InJvdGF0ZSgtNDUgNDIgNDQpIi8+PGVsbGlwc2UgY3g9IjUyIiBjeT0iMzciIHJ4PSI1LjUiIHJ5PSIxMCIgdHJhbnNmb3JtPSJyb3RhdGUoLTIyIDUyIDM3KSIvPjxlbGxpcHNlIGN4PSI2NCIgY3k9IjM0IiByeD0iNS41IiByeT0iMTAiIHRyYW5zZm9ybT0icm90YXRlKDAgNjQgMzQpIi8+PGVsbGlwc2UgY3g9Ijc2IiBjeT0iMzciIHJ4PSI1LjUiIHJ5PSIxMCIgdHJhbnNmb3JtPSJyb3RhdGUoMjIgNzYgMzcpIi8+PGVsbGlwc2UgY3g9Ijg2IiBjeT0iNDQiIHJ4PSI1LjUiIHJ5PSIxMCIgdHJhbnNmb3JtPSJyb3RhdGUoNDUgODYgNDQpIi8+PC9nPg0KPGcgZmlsbD0iI0ZGQjNDNiIgc3Ryb2tlPSIjRTU3QTk4IiBzdHJva2Utd2lkdGg9IjEiPjxjaXJjbGUgY3g9IjY0IiBjeT0iMjEiIHI9IjMuNiIvPjxjaXJjbGUgY3g9IjY3LjgiIGN5PSIyMy44IiByPSIzLjYiLz48Y2lyY2xlIGN4PSI2Ni40IiBjeT0iMjguMiIgcj0iMy42Ii8+PGNpcmNsZSBjeD0iNjEuNiIgY3k9IjI4LjIiIHI9IjMuNiIvPjxjaXJjbGUgY3g9IjYwLjIiIGN5PSIyMy44IiByPSIzLjYiLz48L2c+PGNpcmNsZSBjeD0iNjQiIGN5PSIyNSIgcj0iMi42IiBmaWxsPSIjRkZENjZCIi8+DQo8L3N2Zz4=",
+};
+
+const PAPERS = {
+  cream: {
+    ink: "#4A3526", sticker: "#FFF9EC", leaf: "#A8C38A",
+    washes: ["#9DB58A", "#E3B07A", "#E5A3A0", "#94BFD6", "#B7A8D6", "#EDD58E", "#8FC1B0", "#E89B7E", "#A3AEDD", "#D9A6C3"],
+    washAlpha: 0.78,
+  },
+  lamp: {
+    ink: "#2F2541", sticker: "#FBEFD6", leaf: "#9DBB86",
+    washes: ["#6E9C7A", "#C98F4E", "#C7766F", "#5F93AF", "#8C7BB8", "#D9B45A", "#5FA295", "#C97A5C", "#7887C2", "#B57CA0"],
+    washAlpha: 0.72,
+  },
+};
+
+// Real puzzles: the 7x7 is level 21 of the village bank; the 10x10 is a mock-up layout.
+const BOARDS = {
+  board7: { n: 7, regions: "bbbbbaabbbffcceebffdcefffddceefffcceefffccgefffcc",
+            pandas: [[5, "calm"], [25, "yay"], [38, "hi"]], acc: "scarf", seed: 3 },
+  board10: { n: 10, regions: "aaaabbbbccddaaabbbccdaaaeebcccdddeeebccfdddeeebccfdhheggggffhhhgggggffhhiiijjgffhhiiijjfffiiijjjjjjj",
+             pandas: [[15, "calm"], [43, "sleepy"], [66, "yay"], [84, "hi"]], acc: "leafcrown", seed: 9 },
+};
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Same colouring rule as BoardTheme.colours_for: busiest patch first, each gets the wash most unlike its neighbours.
+function coloursFor(n, reg, palette) {
+  const touching = Array.from({ length: n }, () => new Set());
+  for (let i = 0; i < n * n; i++) {
+    const r = reg[i];
+    if (i % n < n - 1 && reg[i + 1] !== r) { touching[r].add(reg[i + 1]); touching[reg[i + 1]].add(r); }
+    if (i + n < n * n && reg[i + n] !== r) { touching[r].add(reg[i + n]); touching[reg[i + n]].add(r); }
+  }
+  const rgb = palette.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255));
+  const dist = (a, b) => Math.sqrt(2 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 3 * (a[2] - b[2]) ** 2);
+  const order = [...Array(n).keys()].sort((a, b) => touching[b].size - touching[a].size || a - b);
+  const chosen = {}, used = new Set();
+  for (const r of order) {
+    let best = -1, bestScore = -1;
+    palette.forEach((_, i) => {
+      if (used.has(i)) return;
+      let score = 10;
+      for (const o of touching[r]) if (o in chosen) score = Math.min(score, dist(rgb[i], rgb[chosen[o]]));
+      if (score > bestScore) { bestScore = score; best = i; }
+    });
+    chosen[r] = best; used.add(best);
+  }
+  return [...Array(n).keys()].map(r => palette[chosen[r]]);
+}
+
+const shade = (h, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+
+// Outline of one patch as closed loops (clockwise edges chained end to start).
+function outline(n, reg, r, x0, c) {
+  const next = new Map();
+  const add = (a, b) => { const k = a.join(); (next.get(k) || next.set(k, []).get(k)).push(b); };
+  for (let i = 0; i < n * n; i++) {
+    if (reg[i] !== r) continue;
+    const x = i % n, y = (i / n) | 0;
+    if (y === 0 || reg[i - n] !== r) add([x, y], [x + 1, y]);
+    if (x === n - 1 || reg[i + 1] !== r) add([x + 1, y], [x + 1, y + 1]);
+    if (y === n - 1 || reg[i + n] !== r) add([x + 1, y + 1], [x, y + 1]);
+    if (x === 0 || reg[i - 1] !== r) add([x, y + 1], [x, y]);
+  }
+  let d = "";
+  const P = p => `${(x0 + p[0] * c).toFixed(1)} ${(x0 + p[1] * c).toFixed(1)}`;
+  while (next.size) {
+    const startKey = next.keys().next().value;
+    let cur = startKey.split(",").map(Number);
+    d += `M${P(cur)}`;
+    for (;;) {
+      const k = cur.join(), list = next.get(k);
+      if (!list) break;
+      const to = list.pop();
+      if (!list.length) next.delete(k);
+      d += `L${P(to)}`;
+      cur = to;
+      if (cur.join() === startKey) break;
+    }
+    d += "Z";
+  }
+  return d;
+}
+
+// One leaf sprig for a frame corner, drawn for the top-left and rotated for the others.
+const SPRIG = "M0 0 C10 -2 22 -1 34 4 M0 0 C-2 10 -1 22 4 34 M14 -1 C17 -9 25 -10 28 -6 C24 -2 19 -1 14 -1 Z M-1 14 C-9 17 -10 25 -6 28 C-2 24 -1 19 -1 14 Z M24 1 C27 -4 33 -4 35 -1 C31 2 27 2 24 1 Z M1 24 C-4 27 -4 33 -1 35 C2 31 2 27 1 24 Z";
+const LEAF = "M0 -1 C0.62 -0.55 0.6 0.45 0 1 C-0.6 0.45 -0.62 -0.55 0 -1 Z";
+
+function render(id, paper) {
+  const B = BOARDS[id], P = PAPERS[paper], n = B.n;
+  const reg = [...B.regions].map(ch => ch.charCodeAt(0) - 97);
+  const W = 360, M = 30, S = W - 2 * M, c = S / n;
+  const colours = coloursFor(n, reg, P.washes);
+  const rand = rng(B.seed);
+  const pre = id + "-";
+  const ink = P.ink;
+  const lineW = n >= 10 ? 1.9 : 2.3;
+
+  // Leaves: most cells a placed panda rules out (row, column, patch, touching), as a player mid-solve would have.
+  const pandaCells = new Set(B.pandas.map(p => p[0]));
+  const leaves = [];
+  for (let i = 0; i < n * n; i++) {
+    if (pandaCells.has(i)) continue;
+    const x = i % n, y = (i / n) | 0;
+    const ruled = B.pandas.some(([p]) => {
+      const px = p % n, py = (p / n) | 0;
+      return px === x || py === y || reg[p] === reg[i] || (Math.abs(px - x) <= 1 && Math.abs(py - y) <= 1);
+    });
+    if (ruled && rand() < 0.74) leaves.push(i);
+  }
+
+  let s = `<defs>
+    <filter id="${pre}wob" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${B.seed}" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="${pre}wash" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="${B.seed + 4}" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="${B.seed + 9}" result="m"/>
+      <feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.45" result="ma"/>
+      <feComposite in="d" in2="ma" operator="in"/>
+    </filter>
+    <filter id="${pre}rim" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${(c * 0.05).toFixed(2)}"/></filter>
+    <filter id="${pre}stk" x="-20%" y="-20%" width="140%" height="140%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="${(c * 0.06).toFixed(2)}" result="dil"/>
+      <feFlood flood-color="${P.sticker}"/><feComposite in2="dil" operator="in" result="edge"/>
+      <feGaussianBlur in="dil" stdDeviation="1.2" result="sb"/><feOffset in="sb" dx="0.6" dy="${(c * 0.05).toFixed(2)}" result="so"/>
+      <feFlood flood-color="#2A1A10" flood-opacity="0.38"/><feComposite in2="so" operator="in" result="shadow"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>`;
+  const paths = [];
+  for (let r = 0; r < n; r++) {
+    paths[r] = outline(n, reg, r, M, c);
+    s += `<clipPath id="${pre}c${r}"><path d="${paths[r]}"/></clipPath>`;
+  }
+  s += `</defs>`;
+
+  // Washes, multiplied so the overlaps where paint met look darker, like real watercolour.
+  s += `<g style="mix-blend-mode:multiply" opacity="${P.washAlpha}">`;
+  for (let r = 0; r < n; r++) s += `<path d="${paths[r]}" fill="${colours[r]}" filter="url(#${pre}wash)"/>`;
+  s += `</g><g style="mix-blend-mode:multiply" opacity="0.5">`;
+  for (let r = 0; r < n; r++) s += `<g clip-path="url(#${pre}c${r})"><path d="${paths[r]}" fill="none" stroke="${shade(colours[r], 0.7)}" stroke-width="${(c * 0.22).toFixed(1)}" filter="url(#${pre}rim)"/></g>`;
+  s += `</g>`;
+
+  // Pencil grid inside patches, ink between patches.
+  let pencil = "", pen = "";
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = (i / n) | 0, X = M + x * c, Y = M + y * c;
+    if (x < n - 1) { const seg = `M${(X + c).toFixed(1)} ${Y.toFixed(1)}V${(Y + c).toFixed(1)}`; reg[i + 1] === reg[i] ? pencil += seg : pen += seg; }
+    if (y < n - 1) { const seg = `M${X.toFixed(1)} ${(Y + c).toFixed(1)}H${(X + c).toFixed(1)}`; reg[i + n] === reg[i] ? pencil += seg : pen += seg; }
+  }
+  s += `<path d="${pencil}" stroke="${ink}" stroke-opacity="0.26" stroke-width="0.9" fill="none" stroke-dasharray="${(c * 0.82).toFixed(1)} ${(c * 0.18).toFixed(1)}" stroke-dashoffset="${(-c * 0.09).toFixed(1)}" filter="url(#${pre}wob)"/>`;
+  s += `<g filter="url(#${pre}wob)" stroke="${ink}" fill="none" stroke-linecap="round">
+    <path d="${pen}" stroke-width="${lineW}"/>
+    <rect x="${M}" y="${M}" width="${S}" height="${S}" stroke-width="${lineW + 0.8}"/>
+    <rect x="${M - 7}" y="${M - 7}" width="${S + 14}" height="${S + 14}" stroke-width="0.9" stroke-opacity="0.8"/>
+  </g>`;
+
+  // Corner sprigs.
+  const corners = [[M - 7, M - 7, 0], [W - M + 7, M - 7, 90], [W - M + 7, W - M + 7, 180], [M - 7, W - M + 7, 270]];
+  s += `<g filter="url(#${pre}wob)">`;
+  for (const [x, y, a] of corners) s += `<g transform="translate(${x} ${y}) rotate(${a}) scale(0.62)"><path d="${SPRIG}" fill="${P.leaf}" fill-opacity="0.85" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/><circle r="3" fill="${ink}"/></g>`;
+  s += `</g>`;
+
+  // Inked leaf marks.
+  s += `<g>`;
+  for (const i of leaves) {
+    const x = M + (i % n + 0.5) * c, y = M + (((i / n) | 0) + 0.5) * c;
+    const a = (rand() * 50 - 25 + 35).toFixed(0), k = c * 0.27;
+    s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a}) scale(${k.toFixed(2)})"><path d="${LEAF}" fill="${P.leaf}" stroke="${ink}" stroke-width="${(1.3 / k).toFixed(3)}" stroke-linejoin="round"/><path d="M0 -0.7 L0 0.95" stroke="${ink}" stroke-width="${(1 / k).toFixed(3)}" stroke-linecap="round"/></g>`;
+  }
+  s += `</g>`;
+
+  // Sticker pandas.
+  s += `<g filter="url(#${pre}stk)">`;
+  for (const [i, face] of B.pandas) {
+    const size = c * 0.96, x = M + (i % n) * c + (c - size) / 2, y = M + ((i / n) | 0) * c + (c - size) / 2 - c * 0.04;
+    for (const part of ["tail", "body", face, B.acc]) s += `<image href="${ART[part]}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}"/>`;
+  }
+  s += `</g>`;
+  document.getElementById(id).innerHTML = s;
+}
+
+// Torn page edge: a polygon with small random bites along every side.
+function deckle(el, seed) {
+  const r = rng(seed), w = el.offsetWidth, h = el.offsetHeight, pts = [], step = 9, j = 3.2;
+  for (let x = 0; x <= w; x += step) pts.push([x, r() * j]);
+  for (let y = 0; y <= h; y += step) pts.push([w - r() * j, y]);
+  for (let x = w; x >= 0; x -= step) pts.push([x, h - r() * j]);
+  for (let y = h; y >= 0; y -= step) pts.push([r() * j, y]);
+  el.style.clipPath = `polygon(${pts.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})`;
+}
+
+const desk = document.getElementById("desk");
+function draw(paper) {
+  desk.dataset.paper = paper;
+  for (const b of document.querySelectorAll(".papers button")) b.setAttribute("aria-pressed", String(b.dataset.paper === paper));
+  render("board7", paper);
+  render("board10", paper);
+}
+function tear() { document.querySelectorAll("[data-deckle]").forEach((el, k) => deckle(el, 17 + k)); }
+document.querySelectorAll(".papers button").forEach(b => b.addEventListener("click", () => draw(b.dataset.paper)));
+draw("cream");
+tear();
+new ResizeObserver(tear).observe(document.querySelector(".boards"));
+})();
+</script>

@@ -1,0 +1,26 @@
+{
+  "name": "Ocean Splash",
+  "label": "SEA GLASS POOL",
+  "tray": "#2B8A94",
+  "trayDark": "#1B5C63",
+  "pool": "#BFE0E5",
+  "badge": "#16505A",
+  "badgeText": "#FFFFFF",
+  "mark": "#FFFFFF",
+  "regions": [
+    "#2EC4B6",
+    "#4CAF7D",
+    "#FF9478",
+    "#0EA5E9",
+    "#2C4A7C",
+    "#FFD3B6",
+    "#A9D6DC",
+    "#D4F3F4",
+    "#A99BE8",
+    "#F7B267"
+  ],
+  "round": 0.3,
+  "gap": 0.1,
+  "depth": 0.11,
+  "autoDarkMark": true
+}

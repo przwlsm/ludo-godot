@@ -1,0 +1,31 @@
+{
+  "name": "Pebble Path",
+  "label": "PEBBLE PATH",
+  "tray": "#E6D5BA",
+  "trayDark": "#CDB898",
+  "pool": "#F3E8D6",
+  "badge": "#8E5230",
+  "badgeText": "#FFFFFF",
+  "mark": "#6E5A448C",
+  "regions": [
+    "#EBAA9C",
+    "#F1C391",
+    "#EDD798",
+    "#D2DE9E",
+    "#AFD4A6",
+    "#9CCFC4",
+    "#A6CCE6",
+    "#B3B8E6",
+    "#CDB6E0",
+    "#EAB3C8"
+  ],
+  "round": 0.5,
+  "gap": 0.1,
+  "depth": 0.07,
+  "autoDarkMark": false,
+  "showLabel": false,
+  "feet": false,
+  "shine": 0.0,
+  "flat": true,
+  "lipShade": 0.2
+}

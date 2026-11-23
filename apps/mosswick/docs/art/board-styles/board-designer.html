@@ -1,0 +1,324 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board designer</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#163A4A;--soft:#5B7480;--card:#FFFBF2}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#F4EFE6 radial-gradient(#D9D0C0 1.2px,transparent 1.3px) 0 0/22px 22px;font-family:Nunito,"Segoe UI",sans-serif;color:var(--ink)}
+.wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;max-width:1080px;margin:auto}
+.card{background:var(--card);border-radius:30px;padding:22px;box-shadow:0 8px 0 #DDD3C2,0 16px 40px #3E2F2618}
+.left{flex:0 0 auto}
+.right{flex:1 1 380px;min-width:320px}
+h1{font:700 28px Fredoka,"Segoe UI",sans-serif;margin:0}
+.chips{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.chip{font:600 13px Fredoka,"Segoe UI",sans-serif;background:#E3F4F4;border:2px solid #BFE4E6;border-radius:999px;padding:3px 12px}
+.status{font:600 15px Fredoka,"Segoe UI",sans-serif;margin:10px 0 14px;color:var(--soft);min-height:20px}
+.status.win{color:#1E9E6A}.status.bad{color:#D9434F}
+#board svg{display:block;margin:0 auto;user-select:none;-webkit-tap-highlight-color:transparent}
+.tile{cursor:pointer}
+.squish{animation:squish .34s ease-out;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes squish{0%{transform:scale(1)}30%{transform:scale(1.13,.84)}62%{transform:scale(.95,1.07)}100%{transform:scale(1)}}
+.shake{animation:shake .38s ease-in-out;transform-box:fill-box}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.tools{display:flex;gap:8px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+button{font:600 14px Fredoka,"Segoe UI",sans-serif;border:0;border-radius:14px;padding:9px 14px;background:#E3F4F4;color:var(--ink);box-shadow:0 3px 0 #BFE4E6;cursor:pointer}
+button.p{background:#2B8A94;color:#fff;box-shadow:0 3px 0 #1B5C63}
+button:active{transform:translateY(2px);box-shadow:none}
+h2{font:600 17px Fredoka,"Segoe UI",sans-serif;margin:18px 0 8px}
+h2:first-child{margin-top:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:800;color:var(--soft)}
+select,input[type=text]{font:700 14px Nunito,"Segoe UI",sans-serif;border:2px solid #D8E6E6;border-radius:10px;padding:6px 8px;background:#fff;color:var(--ink)}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.colors label{display:flex;align-items:center;gap:7px;background:#fff;border:2px solid #EDE6D8;border-radius:12px;padding:5px 7px;font-size:12px;font-weight:800;color:var(--soft)}
+.colors input{width:30px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+.slider{display:grid;grid-template-columns:90px 1fr 38px;gap:8px;align-items:center;font-size:13px;font-weight:800;color:var(--soft);margin-bottom:4px}
+textarea{width:100%;height:150px;font:12px/1.35 Consolas,monospace;border:2px solid #D8E6E6;border-radius:12px;padding:8px;color:var(--ink);background:#fff}
+.note{font-size:12px;color:var(--soft);margin:4px 0 0}
+.gear{position:absolute;top:18px;right:18px;width:46px;height:46px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+.sheet{position:absolute;left:12px;right:12px;top:12px;z-index:5;background:var(--card);border-radius:26px;padding:18px;box-shadow:0 8px 0 #DDD3C2,0 20px 50px #16303A40}
+.sheet[hidden]{display:none}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;font:700 22px Fredoka,"Segoe UI",sans-serif;margin-bottom:12px}
+.sheetHead button{width:38px;height:38px;border-radius:50%;padding:0}
+.sheetLabel{font:600 15px Fredoka,"Segoe UI",sans-serif;color:var(--soft);margin-bottom:8px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border-radius:18px;background:#fff;box-shadow:0 3px 0 #E4DCCD;border:3px solid transparent;text-align:left}
+.theme.on{border-color:#2B8A94;background:#EFFAFA}
+.theme .mini{border-radius:12px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.theme .mini i{display:block;aspect-ratio:1;border-radius:5px}
+.theme .nm{display:flex;justify-content:space-between;align-items:center;font:600 14px Fredoka,"Segoe UI",sans-serif}
+.theme .tick{font-size:12px;font-weight:800;color:#fff;background:#2B8A94;border-radius:999px;padding:1px 8px}
+</style></head><body>
+<div class="wrap">
+  <div class="card left" style="position:relative">
+    <button class="gear" id="gear" aria-label="Settings" title="Settings"><svg width="22" height="22" viewBox="0 0 24 24"><g fill="#163A4A"><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(45 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(90 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(135 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(180 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(225 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(270 12 12)"/><rect x="9.6" y="1.6" width="4.8" height="6" rx="1.4" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="7.6"/></g><circle cx="12" cy="12" r="3" fill="#E3F4F4"/></svg></button>
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheetHead"><b>Settings</b><button id="closeSheet" aria-label="Close">✕</button></div>
+      <div class="sheetLabel">Board theme</div>
+      <div class="themes" id="themes"></div>
+      <p class="note">Switches the board at once, even mid-puzzle. The choice is saved.</p>
+    </div>
+    <div class="chips"><span class="chip">Mosswick</span><span class="chip" id="themeChip">Ocean Splash</span></div>
+    <h1>Board designer</h1>
+    <div class="status" id="status">Tap a tile: empty → leaf → panda</div>
+    <div id="board"></div>
+    <div class="tools">
+      <button id="undo">Undo</button><button id="restart">Restart</button><button class="p" id="new">New puzzle</button>
+    </div>
+  </div>
+  <div class="card right">
+    <h2>Theme</h2>
+    <div class="row">Preset <select id="preset"></select> Label <input type="text" id="label" maxlength="22" size="14"></div>
+    <h2>Colours</h2>
+    <div class="colors" id="chrome"></div>
+    <h2 style="font-size:15px;margin-top:12px">Region colours (one per region)</h2>
+    <div class="colors" id="regions"></div>
+    <div class="row" style="margin-top:8px"><button id="spread">Re-spread colours</button><span class="note">Moves similar colours apart on the board.</span></div>
+    <h2>Tiles</h2>
+    <div class="slider">Roundness <input type="range" id="round" min="0.08" max="0.5" step="0.01"><span id="roundV"></span></div>
+    <div class="slider">Gap <input type="range" id="gap" min="0.03" max="0.22" step="0.01"><span id="gapV"></span></div>
+    <div class="slider">Depth <input type="range" id="depth" min="0.03" max="0.2" step="0.01"><span id="depthV"></span></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="autoDarkMark"> Darker leaf on light tiles</label></div>
+    <h2>Puzzle</h2>
+    <div class="row">Size <select id="size"></select> Shape <select id="shape"></select> <label><input type="checkbox" id="autoX" checked> Auto-mark</label></div>
+    <p class="note" id="shapeNote">Shapes need a 10×10 board.</p>
+    <h2>Theme JSON</h2>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:6px"><button id="copy">Copy</button><button id="apply">Apply JSON</button><span class="note" id="jsonMsg"></span></div>
+  </div>
+</div>
+<script>
+// ---------- colour helpers ----------
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const rgb2hex = a => "#" + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const shade = (h, k) => rgb2hex(hex2rgb(h).map(v => k < 1 ? v * k : v + (255 - v) * (k - 1)));
+const lum = h => { const [r, g, b] = hex2rgb(h).map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+const cdist = (a, b) => { const x = hex2rgb(a), y = hex2rgb(b), m = (x[0] + y[0]) / 2; return Math.sqrt((2 + m / 256) * (x[0] - y[0]) ** 2 + 4 * (x[1] - y[1]) ** 2 + (2 + (255 - m) / 256) * (x[2] - y[2]) ** 2); };
+
+// ---------- presets ----------
+const PRESETS = {
+  "Ocean Splash": { label: "SEA GLASS POOL", tray: "#2B8A94", trayDark: "#1B5C63", pool: "#BFE0E5", badge: "#16505A", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#2EC4B6","#4CAF7D","#FF9478","#0EA5E9","#2C4A7C","#FFD3B6","#A9D6DC","#D4F3F4","#A99BE8","#F7B267"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Moss Garden": { label: "MOSS GARDEN", tray: "#5E8A4E", trayDark: "#3E6234", pool: "#E3EBD3", badge: "#3E6234", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#8DB47A","#E2BD57","#A58BC9","#DD9A74","#74AED0","#E296AC","#66B9A2","#B97A9E","#8C98C8","#B98E6E"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Berry Sunset": { label: "BERRY PATCH", tray: "#B4536A", trayDark: "#7E3347", pool: "#F7E1DC", badge: "#7E3347", badgeText: "#FFFFFF", mark: "#FFFFFF",
+    regions: ["#F28C8C","#F6B26B","#FFD966","#9AD0A0","#7FB3D5","#B39DDB","#F48FB1","#FFCCBC","#80CBC4","#CE93D8"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: true },
+  "Night Lagoon": { label: "NIGHT LAGOON", tray: "#233A5E", trayDark: "#14233D", pool: "#2F4A70", badge: "#0F1B30", badgeText: "#E8F1FF", mark: "#FFFFFF",
+    regions: ["#2EC4B6","#3F88C5","#F49D6E","#E76F8B","#7B6CD9","#58B368","#F2C14E","#5FA8D3","#C17FD8","#A3B4C8"], round: 0.3, gap: 0.1, depth: 0.11, autoDarkMark: false },
+};
+const CHROME = [["tray","Tray"],["trayDark","Tray shadow"],["pool","Pool"],["badge","Label"],["badgeText","Label text"],["mark","Leaf marks"]];
+const clone = o => JSON.parse(JSON.stringify(o));
+let theme;
+try { theme = JSON.parse(localStorage.getItem("mosswick-board-theme")); } catch (e) { theme = null; }
+// themes saved before the leaf used "x" / "autoDarkX"
+const migrate = t => { if (t && typeof t === "object") { if (t.mark === undefined && t.x) t.mark = t.x; if (t.autoDarkMark === undefined && t.autoDarkX !== undefined) t.autoDarkMark = t.autoDarkX; delete t.x; delete t.autoDarkX; } return t; };
+theme = migrate(theme);
+if (!theme || !Array.isArray(theme.regions) || theme.regions.length < 10) theme = Object.assign({ name: "Ocean Splash" }, clone(PRESETS["Ocean Splash"]));
+const save = () => { try { localStorage.setItem("mosswick-board-theme", JSON.stringify(theme)); } catch (e) {} };
+
+// the mark for "no panda here": a small moss leaf (darker on light tiles when autoDarkMark is on)
+function leaf(cx, cy, t, m, col) {
+  const k = t * .24, P = (x, y) => `${cx + x * k} ${cy + y * k}`;
+  const d = `M${P(-.9, .9)}C${P(-1.25, -.2)} ${P(-.2, -1.05)} ${P(.95, -.95)}C${P(1.05, .2)} ${P(.2, 1.25)} ${P(-.9, .9)}Z`;
+  return `<path d="${d}" transform="translate(0 1.3)" fill="${shade(col, .55)}" fill-opacity=".45"/><path d="${d}" fill="${m}"/>` +
+    `<path d="M${P(-.9, .9)}L${P(.45, -.45)}" stroke="${col}" stroke-opacity=".55" stroke-width="${t * .045}" stroke-linecap="round"/>`;
+}
+
+// ---------- puzzle ----------
+const MASKS = {
+  square: null,
+  heart: [".###..###.","##########","##########","##########","##########","##########",".########.","..######..","...####...","....##...."],
+  triangle: ["....##....","...####...","...####...","..######..","..######..",".########.",".########.","##########","##########","##########"],
+  diamond: ["....##....","...####...","..######..",".########.","##########","##########",".########.","..######..","...####...","....##...."],
+  "panda head": [".##....##.","####..####","##########","##########","##########","##########","##########",".########.","..######..","...####..."],
+  leaf: ["......####","....######","...#######","..########",".#########","#########.","########..","#######...","######....","####......"],
+};
+const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
+let game, perm = [], history = [], lastPlaced = null;
+
+function newPuzzle(N, shape) {
+  const mask = N === 10 ? MASKS[shape] : null;
+  const on = (r, c) => r >= 0 && r < N && c >= 0 && c < N && (!mask || mask[r][c] === "#");
+  const rnd = Math.random, sol = [], used = new Set();
+  (function place(r) {
+    if (r === N) return true;
+    const cs = [...Array(N).keys()].filter(c => on(r, c) && !used.has(c) && (r === 0 || Math.abs(c - sol[r - 1]) >= 2)).sort(() => rnd() - .5);
+    for (const c of cs) { sol[r] = c; used.add(c); if (place(r + 1)) return true; used.delete(c); }
+    return false;
+  })(0);
+  const M = Array.from({ length: N }, () => Array(N).fill(-1)), size = Array(N).fill(1);
+  sol.forEach((c, r) => M[r][c] = r);
+  let left = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c) && M[r][c] < 0) left++;
+  for (; left > 0; left--) {
+    const cand = [], w = []; let tot = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c) && M[r][c] < 0)
+      D4.forEach(([a, b]) => { if (on(r + a, c + b) && M[r + a][c + b] >= 0) { const g = M[r + a][c + b], v = 1 / size[g] ** 2.2; cand.push([r, c, g]); w.push(v); tot += v; } });
+    let t = rnd() * tot, k = 0; while (t > w[k]) t -= w[k++];
+    const [r, c, g] = cand[k]; M[r][c] = g; size[g]++;
+  }
+  game = { N, on, sol, M, cells: Array.from({ length: N }, () => Array(N).fill(0)) };
+  history = []; lastPlaced = null;
+  spread();
+}
+
+// give regions colours so that touching regions are as different as possible
+function spread() {
+  const { N, on, M } = game, adj = new Set();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c)) D4.forEach(([a, b]) => { if (on(r + a, c + b) && M[r][c] !== M[r + a][c + b]) adj.add(Math.min(M[r][c], M[r + a][c + b]) + "," + Math.max(M[r][c], M[r + a][c + b])); });
+  const pairs = [...adj].map(s => s.split(",").map(Number)), pal = theme.regions.slice(0, 10);
+  let best = null, bestScore = -1;
+  for (let i = 0; i < 2500; i++) {
+    const p = [...Array(10).keys()].sort(() => Math.random() - .5);
+    const score = Math.min(...pairs.map(([a, b]) => cdist(pal[p[a]], pal[p[b]])));
+    if (score > bestScore) { bestScore = score; best = p; }
+  }
+  perm = best;
+}
+
+function conflicts() {
+  const { N, M, cells } = game, P = [], bad = new Set();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (cells[r][c] === 2) P.push([r, c]);
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const [a, b] = P[i], [c, d] = P[j];
+    if (a === c || b === d || M[a][b] === M[c][d] || (Math.abs(a - c) <= 1 && Math.abs(b - d) <= 1)) { bad.add(a + "," + b); bad.add(c + "," + d); }
+  }
+  return { P, bad, solved: P.length === N && bad.size === 0 };
+}
+
+// ---------- drawing ----------
+const ART = "../redpanda-board/";
+function render(anim, shakeSet) {
+  const T = theme, { N, on, M, cells } = game, st = conflicts();
+  const C = Math.floor(Math.min(48, 430 / N)), g = Math.max(2, C * T.gap), t = C - g, dep = Math.max(2, C * T.depth), rx = t * T.round;
+  const pp = Math.round(C * .32), rim = 20, poolW = N * C + 2 * pp, W = poolW + 2 * rim, foot = 30, TH = W + foot, top = 18;
+  const ox = rim + pp, oy = top + rim + pp;
+  let d = `<linearGradient id="trayG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(T.tray, 1.14)}"/><stop offset=".55" stop-color="${T.tray}"/><stop offset="1" stop-color="${T.trayDark}"/></linearGradient>
+    <linearGradient id="poolG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(T.pool, .84)}"/><stop offset=".05" stop-color="${T.pool}"/><stop offset="1" stop-color="${shade(T.pool, 1.07)}"/></linearGradient>
+    <filter id="tsh" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="${dep * .5}" stdDeviation="${dep * .5}" flood-color="#0B2A30" flood-opacity=".24"/></filter>`;
+  T.regions.forEach((col, i) => d += `<linearGradient id="tg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(col, 1.16)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${shade(col, .95)}"/></linearGradient>`);
+  let s = "";
+  // tray, pool, feet
+  s += `<rect x="0" y="${top + 8}" width="${W}" height="${TH}" rx="36" fill="${shade(T.trayDark, .8)}"/>`;
+  s += `<rect x="1.5" y="${top + 1.5}" width="${W - 3}" height="${TH - 3}" rx="35" fill="url(#trayG)" stroke="${shade(T.tray, 1.32)}" stroke-width="3"/>`;
+  s += `<rect x="${rim}" y="${top + rim}" width="${poolW}" height="${poolW}" rx="24" fill="url(#poolG)" stroke="${shade(T.pool, 1.18)}" stroke-width="2"/>`;
+  [.25, .5, .75].forEach(f => s += `<rect x="${W * f - 12}" y="${top + rim + poolW + (foot + rim) / 2 - 7}" width="24" height="10" rx="5" fill="${shade(T.trayDark, .55)}"/>`);
+  // tiles
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (on(r, c)) {
+    const k = r + "," + c, idx = perm[M[r][c]], col = T.regions[idx], state = cells[r][c], bad = st.bad.has(k);
+    const sink = state === 2 ? dep * .45 : 0, x = ox + c * C + g / 2, y = oy + r * C + g / 2;
+    const cls = ["tile", anim === k ? "squish" : "", shakeSet && shakeSet.has(k) ? "shake" : ""].join(" ");
+    s += `<g class="${cls}" data-cell="${k}">`;
+    s += `<rect x="${x}" y="${y + dep}" width="${t}" height="${t}" rx="${rx}" fill="${shade(col, .7)}" filter="url(#tsh)"/>`;
+    s += `<rect x="${x}" y="${y + sink}" width="${t}" height="${t}" rx="${rx}" fill="url(#tg${idx})"/>`;
+    s += `<rect x="${x + t * .16}" y="${y + sink + t * .08}" width="${t * .68}" height="${t * .12}" rx="${t * .06}" fill="#fff" opacity=".3"/>`;
+    if (state === 1) {
+      const mc = T.autoDarkMark && lum(col) > .72 ? shade(col, .5) : T.mark;
+      s += leaf(x + t / 2, y + sink + t / 2, t, mc, col);
+    }
+    if (bad) s += `<rect x="${x - 2}" y="${y + sink - 2}" width="${t + 4}" height="${t + 4}" rx="${rx + 2}" fill="none" stroke="#E5484D" stroke-width="3"/>`;
+    if (state === 2) {
+      const face = st.solved ? "yay" : bad ? "shy" : lastPlaced === k ? "hi" : "calm", pz = t * 1.1, px = x + (t - pz) / 2, py = y + sink + (t - pz) / 2 - 1;
+      ["tail", "body", "face-" + face].forEach(n => s += `<image href="${ART}${n}.svg" x="${px}" y="${py}" width="${pz}" height="${pz}" pointer-events="none"/>`);
+    }
+    s += `</g>`;
+  }
+  // label badge
+  const lab = (T.label || "").toUpperCase();
+  if (lab) {
+    const bw = lab.length * 9.2 + 64, bx = (W - bw) / 2;
+    s += `<rect x="${bx}" y="${top - 15}" width="${bw}" height="31" rx="15.5" fill="${T.badge}" stroke="${shade(T.tray, 1.32)}" stroke-width="3"/>`;
+    s += `<circle cx="${bx + 20}" cy="${top + .5}" r="3.6" fill="${T.pool}"/><circle cx="${bx + bw - 20}" cy="${top + .5}" r="3.6" fill="${T.pool}"/>`;
+    s += `<text x="${W / 2}" y="${top + 5.5}" text-anchor="middle" font-family="Fredoka, Segoe UI, sans-serif" font-weight="600" font-size="15" letter-spacing="1" fill="${T.badgeText}">${lab.replace(/[<&>]/g, "")}</text>`;
+  }
+  document.getElementById("board").innerHTML = `<svg width="${W}" height="${top + TH + 10}" viewBox="0 0 ${W} ${top + TH + 10}"><defs>${d}</defs>${s}</svg>`;
+  const el = document.getElementById("status");
+  el.className = "status" + (st.solved ? " win" : st.bad.size ? " bad" : "");
+  el.textContent = st.solved ? "Solved! Every row, column and colour has one panda." : st.bad.size ? "Those pandas break a rule (same line, same colour, or touching)." : `Pandas ${st.P.length} / ${N} · tap: empty → leaf → panda`;
+}
+
+// ---------- input ----------
+document.getElementById("board").addEventListener("click", e => {
+  const el = e.target.closest("[data-cell]"); if (!el) return;
+  const [r, c] = el.dataset.cell.split(",").map(Number), { N, on, M, cells } = game;
+  history.push(cells.map(row => row.slice()));
+  const next = (cells[r][c] + 1) % 3; cells[r][c] = next;
+  if (next === 2) {
+    lastPlaced = r + "," + c;
+    if (document.getElementById("autoX").checked) {
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (on(i, j) && cells[i][j] === 0 &&
+        (i === r || j === c || M[i][j] === M[r][c] || (Math.abs(i - r) <= 1 && Math.abs(j - c) <= 1))) cells[i][j] = 1;
+    }
+  }
+  const before = conflicts().bad;
+  render(r + "," + c, next === 2 && before.has(r + "," + c) ? before : null);
+});
+document.getElementById("undo").onclick = () => { if (history.length) { game.cells = history.pop(); lastPlaced = null; render(); } };
+document.getElementById("restart").onclick = () => { history.push(game.cells.map(r => r.slice())); game.cells = game.cells.map(r => r.map(() => 0)); render(); };
+document.getElementById("new").onclick = () => { newPuzzle(+sizeSel.value, shapeSel.value); render(); };
+
+// ---------- controls ----------
+const presetSel = document.getElementById("preset"), sizeSel = document.getElementById("size"), shapeSel = document.getElementById("shape");
+Object.keys(PRESETS).forEach(n => presetSel.add(new Option(n, n)));
+presetSel.add(new Option("Custom", "Custom"));
+for (let n = 5; n <= 10; n++) sizeSel.add(new Option(n + "×" + n, n));
+Object.keys(MASKS).forEach(n => shapeSel.add(new Option(n, n)));
+sizeSel.value = 10;
+
+function syncControls() {
+  presetSel.value = PRESETS[theme.name] ? theme.name : "Custom";
+  document.getElementById("themeChip").textContent = theme.name || "Custom";
+  document.getElementById("label").value = theme.label || "";
+  document.getElementById("chrome").innerHTML = CHROME.map(([k, n]) => `<label><input type="color" data-k="${k}" value="${theme[k]}">${n}</label>`).join("");
+  document.getElementById("regions").innerHTML = theme.regions.slice(0, 10).map((v, i) => `<label><input type="color" data-r="${i}" value="${v}">Region ${i + 1}</label>`).join("");
+  ["round", "gap", "depth"].forEach(k => { document.getElementById(k).value = theme[k]; document.getElementById(k + "V").textContent = (+theme[k]).toFixed(2); });
+  document.getElementById("autoDarkMark").checked = !!theme.autoDarkMark;
+  showJson();
+}
+function showJson() { const { name, ...rest } = theme; document.getElementById("json").value = JSON.stringify(Object.assign({ name }, rest), null, 2); }
+function changed(custom = true) { if (custom && theme.name !== "Custom") { theme.name = "Custom"; presetSel.value = "Custom"; document.getElementById("themeChip").textContent = "Custom"; } save(); showJson(); render(); }
+
+presetSel.onchange = () => { if (PRESETS[presetSel.value]) { theme = Object.assign({ name: presetSel.value }, clone(PRESETS[presetSel.value])); syncControls(); spread(); changed(false); } };
+document.getElementById("label").oninput = e => { theme.label = e.target.value; changed(); };
+document.addEventListener("input", e => {
+  if (e.target.dataset.k) { theme[e.target.dataset.k] = e.target.value; changed(); }
+  else if (e.target.dataset.r) { theme.regions[+e.target.dataset.r] = e.target.value; changed(); }
+  else if (["round", "gap", "depth"].includes(e.target.id)) { theme[e.target.id] = +e.target.value; document.getElementById(e.target.id + "V").textContent = (+e.target.value).toFixed(2); changed(); }
+});
+document.getElementById("autoDarkMark").onchange = e => { theme.autoDarkMark = e.target.checked; changed(); };
+document.getElementById("spread").onclick = () => { spread(); render(); };
+const shapeNote = () => { shapeSel.disabled = +sizeSel.value !== 10; document.getElementById("shapeNote").style.visibility = shapeSel.disabled ? "visible" : "hidden"; };
+sizeSel.onchange = () => { shapeNote(); newPuzzle(+sizeSel.value, shapeSel.value); render(); };
+shapeSel.onchange = () => { newPuzzle(+sizeSel.value, shapeSel.value); render(); };
+document.getElementById("copy").onclick = async () => { const m = document.getElementById("jsonMsg"); try { await navigator.clipboard.writeText(document.getElementById("json").value); m.textContent = "Copied."; } catch (e) { document.getElementById("json").select(); m.textContent = "Press Ctrl+C to copy."; } };
+document.getElementById("apply").onclick = () => {
+  const m = document.getElementById("jsonMsg");
+  try {
+    const j = migrate(JSON.parse(document.getElementById("json").value));
+    if (!Array.isArray(j.regions) || j.regions.length < 10) throw new Error("needs 10 region colours");
+    theme = Object.assign(clone(PRESETS["Ocean Splash"]), j); syncControls(); spread(); changed(false); m.textContent = "Applied.";
+  } catch (e) { m.textContent = "Invalid JSON: " + e.message; }
+};
+
+// ---------- in-game style settings sheet: one button per theme ----------
+function drawThemes() {
+  const box = document.getElementById("themes"), names = Object.keys(PRESETS).concat(PRESETS[theme.name] ? [] : ["Custom"]);
+  box.innerHTML = names.map(n => {
+    const t = n === "Custom" ? theme : PRESETS[n], on = (theme.name || "Custom") === n;
+    const tiles = t.regions.slice(0, 8).map(c => `<i style="background:${c};box-shadow:inset 0 -3px 0 ${shade(c, .72)}"></i>`).join("");
+    return `<button class="theme${on ? " on" : ""}" data-theme="${n}"><div class="mini" style="background:${t.pool};box-shadow:0 0 0 5px ${t.tray}">${tiles}</div><div class="nm">${n}${on ? '<span class="tick">In use</span>' : ""}</div></button>`;
+  }).join("");
+}
+document.getElementById("gear").onclick = () => { drawThemes(); document.getElementById("sheet").hidden = false; };
+document.getElementById("closeSheet").onclick = () => document.getElementById("sheet").hidden = true;
+document.getElementById("themes").addEventListener("click", e => {
+  const b = e.target.closest("[data-theme]"); if (!b || !PRESETS[b.dataset.theme]) return;
+  theme = Object.assign({ name: b.dataset.theme }, clone(PRESETS[b.dataset.theme]));
+  syncControls(); spread(); changed(false); drawThemes();
+});
+
+// ---------- start: a 10×10 puzzle with a few moves already made ----------
+syncControls(); shapeNote();
+newPuzzle(10, "square");
+[0, 4, 7].forEach(r => { const c = game.sol[r], { N, on, M, cells } = game; cells[r][c] = 2;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (cells[i][j] === 0 && (i === r || j === c || M[i][j] === M[r][c] || (Math.abs(i - r) <= 1 && Math.abs(j - c) <= 1))) cells[i][j] = 1; });
+render();
+if (location.hash === "#settings") document.getElementById("gear").click();
+</script></body></html>

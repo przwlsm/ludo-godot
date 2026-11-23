@@ -1,0 +1,122 @@
+extends Control
+## The Village home (Figma "Village Home", spec §10): the header with the
+## wallet, the village scene with one big PLAY, the daily status, the buildings
+## to restore, the districts row and the bottom navigation. Layout and taps only.
+
+const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
+
+var _frame: HubFrame
+var _sheet: Sheet
+
+
+func _ready() -> void:
+	var frame := HubFrame.new("Village", App.VILLAGE)
+	_frame = frame
+	frame.header.lamps_pressed.connect(func() -> void: App.router.go(App.MARKET))
+	add_child(frame)
+	var hero := VillageHero.new(App.VILLAGE_ART, _level_text())
+	hero.play_pressed.connect(func() -> void: App.router.go(App.PUZZLE))
+	frame.body.add_child(hero)
+	hero.add_child(_daily_badge())
+	frame.body.add_child(_restore_section())
+	frame.body.add_child(_districts_section())
+	frame.rise_in()
+
+
+func go_back() -> void:
+	if _frame.close_sheet():
+		return
+	if _sheet != null and is_instance_valid(_sheet):
+		_sheet.dismiss()
+	else:
+		get_tree().quit()
+
+
+func _level_text() -> String:
+	var level := App.campaign.current_level()
+	var puzzle := App.campaign.puzzle(level)
+	if puzzle == null:
+		return "Level %d" % (level + 1)
+	return "Level %d • %d×%d %s" % [level + 1, puzzle.size, puzzle.size, BAND_NAMES[clampi(puzzle.band, 0, 4)]]
+
+
+## Today's daily, on the scene's top-left corner: a tap opens the calendar.
+func _daily_badge() -> CandyButton:
+	var solved := App.daily.is_solved(App.daily.today())
+	var streak := App.daily.streak()
+	var text := "Daily done" if solved else "Daily ready"
+	if streak > 1:
+		text += " · %d days" % streak
+	var badge := CandyButton.new(text, Tones.WHITE, "calendar", 76)
+	badge.font_size = Fonts.TINY + 1
+	var width := Fonts.display(700).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, badge.font_size).x + 120
+	badge.custom_minimum_size.x = width
+	badge.size = badge.custom_minimum_size
+	badge.position = Vector2(24, 24)
+	badge.pressed.connect(func() -> void: App.router.go(App.DAILY))
+	return badge
+
+
+func _restore_section() -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 16)
+	var buildings := App.restoration.buildings
+	section.add_child(SectionTitle.new("home", "Restore the village", "%d / %d restored" % [App.restoration.restored_count(), buildings.size()], Palette.WOOD))
+	var strip := ScrollContainer.new()
+	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	TouchScroll.enable(strip)
+	strip.custom_minimum_size = Vector2(0, BuildingCard.CARD_SIZE.y + 30)
+	section.add_child(strip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	strip.add_child(row)
+	var next := App.restoration.next_building()
+	for building in buildings:
+		var restored := App.restoration.is_restored(building.id)
+		var card := BuildingCard.new(building, restored, building == next, App.wallet.acorns >= building.cost)
+		card.pressed.connect(_open_building.bind(building))
+		row.add_child(card)
+	return section
+
+
+func _open_building(building: Building) -> void:
+	var sheet := RestoreSheet.new(building)
+	sheet.done.connect(func() -> void:
+		var restored := App.restoration.is_restored(building.id)
+		_sheet.dismiss()
+		if restored:
+			App.router.reload())
+	_sheet = Sheet.new(sheet)
+	_sheet.closed.connect(func() -> void: _sheet = null)
+	add_child(_sheet)
+
+
+func _districts_section() -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 16)
+	var infos := App.districts()
+	var open := 0
+	for info in infos:
+		if info.pool == App.POOL:
+			open += 1
+	section.add_child(SectionTitle.new("map", "Mosswick Districts", "%d / %d open" % [open, infos.size()]))
+	var strip := ScrollContainer.new()
+	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	TouchScroll.enable(strip)
+	strip.custom_minimum_size = Vector2(0, DistrictCard.CARD_SIZE.y + 30)
+	section.add_child(strip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	strip.add_child(row)
+	for info in infos:
+		var playable := info.pool == App.POOL
+		var total := App.campaign.level_count() if playable else 0
+		var solved := App.progress.solved_count(App.POOL) if playable else 0
+		var opener := App.restoration.opener_of(info.id)
+		var hint := "Restore %s" % opener.name if opener != null and not App.restoration.is_restored(opener.id) else ""
+		var card := DistrictCard.new(info, mini(solved, total), total, hint)
+		card.pressed.connect(func() -> void: App.router.go(App.DISTRICT, {"district": info.id}))
+		row.add_child(card)
+	return section

@@ -1,0 +1,26 @@
+{
+  "name": "Moss Garden",
+  "label": "MOSS GARDEN",
+  "tray": "#5E8A4E",
+  "trayDark": "#3E6234",
+  "pool": "#E3EBD3",
+  "badge": "#3E6234",
+  "badgeText": "#FFFFFF",
+  "mark": "#FFFFFF",
+  "regions": [
+    "#8DB47A",
+    "#E2BD57",
+    "#A58BC9",
+    "#DD9A74",
+    "#74AED0",
+    "#E296AC",
+    "#66B9A2",
+    "#B97A9E",
+    "#8C98C8",
+    "#B98E6E"
+  ],
+  "round": 0.3,
+  "gap": 0.1,
+  "depth": 0.11,
+  "autoDarkMark": true
+}

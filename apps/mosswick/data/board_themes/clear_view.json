@@ -1,0 +1,15 @@
+{
+  "name": "Clear View",
+  "label": "CLEAR VIEW",
+  "tray": "#3F4A5A",
+  "trayDark": "#262E3A",
+  "pool": "#E9EEF2",
+  "badge": "#262E3A",
+  "badgeText": "#FFFFFF",
+  "mark": "#FFFFFF",
+  "regions": ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#9C9C9C", "#7A5195", "#A6D96A"],
+  "round": 0.3,
+  "gap": 0.1,
+  "depth": 0.11,
+  "autoDarkMark": true
+}

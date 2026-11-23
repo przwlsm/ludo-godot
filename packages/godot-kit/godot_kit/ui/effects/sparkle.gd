@@ -2,6 +2,8 @@ class_name Sparkle
 ## A one-shot burst of soft glowing sparks that fly out, fall and fade. Frees
 ## itself when done.
 
+static var _glow: Texture2D
+
 
 static func burst(parent: Node, at: Vector2, color: Color, amount := 24, reach := 40.0) -> void:
 	var sparks := CPUParticles2D.new()
@@ -10,7 +12,7 @@ static func burst(parent: Node, at: Vector2, color: Color, amount := 24, reach :
 	sparks.explosiveness = 0.92
 	sparks.amount = amount
 	sparks.lifetime = 0.75
-	sparks.texture = Textures.soft()
+	sparks.texture = _soft()
 	sparks.direction = Vector2.UP
 	sparks.spread = 180.0
 	sparks.initial_velocity_min = reach * 2.5
@@ -31,3 +33,20 @@ static func burst(parent: Node, at: Vector2, color: Color, amount := 24, reach :
 	parent.add_child(sparks)
 	sparks.emitting = true
 	sparks.finished.connect(sparks.queue_free)
+
+
+## A white dot that fades to clear at the edge; the ramp above tints it.
+static func _soft() -> Texture2D:
+	if _glow == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(1.0, 0.5)
+		texture.width = 64
+		texture.height = 64
+		_glow = texture
+	return _glow
