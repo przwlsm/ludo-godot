@@ -18,7 +18,7 @@ const TOGGLES := [
 	["region_patterns", "eye", "Colour patterns", "A faint pattern in every patch, for colour-blind players."],
 	["reduced_motion", "snow", "Reduced motion", "Calmer screens: no bouncing, waves or drifting motes."],
 ]
-const PRIVACY := "Mosswick keeps your progress, acorns and settings on this phone only. There is no account, and this build sends nothing anywhere."
+const PRIVACY := "Guests: Mosswick keeps your progress, acorns and settings on this phone only and sends nothing anywhere. With an account: your email, keeper name, avatar and a copy of your save are stored on our server (Supabase) so you can restore them; sign out any time."
 const CREDITS := "Made for Mosswick. Fonts: Comfortaa and Nunito (SIL Open Font License). Red pandas, board and icons drawn for Mosswick."
 
 var _swatches: Array[ThemeSwatch] = []
@@ -61,12 +61,33 @@ func _init() -> void:
 		swatch.pressed.connect(_choose_theme.bind(board_theme.name))
 		_swatches.append(swatch)
 		flow.add_child(swatch)
-	var story := CandyButton.new("Replay story", Tones.TERRACOTTA, "book", 96)
+	var account := CandyButton.new("Account" if App.account.signed_in() else "Back up your village", Tones.SKY, "user", 96)
+	account.font_size = Fonts.BODY
+	account.pressed.connect(func() -> void:
+		done.emit()
+		App.router.go(App.ACCOUNT))
+	column.add_child(account)
+	var replays := HBoxContainer.new()
+	replays.add_theme_constant_override("separation", 12)
+	column.add_child(replays)
+	var story := CandyButton.new("Story", Tones.TERRACOTTA, "book", 96)
 	story.font_size = Fonts.BODY
+	story.accessibility_name = "Replay the story"
+	story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story.custom_minimum_size.x = 0
 	story.pressed.connect(func() -> void:
 		done.emit()
 		App.router.go(App.STORY))
-	column.add_child(story)
+	replays.add_child(story)
+	var tutorial := CandyButton.new("Tutorial", Tones.LEAF, "sprout", 96)
+	tutorial.font_size = Fonts.BODY
+	tutorial.accessibility_name = "Replay the tutorial"
+	tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tutorial.custom_minimum_size.x = 0
+	tutorial.pressed.connect(func() -> void:
+		done.emit()
+		App.router.go(App.TUTORIAL))
+	replays.add_child(tutorial)
 	var links := HBoxContainer.new()
 	links.add_theme_constant_override("separation", 12)
 	column.add_child(links)

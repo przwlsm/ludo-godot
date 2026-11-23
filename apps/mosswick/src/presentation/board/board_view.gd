@@ -30,13 +30,18 @@ var _anim: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array
 var _piece_views := {}  # cell -> PieceView
 var _conflicts := {}
 var _focus := {}
+## Hint targets: cell -> what "Show me" does there (TARGET_PLACE, ...).
 var _targets := {}
+enum { TARGET_PLACE = 1, TARGET_MARK, TARGET_REMOVE }
 var _hinting := false
 var _time := 0.0
 ## Faint per-region patterns for colour-blind players (Settings).
 var show_patterns := false
-## Off for the example boards in the guide, which replay rule breaks on a loop.
-var haptics := true
+## Sounds and buzzes; off for the guide's example boards, which replay moves on a loop.
+var feedback := true
+## Says whether a leaf was laid by auto-mark: Callable(cell) -> bool. Those
+## leaves are drawn fainter, so the player's own notes stand out.
+var is_auto_mark := Callable()
 var _speech_cells: Array[RID] = []
 
 var _tray := Rect2()
@@ -95,6 +100,8 @@ func set_board_theme(p_board_theme: BoardTheme) -> void:
 
 ## Shows a new board; `changed` cells animate.
 func show_state(next: BoardState, changed: PackedInt32Array) -> void:
+	if feedback:
+		_play_change(next, changed)
 	for cell in changed:
 		var before := state.at(cell)
 		var after := next.at(cell)
@@ -109,6 +116,42 @@ func show_state(next: BoardState, changed: PackedInt32Array) -> void:
 	queue_accessibility_update()
 
 
+## One sound per change, for what matters most in it: a panda arriving beats
+## the leaves auto-mark lays around it.
+func _play_change(next: BoardState, changed: PackedInt32Array) -> void:
+	var sound := ""
+	var rank := 0
+	for cell in changed:
+		var before := state.at(cell)
+		var after := next.at(cell)
+		var this := ""
+		var this_rank := 0
+		if after == CellState.PIECE:
+			this = "panda"
+			this_rank = 4
+		elif before == CellState.PIECE:
+			this = "panda_off"
+			this_rank = 3
+		elif after == CellState.MARK:
+			this = "leaf"
+			this_rank = 2
+		else:
+			this = "leaf_off"
+			this_rank = 1
+		if this_rank > rank:
+			sound = this
+			rank = this_rank
+	match sound:
+		"panda":
+			UiFeedback.play(sound, -3.0, randf_range(0.97, 1.03))
+		"panda_off":
+			UiFeedback.play(sound, -7.0)
+		"leaf":
+			UiFeedback.play(sound, -6.0, randf_range(0.9, 1.12))
+		"leaf_off":
+			UiFeedback.play(sound, -9.0, randf_range(0.9, 1.1))
+
+
 func show_conflicts(cells: PackedInt32Array) -> void:
 	var now := {}
 	for cell in cells:
@@ -116,8 +159,9 @@ func show_conflicts(cells: PackedInt32Array) -> void:
 	for cell: int in _piece_views:
 		if now.has(cell) != _conflicts.has(cell):
 			_piece_views[cell].worry(now.has(cell))
-	if haptics and now.size() > _conflicts.size():
+	if feedback and now.size() > _conflicts.size():
 		UiFeedback.vibrate(35)
+		UiFeedback.play("oops", -6.0)
 	_conflicts = now
 	_update_processing()
 	queue_redraw()
@@ -131,9 +175,10 @@ func show_hint(hint: Hint) -> void:
 	for unit in hint.focus:
 		for cell in unit.cells:
 			_focus[cell] = true
-	for cell in hint.cells():
-		_targets[cell] = true
-		_focus[cell] = true
+	for list: Array in [[hint.mark, TARGET_MARK], [hint.remove, TARGET_REMOVE], [hint.place, TARGET_PLACE]]:
+		for cell: int in list[0]:
+			_targets[cell] = list[1]
+			_focus[cell] = true
 	_hinting = not _focus.is_empty()
 	_update_processing()
 	queue_redraw()
@@ -227,18 +272,18 @@ func _draw_tile(cell: int) -> void:
 	var colour := _colours[puzzle.region_of(cell)]
 	var dimmed := _hinting and not _focus.has(cell)
 	if dimmed:
-		colour = colour.lerp(board_theme.pool.darkened(0.45), 0.6)
+		colour = _faded(colour)
 	var face := _face_rect(cell)
 	var depth := _cell * board_theme.depth
 	var radius := face.size.x * board_theme.round
 	if board_theme.joined:
 		# The wash and ink are already down; only the hint glow and marks go on top.
-		if _targets.has(cell):
+		if _targets.get(cell) == TARGET_PLACE:
 			draw_rect(face, Color(Palette.GLOW, 0.35 + 0.3 * _pulse(4.0)))
 	else:
 		var lip_rect := Rect2(Vector2(face.position.x, _base_rect(cell).position.y + depth), face.size)
 		Smooth.rounded_rect(self, lip_rect, radius, colour.darkened(board_theme.lip_shade))
-		if _targets.has(cell):
+		if _targets.get(cell) == TARGET_PLACE:
 			Smooth.glow(self, face, radius, Color(Palette.GLOW, 0.55 + 0.35 * _pulse(4.0)), _cell * 0.14)
 		Smooth.rounded_rect(self, face, radius, colour)
 	if board_theme.shine > 0.0 and not board_theme.joined:
@@ -250,24 +295,46 @@ func _draw_tile(cell: int) -> void:
 		_ring(face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.6 + 0.4 * _pulse(7.0)))
 	var leaf := _anim[LEAF][cell]
 	if leaf > 0.01:
-		var center := face.get_center()
-		var angle := -0.65 + (1.0 - leaf) * 1.2
-		var length := _cell * 0.46 * leaf
 		var leaf_colour := board_theme.mark_on(colour)
+		var leaf_size := 1.0
+		if is_auto_mark.is_valid() and is_auto_mark.call(cell):
+			# Smaller and lighter than a leaf the player laid.
+			leaf_size = 0.8
+			leaf_colour = Color(leaf_colour, leaf_colour.a * 0.55)
 		if dimmed:
-			leaf_colour = Color(leaf_colour, 0.45)
-		var along := Vector2.RIGHT.rotated(angle)
-		# A short stem, the leaf, then a soft midrib that stops short of the tip.
-		Smooth.line(self, PackedVector2Array([center - along * length * 0.5, center - along * length * 0.64]), leaf_colour, maxf(2.0, _cell * 0.035))
-		Smooth.polygon(self, Glyph.leaf_points(center, length, angle), leaf_colour)
-		Smooth.line(self, PackedVector2Array([center - along * length * 0.34, center + along * length * 0.22]), Color(leaf_colour.darkened(0.3), 0.35 * leaf), maxf(1.2, _cell * 0.016))
+			leaf_colour = Color(leaf_colour, leaf_colour.a * 0.6)
+		_draw_leaf(face.get_center(), leaf * leaf_size, leaf_colour, leaf)
+	match _targets.get(cell, 0):
+		TARGET_MARK:
+			# "Show me" lays a leaf here: a ghost leaf breathes in and out.
+			if state.at(cell) != CellState.MARK:
+				var ghost := board_theme.mark_on(colour)
+				_draw_leaf(face.get_center(), 1.0, Color(ghost, ghost.a * (0.35 + 0.4 * _pulse(4.0))), 1.0)
+		TARGET_REMOVE:
+			_ring(face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.5 + 0.4 * _pulse(5.0)))
+
+
+## A moss leaf: a short stem, the leaf, then a soft midrib that stops short of
+## the tip. `size` scales it; `growth` (0..1) also turns it as it grows in.
+func _draw_leaf(center: Vector2, size_scale: float, colour: Color, growth: float) -> void:
+	var angle := -0.65 + (1.0 - growth) * 1.2
+	var length := _cell * 0.46 * size_scale
+	var along := Vector2.RIGHT.rotated(angle)
+	Smooth.line(self, PackedVector2Array([center - along * length * 0.5, center - along * length * 0.64]), colour, maxf(2.0, _cell * 0.035))
+	Smooth.polygon(self, Glyph.leaf_points(center, length, angle), colour)
+	Smooth.line(self, PackedVector2Array([center - along * length * 0.34, center + along * length * 0.22]), Color(colour.darkened(0.3), colour.a * 0.7 * growth), maxf(1.2, _cell * 0.016))
+
+
+## A tile outside the hint's focus fades towards the paper, staying calm.
+func _faded(colour: Color) -> Color:
+	return colour.lerp(board_theme.pool, 0.62)
 
 
 ## Joined style: a cell's watercolour wash. A pressed cell darkens a little.
 func _draw_wash(cell: int) -> void:
 	var colour := _colours[puzzle.region_of(cell)]
 	if _hinting and not _focus.has(cell):
-		colour = colour.lerp(board_theme.pool.darkened(0.45), 0.6)
+		colour = _faded(colour)
 	colour = colour.darkened(0.12 * _anim[PRESS][cell])
 	var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
 	draw_rect(Rect2(at, Vector2(_cell, _cell)).grow(0.5), Color(colour, board_theme.region_alpha))

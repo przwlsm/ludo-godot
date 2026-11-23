@@ -91,7 +91,7 @@ func _build_stage() -> Control:
 	_board = BoardView.new()
 	_board.custom_minimum_size = Vector2(420, 420)
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE  # an example, not a game
-	_board.haptics = false
+	_board.feedback = false
 	_board.accessibility_name = "Example board"
 	stage.add_child(_board)
 	_owl = Barnaby.new(260)
@@ -188,7 +188,7 @@ func _script(noun: String, plural: String, count: String) -> Array[Dictionary]:
 	return [
 		{
 			"title": "Fill every line and patch",
-			"text": "Place %s %s in every row, every column and every coloured patch." % [count, noun],
+			"text": ("Place one %s in every row, every column and every coloured patch." % noun) if count == "one" else ("This garden needs %s %s in every row, every column and every patch. The example shows one each; the rules are the same." % [count, plural]),
 			"steps": solve,
 		},
 		{

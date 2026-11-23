@@ -7,6 +7,8 @@ extends Control
 const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
 
 var _info: DistrictInfo
+var _campaign: Campaign
+var _pool := ""
 var _chapter := 0
 var _open := false
 var _frame: HubFrame
@@ -17,10 +19,12 @@ func setup(params: Dictionary) -> void:
 	_info = App.find_district(id) if id is String else null
 	if _info == null and not App.districts().is_empty():
 		_info = App.districts()[0]
-	_open = _info != null and _info.pool == App.POOL and App.campaign.level_count() > 0
+	_pool = _info.pool if _info != null else ""
+	_campaign = App.campaign_for(_pool)
+	_open = App.is_district_open(_info)
 	var wanted: Variant = params.get("chapter", -1)
 	var last := maxi(0, _chapters() - 1)
-	_chapter = clampi(wanted, 0, last) if wanted is int and wanted >= 0 else mini(_chapter_of(App.campaign.current_level()), last)
+	_chapter = clampi(wanted, 0, last) if wanted is int and wanted >= 0 else mini(_chapter_of(_campaign.current_level()), last)
 
 
 func _ready() -> void:
@@ -55,7 +59,7 @@ func go_back() -> void:
 func _chapters() -> int:
 	if not _open:
 		return 1
-	return ceili(float(App.campaign.level_count()) / Campaign.CHAPTER)
+	return ceili(float(_campaign.level_count()) / Campaign.CHAPTER)
 
 
 func _chapter_of(level: int) -> int:
@@ -64,7 +68,7 @@ func _chapter_of(level: int) -> int:
 
 func _levels() -> Array:
 	var first := _chapter * Campaign.CHAPTER
-	var last := mini(first + Campaign.CHAPTER, App.campaign.level_count()) if _open else first + Campaign.CHAPTER
+	var last := mini(first + Campaign.CHAPTER, _campaign.level_count()) if _open else first + Campaign.CHAPTER
 	return range(first, last)
 
 
@@ -98,9 +102,9 @@ func _chapter_card() -> PanelContainer:
 	var solved := 0
 	var perfect := 0
 	for level: int in _levels():
-		if _open and App.progress.is_solved(App.POOL, level):
+		if _open and App.progress.is_solved(_pool, level):
 			solved += 1
-		if _open and App.progress.is_perfect(App.POOL, level):
+		if _open and App.progress.is_perfect(_pool, level):
 			perfect += 1
 	var stats := HBoxContainer.new()
 	var left := UiTheme.label("%d / %d solved" % [solved, _levels().size()], Fonts.TINY, Palette.INK_SOFT, false, 800)
@@ -115,18 +119,18 @@ func _chapter_card() -> PanelContainer:
 ## A chapter opens once the level before it is solved.
 func _chapter_reached(chapter: int) -> bool:
 	var first := chapter * Campaign.CHAPTER
-	return first == 0 or App.progress.is_solved(App.POOL, first - 1)
+	return first == 0 or App.progress.is_solved(_pool, first - 1)
 
 
 func _trail() -> LevelPath:
-	var current := App.campaign.current_level()
+	var current := _campaign.current_level()
 	var nodes := []
 	for level: int in _levels():
 		var state := LevelPath.LOCKED
 		if _open:
-			if App.progress.is_perfect(App.POOL, level):
+			if App.progress.is_perfect(_pool, level):
 				state = LevelPath.PERFECT
-			elif App.progress.is_solved(App.POOL, level):
+			elif App.progress.is_solved(_pool, level):
 				state = LevelPath.DONE
 			elif level == current:
 				state = LevelPath.CURRENT
@@ -153,10 +157,10 @@ func _footer() -> Control:
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(note)
 		return card
-	var current := App.campaign.current_level()
-	var in_chapter := _levels().has(current) and not App.progress.is_solved(App.POOL, current)
+	var current := _campaign.current_level()
+	var in_chapter := _levels().has(current) and not App.progress.is_solved(_pool, current)
 	var target: int = current if in_chapter else _levels()[0]
-	var puzzle := App.campaign.puzzle(target)
+	var puzzle := _campaign.puzzle(target)
 	var play := CandyButton.new("PLAY  %d" % (target + 1) if in_chapter else "REPLAY  %d" % (target + 1), Tones.LEAF, "play", 116)
 	play.font_size = Fonts.TITLE
 	play.pressed.connect(_play.bind(target))
@@ -189,4 +193,4 @@ func _show_chapter(chapter: int) -> void:
 
 func _play(level: int) -> void:
 	if _open:
-		App.router.go(App.PUZZLE, {"level": level})
+		App.play({"level": level, "pool": _pool})

@@ -118,3 +118,12 @@ func test_joined_theme_values_are_read_and_capped() -> void:
 	expect_eq(odd.line_width, 0.2, "outline width capped")
 	expect_eq(odd.region_alpha, 0.3, "wash never vanishes")
 	expect_eq(odd.line, BoardTheme.new().line, "a bad colour keeps the default ink")
+
+
+func test_every_sound_builds() -> void:
+	var started := Time.get_ticks_msec()
+	var sounds := MossSounds.build_all()
+	for sound_name: String in MossSounds.LENGTHS:
+		var stream: AudioStreamWAV = sounds.get(sound_name)
+		expect_true(stream != null and stream.data.size() > 0, "sound %s builds" % sound_name)
+	print("  (sounds built in %d ms)" % (Time.get_ticks_msec() - started))

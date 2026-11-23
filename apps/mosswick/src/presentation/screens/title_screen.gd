@@ -164,7 +164,29 @@ func _bottom() -> VBoxContainer:
 	notes.add_child(dot)
 	notes.add_child(_note("sprout", Palette.FOREST, _level_text()))
 	bottom.add_child(notes)
+	if App.account.configured():
+		bottom.add_child(_account_link())
 	return bottom
+
+
+## Returning players sign in here to bring their village to this phone.
+func _account_link() -> Button:
+	var link := Button.new()
+	link.flat = true
+	link.focus_mode = Control.FOCUS_ACCESSIBILITY
+	var signed_in := App.account.signed_in()
+	var who := App.account.profile_name() if App.account.profile_name() != "" else App.account.email()
+	link.text = ("Signed in as %s" % who) if signed_in else "Played before? Sign in"
+	link.add_theme_font_override("font", Fonts.body(800))
+	link.add_theme_font_size_override("font_size", Fonts.SMALL)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		link.add_theme_color_override(state, Palette.FOREST)
+	link.custom_minimum_size.y = 64
+	link.pressed.connect(func() -> void:
+		UiFeedback.tap()
+		_leaving = true
+		App.router.go(App.ACCOUNT, {"mode": "sign_in" if not signed_in else "", "back": App.TITLE}))
+	return link
 
 
 func _note(icon: String, color: Color, text: String) -> HBoxContainer:

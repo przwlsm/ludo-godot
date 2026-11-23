@@ -15,7 +15,7 @@ func _ready() -> void:
 	frame.header.lamps_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	add_child(frame)
 	var hero := VillageHero.new(App.VILLAGE_ART, _level_text())
-	hero.play_pressed.connect(func() -> void: App.router.go(App.PUZZLE))
+	hero.play_pressed.connect(func() -> void: App.play())
 	frame.body.add_child(hero)
 	hero.add_child(_daily_badge())
 	frame.body.add_child(_restore_section())
@@ -98,7 +98,7 @@ func _districts_section() -> VBoxContainer:
 	var infos := App.districts()
 	var open := 0
 	for info in infos:
-		if info.pool == App.POOL:
+		if App.is_district_open(info):
 			open += 1
 	section.add_child(SectionTitle.new("map", "Mosswick Districts", "%d / %d open" % [open, infos.size()]))
 	var strip := ScrollContainer.new()
@@ -111,9 +111,9 @@ func _districts_section() -> VBoxContainer:
 	row.add_theme_constant_override("separation", 20)
 	strip.add_child(row)
 	for info in infos:
-		var playable := info.pool == App.POOL
-		var total := App.campaign.level_count() if playable else 0
-		var solved := App.progress.solved_count(App.POOL) if playable else 0
+		var playable := App.is_district_open(info)
+		var total := App.campaign_for(info.pool).level_count() if playable else 0
+		var solved := App.progress.solved_count(info.pool) if playable else 0
 		var opener := App.restoration.opener_of(info.id)
 		var hint := "Restore %s" % opener.name if opener != null and not App.restoration.is_restored(opener.id) else ""
 		var card := DistrictCard.new(info, mini(solved, total), total, hint)

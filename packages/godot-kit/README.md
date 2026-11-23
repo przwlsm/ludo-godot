@@ -7,7 +7,8 @@ Shared GDScript for every game in this repo. Nothing in it knows about a particu
 | `ports/`            | Base classes a game's rules and use cases depend on        | `RandomProvider`, `KeyValueStore`, `Clock`                                                |
 | `adapters/`         | Real implementations, and test doubles                     | `SecureRandom`, `FileStore`, `SystemClock`; `SequenceRandom`, `MemoryStore`, `FixedClock`; `SeededRandom` (build tools only) |
 | `data/`             | Typed, range-checked reads of saves and JSON               | `SafeRead` |
-| `ui/`               | Screen routing, drawing, motion, effects                   | `SceneRouter`, `Smooth`, `Motion`, `Confetti`, `Sparkle`, `TouchScroll`                                  |
+| `ui/`               | Screen routing, drawing, motion, effects                   | `SceneRouter`, `Smooth`, `Motion`, `Confetti`, `Sparkle`, `TouchScroll`; `Synth`, `SoundBoard`, `MusicLoop` (ui/audio)                                  |
+| `net/`              | Supabase sign-in and calls; replies                        | `SupabaseClient`, `SupabaseSession`, `SupabaseSettings`, `NetReply`                      |
 | `ui/ui_feedback.gd` | Port for tap sounds, buzzes and the reduced-motion setting | `UiFeedback`                                                                              |
 | `testing/`          | Test base class and runner                                 | `TestSuite`, `TestRunner`                                                                 |
 | `tests/`            | The kit's own tests                                        | `GodotKitTests.SUITES`                                                                    |

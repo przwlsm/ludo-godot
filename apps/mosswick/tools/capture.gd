@@ -50,6 +50,8 @@ func _ready() -> void:
 	await _shot(SHOTS[4])
 	screen._sheet.dismiss()
 	await _wait(0.5)
+	if App.wallet.lamps == 0:
+		App.wallet.earn_lamps(1)  # earlier captures spent the dev save's lamps
 	screen._ask_hint()
 	await _wait(1.6)
 	await _shot(SHOTS[2])

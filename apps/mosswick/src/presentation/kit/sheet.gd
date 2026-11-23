@@ -32,6 +32,7 @@ func _init(content: Control, p_dismissable := true) -> void:
 
 
 func _ready() -> void:
+	UiFeedback.play("sheet", -12.0)
 	if UiFeedback.reduced_motion():
 		return
 	_scrim.modulate.a = 0.0

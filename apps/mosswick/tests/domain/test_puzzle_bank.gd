@@ -23,6 +23,27 @@ func test_every_shipped_puzzle_is_unique_and_graded() -> void:
 				expect_eq(graded.solution, puzzle.solution, "%s %d solution" % [pool, level])
 
 
+## The district banks have 150 levels each, too many to grade here; the bank
+## tool proves each one as it writes it. This checks the shape and proves a
+## spread: every 10th level unique, and Observatory's last five chapters K = 2.
+func test_district_banks_have_150_levels_and_end_with_two_per_row() -> void:
+	var bank := FilePuzzleBank.new()
+	for pool: String in ["observatory", "lantern_garden"]:
+		expect_eq(bank.level_count(pool), 150, "%s levels" % pool)
+		for level in range(0, bank.level_count(pool), 10):
+			var puzzle := bank.puzzle(pool, level)
+			expect_true(puzzle != null, "%s %d decodes" % [pool, level])
+			if puzzle != null and puzzle.k == 1:
+				expect_eq(SolutionCounter.count(puzzle, 2), 1, "%s %d is unique" % [pool, level])
+	for level in 150:
+		var puzzle := bank.puzzle("observatory", level)
+		if puzzle != null:
+			expect_eq(puzzle.k, 2 if level >= 100 else 1, "observatory %d stars per row" % level)
+	var last := bank.puzzle("observatory", 149)
+	if last != null:
+		expect_eq(SolutionCounter.count(last, 2), 1, "the final two-per-row level is unique")
+
+
 func test_bank_rejects_bad_pool_names() -> void:
 	var bank := FilePuzzleBank.new()
 	expect_eq(bank.level_count("../../project"), 0)
@@ -58,5 +79,5 @@ func test_export_presets_ship_the_puzzle_banks() -> void:
 		var include := str(presets.get_value(section, "include_filter", ""))
 		expect_true(include.contains("data/*"), "%s exports data/" % section)
 		for pattern in str(presets.get_value(section, "exclude_filter", "")).split(",", false):
-			for bank in ["data/puzzles/village.txt", "data/puzzles/daily.txt"]:
+			for bank in ["data/puzzles/village.txt", "data/puzzles/daily.txt", "data/puzzles/observatory.txt", "data/puzzles/lantern_garden.txt", "data/tutorial.json"]:
 				expect_false(bank.match(pattern.strip_edges()), "%s excludes %s via %s" % [section, bank, pattern])

@@ -26,6 +26,10 @@ var auto_mark := true
 var mark_mode := false
 
 var _history: Array[BoardState] = []
+## The board the puzzle starts from (empty, or a lesson's given pieces and
+## leaves), and cells the player can't change (a lesson's given pieces).
+var _start: BoardState
+var _locked := {}
 ## Leaves that auto-mark laid (cell -> true), and the set that goes with each
 ## board in `_history`. Removing a piece lifts the ones nothing else rules out.
 var _auto := {}
@@ -33,9 +37,18 @@ var _auto_history: Array[Dictionary] = []
 var _stroke_open := false
 
 
-func _init(p_puzzle: Puzzle) -> void:
+func _init(p_puzzle: Puzzle, start: BoardState = null, locked := PackedInt32Array()) -> void:
 	puzzle = p_puzzle
-	state = BoardState.new(puzzle)
+	state = start if start != null and start.puzzle == puzzle else BoardState.new(puzzle)
+	_start = state
+	for cell in locked:
+		if _valid_cell(cell):
+			_locked[cell] = true
+
+
+## True when auto-mark laid the leaf on `cell` (the board draws those fainter).
+func is_auto_mark(cell: int) -> bool:
+	return _auto.has(cell)
 
 
 func can_undo() -> bool:
@@ -93,11 +106,11 @@ func undo() -> void:
 
 
 func restart() -> void:
-	if is_solved or state.cells_in(CellState.EMPTY).size() == puzzle.cell_count():
+	if is_solved or state.equals(_start):
 		return
 	_push_history()
 	_auto = {}
-	_show(BoardState.new(puzzle))
+	_show(_start)
 
 
 ## Applies a hint: removes wrong cells, places and marks proven ones.
@@ -190,7 +203,7 @@ func _push_history() -> void:
 
 
 func _playable(cell: int) -> bool:
-	return not is_solved and _valid_cell(cell)
+	return not is_solved and _valid_cell(cell) and not _locked.has(cell)
 
 
 func _valid_cell(cell: int) -> bool:

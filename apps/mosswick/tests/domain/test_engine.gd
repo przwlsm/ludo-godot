@@ -34,6 +34,45 @@ func test_generator_makes_unique_solvable_puzzles() -> void:
 		expect_eq(puzzle.solution.size(), size)
 
 
+func test_generator_makes_two_per_unit_puzzles() -> void:
+	var grader := DifficultyGrader.new(HumanSolver.standard())
+	var generator := PuzzleGenerator.new(SeededRandom.new(4242), grader)
+	var puzzle := generator.generate(8, 1, 4, 40, 2)
+	expect_true(puzzle != null, "an 8x8 with two per unit")
+	if puzzle == null:
+		return
+	expect_eq(puzzle.k, 2)
+	expect_eq(puzzle.solution.size(), 16, "two per row")
+	expect_eq(SolutionCounter.count(puzzle, 2), 1, "unique")
+	var board := BoardState.new(puzzle)
+	for cell in puzzle.solution:
+		board = board.with_cell(cell, CellState.PIECE)
+	expect_true(Rules.is_solved(board), "its solution keeps every rule")
+	for unit in puzzle.region_units():
+		expect_true(_connected(puzzle, unit.cells), "region is one piece")
+
+
+func test_generator_refuses_impossible_sizes() -> void:
+	var generator := PuzzleGenerator.new(SeededRandom.new(1), DifficultyGrader.new(HumanSolver.standard()))
+	expect_null(generator.generate(4, 1, 4, 5, 3), "K = 3 is beyond the codec")
+	expect_null(generator.generate(11, 1, 4, 5), "bigger than 10x10")
+
+
+func _connected(puzzle: Puzzle, cells: PackedInt32Array) -> bool:
+	var members := {}
+	for cell in cells:
+		members[cell] = true
+	var seen := {cells[0]: true}
+	var queue: Array = [cells[0]]
+	while not queue.is_empty():
+		var cell: int = queue.pop_back()
+		for next: int in [cell - puzzle.size, cell + puzzle.size, cell - 1 if cell % puzzle.size > 0 else -1, cell + 1 if cell % puzzle.size < puzzle.size - 1 else -1]:
+			if members.has(next) and not seen.has(next):
+				seen[next] = true
+				queue.append(next)
+	return seen.size() == cells.size()
+
+
 func test_same_seed_same_puzzle() -> void:
 	var a := _generate(11)
 	var b := _generate(11)

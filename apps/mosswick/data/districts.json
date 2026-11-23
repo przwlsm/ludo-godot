@@ -12,14 +12,14 @@
       "name": "Observatory Hill",
       "tagline": "Constellations over the hill",
       "art": "res://assets/bg1.png",
-      "pool": ""
+      "pool": "observatory"
     },
     {
       "id": "lantern_garden",
       "name": "Lantern Garden",
       "tagline": "Festival lights by the pond",
       "art": "res://assets/bg2.png",
-      "pool": ""
+      "pool": "lantern_garden"
     }
   ]
 }

@@ -8,7 +8,7 @@ const SRC := "res://src"
 ## Shared widgets that any game could use: no App, no game rules.
 const KIT_FOLDERS := ["presentation/kit", "presentation/widgets", "presentation/theme", "presentation/draw"]
 ## Concrete adapters from the shared kit; only the composition root picks them.
-const KIT_ADAPTERS := ["FileStore", "MemoryStore", "SecureRandom", "SequenceRandom", "SystemClock", "FixedClock", "SeededRandom"]
+const KIT_ADAPTERS := ["FileStore", "MemoryStore", "SecureRandom", "SequenceRandom", "SystemClock", "FixedClock", "SeededRandom", "SupabaseClient", "SupabaseSession"]
 
 
 func test_domain_is_pure() -> void:

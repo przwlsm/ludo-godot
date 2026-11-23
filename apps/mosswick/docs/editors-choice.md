@@ -34,25 +34,22 @@ fair, and loved by players. Then nominate.
 | Security | Saves, puzzle files and data JSON are validated; save keys can't leave the save folder | `SafeRead`, `PuzzleCodec` |
 | Store art | App icon, adaptive icon layers (incl. monochrome for themed icons), splash, 1024×500 feature graphic | `tools/render_art.tscn`, `assets/icon/`, `docs/store/` |
 | Platform | Target SDK 36, 64-bit, edge-to-edge safe area, small download | `export_presets.cfg` |
+| Depth | Village restoration, district maps, daily puzzle and streak; Observatory Hill and Lantern Garden open when their buildings are restored (150 levels each) | `Restoration`, `App.campaign_for`, `data/puzzles/` |
+| First session | Tutorial: three tiny puzzles, one rule each, on the real board, skippable and replayable from Settings. How to play guide on the first puzzle, again on the first two-per-row puzzle, and from the Help button | `tutorial_screen.gd`, `data/tutorial.json`, `HowToPlay` |
+| Sound | Original synthesised effects (taps, leaves, pandas, rule breaks, hints, the solve) and an original calm music loop; Sound and Music toggles | `MossSounds`, `tools/render_music.gd`, godot-kit `Synth` |
+| Large screens | Screens cap at 860 design px and centre on tablets and unfolded foldables; the board's tiles are capped | `main.gd`, `BoardView.MAX_CELL` |
+| Puzzles | Two pieces per row, column and region (K = 2) on 10×10 for late Observatory chapters | `PuzzleGenerator` |
 
 ### Still to build (in priority order)
 
-1. **Depth for long-term popularity**:
-   - the Village meta (restore and decorate), the district map, Observatory Hill and Lantern Garden;
-   - the daily puzzle and streak.
-
-   Editors favour games people keep playing.
-2. **Tutorial** (spec §5.1): three tiny puzzles, one rule each. First-session quality matters most.
-3. **Localisation** into the 8 launch languages (spec §11), store listing included. Translations
-   need a native review.
-4. **Sound and music** (CC0 only): taps, leaves, pops, the solve, and a calm music loop, each with
-   its own toggle.
-5. **Play Games Services**: achievements and cloud save (an "innovative use of Android" signal,
-   and it protects player progress).
-6. **Large screens**: check the layout on tablets and foldables, and cap the board size on wide screens.
-7. **Two pieces per row** (K = 2) generator for late Observatory levels.
-8. **Barnaby's illustrated portrait** in place of the code-drawn owl.
-9. **Ads and purchases**, only as spec §8 says: rewarded first, interstitials spaced out, and a Remove Ads option.
+1. **Localisation** into the 8 launch languages (spec §11), store listing included. Every screen's
+   text has to go through `tr()` first. Translations need a native review.
+2. **Play Games Services**: achievements and cloud save (an "innovative use of Android" signal,
+   and it protects player progress). Needs the Play Console game set up and the Godot plugin.
+3. **Barnaby's illustrated portrait** in place of the code-drawn owl, and the Figma village
+   paintings in place of `bg3.png`.
+4. **Ads and purchases**, only as spec §8 says: rewarded first, interstitials spaced out, and a
+   Remove Ads option. Needs the Play Billing plugin, products in Play Console and an AdMob account.
 
 ### For you (Play Console and launch)
 

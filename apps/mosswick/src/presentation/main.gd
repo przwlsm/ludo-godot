@@ -2,6 +2,9 @@ extends Control
 ## Root node: the warm cream page with drifting motes, the screen host inside
 ## the phone's safe area, and the Android back button.
 
+## The widest a screen gets, in design px (the phone layout is 720 wide).
+const MAX_WIDTH := 860.0
+
 var _host: Control
 
 
@@ -48,16 +51,28 @@ func _top_glow() -> Texture2D:
 	return texture
 
 
-## Keeps screens clear of the notch and the navigation bar.
+## Keeps screens inside the phone's safe area (notches, rounded corners),
+## and on wide screens (tablets, unfolded foldables) caps them to a column of
+## MAX_WIDTH, centred on the page, so cards and buttons keep phone proportions.
 func _fit_safe_area() -> void:
-	if not OS.has_feature("mobile"):
-		return
+	var view := get_viewport_rect().size
+	var left := 0.0
+	var right := 0.0
+	var top := 0.0
+	var bottom := 0.0
 	var window := Vector2(DisplayServer.window_get_size())
 	var safe := Rect2(DisplayServer.get_display_safe_area())
-	if window.x <= 0.0 or safe.size.x <= 0.0:
-		return
-	var to_view := get_viewport_rect().size / window
-	_host.offset_top = clampf(safe.position.y, 0.0, window.y * 0.15) * to_view.y
-	_host.offset_left = clampf(safe.position.x, 0.0, window.x * 0.15) * to_view.x
-	_host.offset_right = -clampf(window.x - safe.end.x, 0.0, window.x * 0.15) * to_view.x
-	_host.offset_bottom = -clampf(window.y - safe.end.y, 0.0, window.y * 0.15) * to_view.y
+	if OS.has_feature("mobile") and window.x > 0.0 and safe.size.x > 0.0:
+		var to_view := view / window
+		top = clampf(safe.position.y, 0.0, window.y * 0.15) * to_view.y
+		left = clampf(safe.position.x, 0.0, window.x * 0.15) * to_view.x
+		right = clampf(window.x - safe.end.x, 0.0, window.x * 0.15) * to_view.x
+		bottom = clampf(window.y - safe.end.y, 0.0, window.y * 0.15) * to_view.y
+	var spare := view.x - left - right - MAX_WIDTH
+	if spare > 0.0:
+		left += spare / 2.0
+		right += spare / 2.0
+	_host.offset_top = top
+	_host.offset_left = left
+	_host.offset_right = -right
+	_host.offset_bottom = -bottom

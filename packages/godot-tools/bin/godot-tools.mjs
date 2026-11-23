@@ -4,7 +4,7 @@
 //   godot-tools sync             copy shared addons (e.g. packages/godot-kit) into addons/
 //   godot-tools check            import the project headlessly; fails on script errors
 //   godot-tools test             check, then run res://tests/run_tests.gd headlessly
-//   godot-tools script <res path>  check, then run one SceneTree script headlessly
+//   godot-tools script <res path> [args]  check, then run one SceneTree script headlessly
 //   godot-tools open             open the project in the Godot editor
 //   godot-tools export <preset> <output>   a Gradle preset also installs android/build first
 //   godot-tools android [output]  export a debug APK, install it on the USB phone, launch it
@@ -187,7 +187,8 @@ switch (command) {
       process.exit(1);
     }
     check(godot);
-    run(godot, ['--headless', '--path', '.', '-s', rest[0]]);
+    // Anything after the script path reaches it as OS.get_cmdline_user_args().
+    run(godot, ['--headless', '--path', '.', '-s', rest[0], ...(rest.length > 1 ? ['--', ...rest.slice(1)] : [])]);
     break;
   }
   case 'open':

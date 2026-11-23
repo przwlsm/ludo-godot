@@ -1,12 +1,14 @@
 extends Control
 ## The Puzzle screen (spec §10). Layout and wiring only: taps go to the
 ## PuzzleSession, its signals go to the board, hints come from App.hints and
-## the result from App.campaign, or App.daily for the daily puzzle.
+## the result from the district's campaign, or App.daily for the daily puzzle.
 
 const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 var _level := 0
+var _pool := App.POOL
+var _campaign: Campaign
 var _daily := false
 var _day := -1
 var _puzzle: Puzzle
@@ -31,13 +33,20 @@ func setup(params: Dictionary) -> void:
 		_daily = true
 		_day = App.daily.today()
 		return
+	var pool: Variant = params.get("pool", App.POOL)
+	var info := App.district_of_pool(pool) if pool is String else null
+	# Only an open district plays; anything else falls back to the Village.
+	_pool = info.pool if App.is_district_open(info) else App.POOL
+	_campaign = App.campaign_for(_pool)
 	var wanted: Variant = params.get("level", -1)
-	var count := App.campaign.level_count()
-	_level = clampi(wanted, 0, maxi(0, count - 1)) if wanted is int and wanted >= 0 else App.campaign.current_level()
+	var count := _campaign.level_count()
+	_level = clampi(wanted, 0, maxi(0, count - 1)) if wanted is int and wanted >= 0 else _campaign.current_level()
 
 
 func _ready() -> void:
-	_puzzle = App.daily.puzzle_for(_day) if _daily else App.campaign.puzzle(_level)
+	if _campaign == null:
+		_campaign = App.campaign
+	_puzzle = App.daily.puzzle_for(_day) if _daily else _campaign.puzzle(_level)
 	var page := MarginContainer.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -72,7 +81,9 @@ func _ready() -> void:
 	_start_session()
 	App.preferences.changed.connect(_on_preference)
 	Motion.rise_in([_top, _board])
-	if not App.preferences.flag("guide_seen"):
+	# The guide opens by itself on the first puzzle, and again on the first
+	# puzzle with two pieces per line (the rule changes).
+	if _puzzle != null and (not App.preferences.flag("guide_seen") or (_puzzle.k > 1 and not App.preferences.flag("guide_k2_seen"))):
 		_show_guide.call_deferred()
 
 
@@ -88,7 +99,12 @@ func go_back() -> void:
 	elif _hint_card != null:
 		_close_hint()
 	else:
-		App.router.go(App.DAILY if _daily else App.VILLAGE)
+		if _daily:
+			App.router.go(App.DAILY)
+		elif _pool != App.POOL:
+			App.router.go(App.DISTRICT, {"district": App.district_of_pool(_pool).id})
+		else:
+			App.router.go(App.VILLAGE)
 
 
 func _start_session() -> void:
@@ -98,8 +114,10 @@ func _start_session() -> void:
 	_session.changed.connect(_on_changed)
 	_session.conflicts_changed.connect(_on_conflicts)
 	_session.solved.connect(_on_solved)
-	_board.setup(_puzzle, App.board_theme(), App.piece_set(), "village")
+	var district := App.district_of_pool(_pool)
+	_board.setup(_puzzle, App.board_theme(), App.piece_set(), district.id if district != null and not _daily else "village")
 	_board.set_patterns(App.preferences.flag("region_patterns"))
+	_board.is_auto_mark = _session.is_auto_mark
 	_board.cell_tapped.connect(_session.tap)
 	_board.stroke_started.connect(_session.begin_stroke)
 	_board.cell_painted.connect(_session.paint)
@@ -160,14 +178,15 @@ func _on_changed(state: BoardState, cells: PackedInt32Array) -> void:
 func _on_conflicts(cells: PackedInt32Array) -> void:
 	_board.show_conflicts(cells if App.preferences.flag("show_conflicts") else PackedInt32Array())
 	if not cells.is_empty():
-		_status.text = "Two %s can't share a line or patch, or touch." % App.piece_set().plural
+		var plural := App.piece_set().plural
+		_status.text = ("Two %s can't share a line or patch, or touch." % plural) if _puzzle.k == 1 else ("Only %d %s per line and patch, and none may touch." % [_puzzle.k, plural])
 
 
 func _on_solved(perfect: bool) -> void:
 	_refresh_tools()
 	_board.celebrate()
 	UiFeedback.win()
-	var report := App.daily.complete(_day, perfect) if _daily else App.campaign.complete(_level, perfect)
+	var report := App.daily.complete(_day, perfect) if _daily else _campaign.complete(_level, perfect)
 	await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
 	if not is_inside_tree():
 		return
@@ -176,9 +195,9 @@ func _on_solved(perfect: bool) -> void:
 		panel = SolvedPanel.new(report, perfect, "Daily cleared!", _subtitle(), "CALENDAR")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.DAILY))
 	else:
-		var has_next := not App.campaign.is_last(_level)
+		var has_next := not _campaign.is_last(_level)
 		panel = SolvedPanel.new(report, perfect, "Level %d cleared!" % (_level + 1), _subtitle(), "NEXT LEVEL" if has_next else "")
-		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1}))
+		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1, "pool": _pool}))
 	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
 	_open_sheet(panel, false)
 
@@ -218,6 +237,7 @@ func _ask_hint() -> void:
 		_show_out_of_lamps()
 		return
 	_session.note_hint()
+	UiFeedback.play("hint", -5.0)
 	_active_hint = hint
 	_board.show_hint(hint)
 	_hint_card = HintCard.new(hint, _puzzle.k, App.piece_set().noun, App.piece_set().plural)
@@ -285,7 +305,11 @@ func _show_guide() -> void:
 	var panel := HowToPlay.new(App.board_theme(), App.piece_set(), _puzzle.k)
 	panel.done.connect(func() -> void: _sheet.dismiss())
 	_open_sheet(panel, true)
-	_sheet.closed.connect(func() -> void: App.preferences.set_value("guide_seen", true))
+	var k := _puzzle.k
+	_sheet.closed.connect(func() -> void:
+		App.preferences.set_value("guide_seen", true)
+		if k > 1:
+			App.preferences.set_value("guide_k2_seen", true))
 
 
 func _show_settings() -> void:
@@ -324,7 +348,11 @@ func _subtitle() -> String:
 	if _puzzle == null:
 		return ""
 	var grid := "%d×%d · %s" % [_puzzle.size, _puzzle.size, BAND_NAMES[clampi(_puzzle.band, 0, 4)]]
+	if _puzzle.k > 1:
+		grid += " · %d each" % _puzzle.k
 	if _daily:
 		var date := DailyPuzzles.date_of(_day)
 		return "%s %d · %s" % [MONTHS[date.month - 1], date.day, grid]
-	return "Village · Ch. %d · %s" % [App.campaign.chapter_of(_level), grid]
+	var district := App.district_of_pool(_pool)
+	var place := district.name.trim_prefix("Mosswick ") if district != null else "Village"
+	return "%s · Ch. %d · %s" % [place, _campaign.chapter_of(_level), grid]

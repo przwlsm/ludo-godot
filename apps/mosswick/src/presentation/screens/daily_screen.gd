@@ -106,7 +106,7 @@ func _actions() -> HBoxContainer:
 	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	play.disabled = solved or not App.daily.has_puzzles()
-	play.pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"daily": true}))
+	play.pressed.connect(func() -> void: App.play({"daily": true}))
 	if not play.disabled:
 		play.ready.connect(play.attract, CONNECT_ONE_SHOT)
 	row.add_child(play)

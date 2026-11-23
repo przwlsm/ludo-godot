@@ -21,6 +21,8 @@ const DEFAULTS := {
 	"music": true,
 	"onboarded": false,
 	"guide_seen": false,
+	"tutorial_done": false,
+	"guide_k2_seen": false,
 }
 const MAX_TEXT := 64
 
