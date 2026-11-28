@@ -3,10 +3,16 @@ extends RefCounted
 ## One puzzle: an N×N grid split into N regions. Every row, column and region
 ## holds K pieces, and no two pieces touch, not even diagonally (spec §2).
 ## Cells are numbered row by row: index = row * size + column. Immutable.
+##
+## A shaped board (a heart, a leaf...) switches some cells off: their region
+## is OFF, and they belong to no row, column or region and touch nothing, so
+## the rules and the solver never see them.
+
+const OFF := -1
 
 var size: int
 var k: int
-## Region id (0 .. size-1) of every cell.
+## Region id (0 .. size-1) of every cell, or OFF outside a shaped board.
 var regions: PackedInt32Array
 ## The piece cells of the unique solution, sorted. Empty while generating.
 var solution: PackedInt32Array
@@ -51,6 +57,16 @@ func column_of(cell: int) -> int:
 
 func region_of(cell: int) -> int:
 	return regions[cell]
+
+
+## True when the cell is part of the board (always, unless it is shaped).
+func is_on(cell: int) -> bool:
+	return cell >= 0 and cell < regions.size() and regions[cell] != OFF
+
+
+## True when some cells are switched off.
+func is_shaped() -> bool:
+	return regions.has(OFF)
 
 
 ## All rows, then all columns, then all regions.
@@ -113,33 +129,39 @@ func _build_units() -> void:
 	for r in size:
 		region_cells[r] = PackedInt32Array()
 	for cell in cell_count():
-		region_cells[regions[cell]].append(cell)
+		if is_on(cell):
+			region_cells[regions[cell]].append(cell)
 	for r in size:
 		var cells := PackedInt32Array()
 		for c in size:
-			cells.append(index(r, c))
+			if is_on(index(r, c)):
+				cells.append(index(r, c))
 		_units.append(PuzzleUnit.new(PuzzleUnit.ROW, r, cells))
 	for c in size:
 		var cells := PackedInt32Array()
 		for r in size:
-			cells.append(index(r, c))
+			if is_on(index(r, c)):
+				cells.append(index(r, c))
 		_units.append(PuzzleUnit.new(PuzzleUnit.COLUMN, c, cells))
 	for r in size:
 		_units.append(PuzzleUnit.new(PuzzleUnit.REGION, r, region_cells[r]))
 	_unit_of_cell.resize(cell_count())
 	for cell in cell_count():
-		_unit_of_cell[cell] = [_units[row_of(cell)], _units[size + column_of(cell)], _units[size * 2 + regions[cell]]]
+		_unit_of_cell[cell] = [_units[row_of(cell)], _units[size + column_of(cell)], _units[size * 2 + regions[cell]]] if is_on(cell) else []
 
 
 func _build_neighbours() -> void:
 	for cell in cell_count():
 		var found := PackedInt32Array()
+		if not is_on(cell):
+			_neighbours.append(found)  # an OFF cell touches nothing
+			continue
 		var row := row_of(cell)
 		var column := column_of(cell)
 		for dr in [-1, 0, 1]:
 			for dc in [-1, 0, 1]:
 				var r: int = row + dr
 				var c: int = column + dc
-				if (dr != 0 or dc != 0) and r >= 0 and r < size and c >= 0 and c < size:
+				if (dr != 0 or dc != 0) and r >= 0 and r < size and c >= 0 and c < size and is_on(index(r, c)):
 					found.append(index(r, c))
 		_neighbours.append(found)

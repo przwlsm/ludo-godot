@@ -5,6 +5,9 @@ class_name CellState
 const EMPTY := 0
 const MARK := 1
 const PIECE := 2
+## Not part of the board: a cell outside a shaped board's outline. Never
+## changes, never holds a piece, and no deduction looks at it.
+const OFF := 3
 
 
 ## The next state when the player taps a cell.

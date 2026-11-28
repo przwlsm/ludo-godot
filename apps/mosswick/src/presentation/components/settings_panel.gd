@@ -11,7 +11,7 @@ signal done
 const TOGGLES := [
 	["music", "music", "Music", "Soft village tunes."],
 	["sound", "lamp", "Sound effects", "Taps, leaves and cheers."],
-	["haptics", "sprout", "Vibration", "Feel taps, pandas, leaves, rule breaks and wins."],
+	["haptics", "sprout", "Vibration", "Feel taps, pieces, leaves, rule breaks and wins."],
 	["tap_places", "play", "Tap places a piece", "Taps switch between empty and piece; drag to lay leaves."],
 	["auto_mark", "leaf", "Auto leaves", "Placing a piece lays leaves where nothing else can go."],
 	["show_conflicts", "close", "Show rule breaks", "Highlight pieces that share a line or patch, or touch."],
@@ -19,7 +19,7 @@ const TOGGLES := [
 	["reduced_motion", "snow", "Reduced motion", "Calmer screens: no bouncing, waves or drifting motes."],
 ]
 const PRIVACY := "Guests: Mosswick keeps your progress, acorns and settings on this phone only and sends nothing anywhere. With an account: your email, keeper name, avatar and a copy of your save are stored on our server (Supabase) so you can restore them, plus your invite code, your friends and your daily puzzle times (friends see your name, avatar and times). Sign out or delete your account any time."
-const CREDITS := "Made for Mosswick. Fonts: Comfortaa and Nunito (SIL Open Font License). Red pandas, board and icons drawn for Mosswick."
+const CREDITS := "Made for Mosswick. Fonts: Comfortaa and Nunito (SIL Open Font License). Mosscaps, red pandas, board and icons drawn for Mosswick."
 
 var _swatches: Array[ThemeSwatch] = []
 var _info: Label
@@ -42,6 +42,8 @@ func _init() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(0, 760)
+	# On a short screen the list shrinks, so the title and close stay in view.
+	ready.connect(func() -> void: scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 640.0, 260.0, 760.0), CONNECT_ONE_SHOT)
 	TouchScroll.enable(scroll)
 	column.add_child(scroll)
 	var body := VBoxContainer.new()
@@ -50,6 +52,8 @@ func _init() -> void:
 	scroll.add_child(body)
 	for entry: Array in TOGGLES:
 		body.add_child(_toggle_row(entry[0], entry[1], entry[2], entry[3]))
+	if App.daily_reminder.available():
+		body.add_child(_toggle_row("reminders", "calendar", "Daily reminder", "One gentle note in the evening when today's puzzle is ready."))
 	body.add_child(_heading("Board theme"))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 12)

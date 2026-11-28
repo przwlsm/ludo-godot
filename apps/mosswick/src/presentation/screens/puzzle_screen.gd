@@ -12,6 +12,8 @@ const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 
 var _level := 0
 var _pool := App.POOL
+## A Weekend Garden puzzle (a shaped board from WeekendEvent.POOL).
+var _weekend := false
 var _campaign: Campaign
 var _daily := false
 var _day := -1
@@ -60,6 +62,15 @@ func setup(params: Dictionary) -> void:
 	if params.get("daily") == true:
 		_daily = true
 		_day = App.daily.today()
+		return
+	if params.get("weekend") == true and App.weekend.has_puzzles():
+		_weekend = true
+		_pool = WeekendEvent.POOL
+		_campaign = App.campaign_for(_pool)
+		var asked: Variant = params.get("level", -1)
+		var allowed := App.weekend.levels()
+		# Only this weekend's puzzles; anything else opens the first unsolved.
+		_level = asked if asked is int and allowed.has(asked) else maxi(App.weekend.next_level(), allowed[0])
 		return
 	var pool: Variant = params.get("pool", App.POOL)
 	var info := App.district_of_pool(pool) if pool is String else null
@@ -138,6 +149,8 @@ func go_back() -> void:
 			App.router.go(App.FRIENDS)
 		elif _daily:
 			App.router.go(App.DAILY)
+		elif _weekend:
+			App.router.go(App.VILLAGE)
 		elif _pool != App.POOL:
 			App.router.go(App.DISTRICT, {"district": App.district_of_pool(_pool).id})
 		else:
@@ -249,6 +262,7 @@ func _on_conflicts(cells: PackedInt32Array) -> void:
 
 func _on_solved(perfect: bool) -> void:
 	_refresh_tools()
+	_status.text = ""
 	_board.celebrate()
 	UiFeedback.win()
 	var taken := maxi(1, roundi(_seconds))
@@ -273,16 +287,48 @@ func _on_solved(perfect: bool) -> void:
 	if _daily:
 		panel = SolvedPanel.new(report, perfect, "Daily cleared!", _subtitle(), "CALENDAR")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.DAILY))
+	elif _weekend:
+		var next_level := App.weekend.next_level()
+		panel = SolvedPanel.new(report, perfect, "Weekend puzzle solved!", _subtitle(), "NEXT SHAPE" if next_level >= 0 else "BONUS")
+		panel.hide_share()
+		panel.next_pressed.connect(func() -> void:
+			if next_level >= 0:
+				App.router.go(App.PUZZLE, {"weekend": true, "level": next_level})
+			else:
+				App.router.go(App.VILLAGE))
 	else:
 		var has_next := not _campaign.is_last(_level)
 		panel = SolvedPanel.new(report, perfect, "Level %d cleared!" % (_level + 1), _subtitle(), "NEXT LEVEL" if has_next else "")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1, "pool": _pool}))
 	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
 	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
-	var next_building := App.restoration.next_building()
-	if not _daily and next_building != null and App.wallet.acorns >= next_building.cost:
-		panel.say("You have enough acorns to restore %s! Tap Home to do it." % next_building.name)
+	var goals := NextGoals.new(App.restoration.goal(), _puzzles_to_goal(), report, App.ad_rewards.can_double_gift(report.gift))
+	goals.double_gift_pressed.connect(func() -> void:
+		var extra: int = await App.ad_rewards.watch_to_double_gift(report.gift)
+		if extra > 0:
+			goals.gift_doubled(extra)
+			goals.update_goal(App.wallet.acorns, _puzzles_to_goal())
+		else:
+			goals.gift_ad_failed())
+	panel.add_extra(goals)
+	if App.ad_rewards.can_double(report):
+		panel.offer_double()
+		panel.double_pressed.connect(func() -> void:
+			var extra: int = await App.ad_rewards.watch_to_double(report)
+			if extra > 0:
+				panel.show_doubled(extra)
+				goals.update_goal(App.wallet.acorns, _puzzles_to_goal())
+			else:
+				panel.double_failed())
 	_open_sheet(panel, false)
+
+
+## About how many solves at this puzzle's band the next building still needs.
+func _puzzles_to_goal() -> int:
+	var goal := App.restoration.goal()
+	if goal.is_empty() or _puzzle == null:
+		return 0
+	return App.economy.puzzles_for(int(goal.cost) - int(goal.have), _puzzle.band)
 
 
 func _show_zen_result(taken: int, perfect: bool) -> void:
@@ -398,8 +444,17 @@ func _slide_in(control: Control) -> void:
 
 
 func _show_out_of_lamps() -> void:
-	var panel := OutOfLamps.new(App.wallet.lamps)
+	var panel := OutOfLamps.new(App.wallet.lamps, App.economy.lamps_per_ad if App.ad_rewards.can_give_lamp() else 0)
 	panel.done.connect(func() -> void: _sheet.dismiss())
+	panel.ad_pressed.connect(func() -> void:
+		var given: int = await App.ad_rewards.watch_for_lamp()
+		if given > 0:
+			_sheet.dismiss()
+			_refresh_tools()
+			_status.text = "+%d lamp! Tap the lamp for your hint." % given
+			UiFeedback.reward()
+		else:
+			panel.ad_failed())
 	panel.market_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	panel.friends_pressed.connect(func() -> void: App.router.go(App.FRIENDS))
 	_open_sheet(panel, true)
@@ -455,10 +510,14 @@ func _title() -> String:
 		return "Zen Garden"
 	if _challenge != null:
 		return "Challenge"
+	if _weekend:
+		return "Weekend Garden"
 	return "Daily puzzle" if _daily else "Level %d" % (_level + 1)
 
 
 func _place() -> String:
+	if _weekend:
+		return "the Weekend Garden"
 	var district := App.district_of_pool(_pool)
 	return district.name if district != null else "Mosswick Village"
 
@@ -476,6 +535,9 @@ func _subtitle() -> String:
 	if _daily:
 		var date := DailyPuzzles.date_of(_day)
 		return "%s %d · %s" % [MONTHS[date.month - 1], date.day, grid]
+	if _weekend:
+		var shape := App.weekend.shape()
+		return "%s · %d of %d · %s" % [shape.name if shape != null else "Shaped", App.weekend.levels().find(_level) + 1, WeekendEvent.PER_WEEKEND, grid]
 	var district := App.district_of_pool(_pool)
 	var place := district.name.trim_prefix("Mosswick ") if district != null else "Village"
 	return "%s · Ch. %d · %s" % [place, _campaign.chapter_of(_level), grid]

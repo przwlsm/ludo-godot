@@ -5,7 +5,7 @@ extends Control
 
 const PAGES := [
 	["home", "A letter and a brass key", "Grandma's cottage in Mosswick is yours. The whole village has gone quiet under the moss."],
-	["acorn", "Gardens full of puzzles", "Place one panda in every row, column and patch, never touching. Each solved garden earns acorns."],
+	["acorn", "Gardens full of puzzles", "Place one mosscap in every row, column and patch, never touching. Each solved garden earns acorns."],
 	["owl", "Barnaby lights the way", "Spend acorns to restore the village, one building at a time. Stuck? Barnaby the owl explains the next step."],
 ]
 

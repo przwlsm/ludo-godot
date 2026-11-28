@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mosswick piece options</title>
+<style>
+  :root { --page: #FFF6F1; --card: #FFFBF8; --line: #F3D9CA; --ink: #3A2A22; --soft: #7A5C4E; --forest: #3E6B40; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--soft); margin: 0 0 18px; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .controls button { font: inherit; font-weight: 700; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .controls button[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 16px; }
+  .card h2 { margin: 0; font-size: 20px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--forest); border-radius: 999px; padding: 2px 10px; margin-left: 6px; vertical-align: middle; }
+  .card p { margin: 6px 0 0; color: var(--soft); font-size: 15px; }
+  .card ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: var(--soft); }
+  svg.board { width: 100%; height: auto; display: block; margin-top: 12px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .row svg { width: 54px; height: 54px; background: #FBF3E2; border-radius: 10px; border: 1px solid var(--line); }
+  .row span { font-size: 13px; color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mosswick piece options</h1>
+  <p class="lead">Five pieces that aren't animals, each on the Storybook Paper board (6×6, solved, with a few leaf marks). Below each board: the same piece dressed for the districts.</p>
+  <div class="controls" role="group" aria-label="Faces">
+    <button type="button" id="faces-on" aria-pressed="true">With little faces</button>
+    <button type="button" id="faces-off" aria-pressed="false">No faces</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+// The example: one piece per row, column and patch, none touching.
+const REGIONS = ["aabbbc", "aabbcc", "dabecc", "ddeeec", "dffeee", "ffffee"];
+const SOLUTION = [[0, 1], [1, 3], [2, 5], [3, 0], [4, 2], [5, 4]];
+const LEAVES = [[0, 0], [1, 0], [2, 1], [0, 4], [5, 0], [5, 5]];
+const COLORS = { a: "#F2B0A0", b: "#F1D88E", c: "#A9D3B4", d: "#A8CBE8", e: "#CDB3E3", f: "#EDB0C4" };
+const INK = "#6B4A35";
+
+function face(cx, cy, s, dark) {
+  const e = dark || "#2E1E1A";
+  return `<g class="face"><ellipse cx="${cx - 7 * s}" cy="${cy}" rx="${2.6 * s}" ry="${3.2 * s}" fill="${e}"/>` +
+    `<ellipse cx="${cx + 7 * s}" cy="${cy}" rx="${2.6 * s}" ry="${3.2 * s}" fill="${e}"/>` +
+    `<circle cx="${cx - 6 * s}" cy="${cy - 1.3 * s}" r="${0.9 * s}" fill="#fff"/><circle cx="${cx + 8 * s}" cy="${cy - 1.3 * s}" r="${0.9 * s}" fill="#fff"/>` +
+    `<path d="M${cx - 3 * s} ${cy + 4.5 * s} Q${cx} ${cy + 7.5 * s} ${cx + 3 * s} ${cy + 4.5 * s}" fill="none" stroke="${e}" stroke-width="${1.6 * s}" stroke-linecap="round"/>` +
+    `<ellipse cx="${cx - 12 * s}" cy="${cy + 4 * s}" rx="${3.2 * s}" ry="${1.8 * s}" fill="#FF8FA8" opacity=".6"/>` +
+    `<ellipse cx="${cx + 12 * s}" cy="${cy + 4 * s}" rx="${3.2 * s}" ry="${1.8 * s}" fill="#FF8FA8" opacity=".6"/></g>`;
+}
+
+// Each piece is drawn in a 100×100 box. `look` picks a district variant.
+const PIECES = [
+  {
+    id: "mosscap", name: "Mosscaps", tag: "My pick",
+    pitch: "Little toadstools with mossy feet. The name says Moss; nothing like a cat or a crown.",
+    points: ["Cute without being an animal, so it reads as Mosswick's own", "Caps change per district: glowcap, starcap, ember cap", "Placing one can pop up with a tiny spore puff"],
+    looks: [["Village", "#D9534F", "#FFF6EA"], ["Observatory", "#4F5BB5", "#FFE9A8"], ["Lantern Garden", "#F0A030", "#FFF6C8"], ["Dragon Roost", "#8E3A8E", "#FFC0E0"]],
+    draw(look, faces) {
+      const [_, cap, dots] = look;
+      return `<ellipse cx="50" cy="90" rx="26" ry="6" fill="#5A3A20" opacity=".18"/>` +
+        `<path d="M30 88 Q50 78 70 88 Q60 94 50 93 Q40 94 30 88Z" fill="#7CC160"/>` +
+        `<path d="M36 52 Q34 80 38 88 Q50 92 62 88 Q66 80 64 52Z" fill="#FFF1DE" stroke="#8B5E3C" stroke-width="2.5"/>` +
+        `<path d="M10 54 Q12 18 50 14 Q88 18 90 54 Q70 62 50 60 Q30 62 10 54Z" fill="${cap}" stroke="#5E2A1A" stroke-width="3" stroke-linejoin="round"/>` +
+        `<circle cx="32" cy="34" r="6" fill="${dots}"/><circle cx="56" cy="26" r="7.5" fill="${dots}"/><circle cx="74" cy="42" r="5" fill="${dots}"/><circle cx="44" cy="48" r="3.8" fill="${dots}"/>` +
+        `<ellipse cx="40" cy="22" rx="9" ry="3.5" transform="rotate(-18 40 22)" fill="#fff" opacity=".35"/>` +
+        (faces ? face(50, 70, 1) : "");
+    },
+  },
+  {
+    id: "cottage", name: "Cottages", tag: "Fits the story",
+    pitch: "Tiny houses: you're planning the village. Each row, column and patch gets one home, and homes need space around them.",
+    points: ["The rules make sense in the world: neighbours need room", "Ties straight into restoring the village", "Less 'cute character', more cosy map"],
+    looks: [["Village", "#C8553D", "#FFF1DE"], ["Observatory", "#4F5BB5", "#EAE6FF"], ["Lantern Garden", "#E59A2F", "#FFF6E0"], ["Dragon Roost", "#7A3E6E", "#FFE6F2"]],
+    draw(look, faces) {
+      const [_, roof, wall] = look;
+      return `<ellipse cx="50" cy="91" rx="30" ry="5.5" fill="#5A3A20" opacity=".18"/>` +
+        `<rect x="66" y="16" width="9" height="20" rx="2" fill="#9C6440" stroke="#5E3119" stroke-width="2"/>` +
+        `<path d="M22 48 L22 86 Q50 92 78 86 L78 48Z" fill="${wall}" stroke="#6B4A35" stroke-width="2.6" stroke-linejoin="round"/>` +
+        `<path d="M10 52 L50 16 L90 52 Q70 56 50 55 Q30 56 10 52Z" fill="${roof}" stroke="#5E2A1A" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M18 49 Q30 44 40 48 Q34 52 24 52Z" fill="#7CC160"/>` +
+        `<path d="M43 86 L43 70 Q50 62 57 70 L57 86Z" fill="#8E5230" stroke="#5E3119" stroke-width="2"/>` +
+        (faces ? face(50, 62, 0.75) : `<circle cx="50" cy="40" r="5" fill="#FFE29A" stroke="#5E2A1A" stroke-width="2"/>`);
+    },
+  },
+  {
+    id: "bloom", name: "Blooms", tag: "",
+    pitch: "Flowers that open when you place them: planting the village garden, one bloom per bed.",
+    points: ["Lovely placing animation (petals unfold)", "Very calm and gentle", "Flowers are common in puzzle games, so less ownable"],
+    looks: [["Village", "#F49AB0", "#FFD45C"], ["Observatory", "#9DA8F0", "#FFF2A8"], ["Lantern Garden", "#F7B267", "#FFE58A"], ["Dragon Roost", "#C792EA", "#FFB3C7"]],
+    draw(look, faces) {
+      const [_, petal, middle] = look;
+      let petals = "";
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 72 - 90) * Math.PI / 180;
+        petals += `<ellipse cx="${50 + Math.cos(a) * 22}" cy="${48 + Math.sin(a) * 22}" rx="16" ry="18" transform="rotate(${i * 72} ${50 + Math.cos(a) * 22} ${48 + Math.sin(a) * 22})" fill="${petal}" stroke="#8E3A4A" stroke-width="2"/>`;
+      }
+      return `<ellipse cx="50" cy="91" rx="24" ry="5" fill="#5A3A20" opacity=".18"/>` +
+        `<path d="M50 70 Q48 82 50 90" stroke="#4F8F4A" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M50 82 Q36 74 30 82 Q40 88 50 84Z" fill="#7CC160"/>` + petals +
+        `<circle cx="50" cy="48" r="17" fill="${middle}" stroke="#A86A12" stroke-width="2.4"/>` +
+        (faces ? face(50, 47, 0.62) : "");
+    },
+  },
+  {
+    id: "sprout", name: "Sproutlings", tag: "",
+    pitch: "A seedling in a mound of soil. You're growing moss back into the village, one sprout per patch.",
+    points: ["Simple, readable shape at any size", "Grows a bigger leaf on a perfect solve", "The leaf mark would need to change (to a pebble)"],
+    looks: [["Village", "#7CC160", "#9C6440"], ["Observatory", "#7DB8E8", "#5B5F8E"], ["Lantern Garden", "#E8C14A", "#9C6440"], ["Dragon Roost", "#E07A5F", "#6E4A5E"]],
+    draw(look, faces) {
+      const [_, leaf, soil] = look;
+      return `<ellipse cx="50" cy="91" rx="28" ry="5.5" fill="#5A3A20" opacity=".18"/>` +
+        `<path d="M50 54 Q48 40 50 30" stroke="#3E7A38" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M50 34 Q30 14 14 26 Q26 44 50 36Z" fill="${leaf}" stroke="#2F5E2C" stroke-width="2.5" stroke-linejoin="round"/>` +
+        `<path d="M50 30 Q68 8 86 18 Q76 40 50 32Z" fill="${leaf}" stroke="#2F5E2C" stroke-width="2.5" stroke-linejoin="round"/>` +
+        `<path d="M14 88 Q16 52 50 50 Q84 52 86 88 Q50 94 14 88Z" fill="${soil}" stroke="#4A2C1A" stroke-width="3" stroke-linejoin="round"/>` +
+        `<circle cx="30" cy="80" r="2.4" fill="#000" opacity=".15"/><circle cx="70" cy="78" r="2" fill="#000" opacity=".15"/>` +
+        (faces ? face(50, 70, 0.9, "#2A1A12") : "");
+    },
+  },
+  {
+    id: "glimmer", name: "Glimmers", tag: "",
+    pitch: "Little glowing will-o'-wisps, the fireflies that already drift over the village, now on the board.",
+    points: ["Glow looks magical in the dusk districts", "Reuses the village fireflies", "Close to 'lantern' ideas, and Mothwick is a lantern game: keep it soft"],
+    looks: [["Village", "#FFD25C", "#FFF4C2"], ["Observatory", "#9FC2FF", "#EAF2FF"], ["Lantern Garden", "#FFB65C", "#FFEBC8"], ["Dragon Roost", "#FF8FB1", "#FFE3EC"]],
+    draw(look, faces) {
+      const [_, glow, core] = look;
+      return `<circle cx="50" cy="50" r="40" fill="${glow}" opacity=".28"/><circle cx="50" cy="50" r="31" fill="${glow}" opacity=".35"/>` +
+        `<ellipse cx="30" cy="32" rx="12" ry="7" transform="rotate(-30 30 32)" fill="#fff" opacity=".75" stroke="#B9A9D9" stroke-width="1.5"/>` +
+        `<ellipse cx="70" cy="32" rx="12" ry="7" transform="rotate(30 70 32)" fill="#fff" opacity=".75" stroke="#B9A9D9" stroke-width="1.5"/>` +
+        `<circle cx="50" cy="52" r="23" fill="${core}" stroke="${glow}" stroke-width="4"/>` +
+        `<ellipse cx="42" cy="42" rx="7" ry="4" transform="rotate(-25 42 42)" fill="#fff" opacity=".8"/>` +
+        (faces ? face(50, 54, 0.8, "#4A3A2A") : "");
+    },
+  },
+];
+
+function leafMark(x, y, s) {
+  return `<g transform="translate(${x} ${y}) scale(${s / 20})" opacity=".5"><path d="M-8 8 C-9.5 -2 -2 -9.5 9 -9 C9.5 2 2 9.5 -8 8 Z" fill="${INK}"/><path d="M-6.5 6.5 L4.5 -4.5" stroke="#FBF3E2" stroke-width="1.6" stroke-linecap="round"/></g>`;
+}
+
+function board(piece, faces) {
+  const cell = 52, pad = 10, size = cell * 6 + pad * 2;
+  let out = `<svg class="board" viewBox="0 0 ${size} ${size}" role="img" aria-label="${piece.name} on a solved 6 by 6 board">`;
+  out += `<rect width="${size}" height="${size}" rx="12" fill="#EED9B6"/><rect x="${pad}" y="${pad}" width="${cell * 6}" height="${cell * 6}" fill="#FBF3E2"/>`;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++)
+    out += `<rect x="${pad + c * cell}" y="${pad + r * cell}" width="${cell + .5}" height="${cell + .5}" fill="${COLORS[REGIONS[r][c]]}" opacity=".78"/>`;
+  out += `<g stroke="${INK}" stroke-opacity=".16">`;
+  for (let k = 1; k < 6; k++) out += `<path d="M${pad + k * cell} ${pad}V${pad + cell * 6}M${pad} ${pad + k * cell}H${pad + cell * 6}"/>`;
+  out += `</g><g stroke="${INK}" stroke-width="3.4" stroke-linecap="round">`;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+    if (c < 5 && REGIONS[r][c] !== REGIONS[r][c + 1]) out += `<path d="M${pad + (c + 1) * cell} ${pad + r * cell}V${pad + (r + 1) * cell}"/>`;
+    if (r < 5 && REGIONS[r][c] !== REGIONS[r + 1][c]) out += `<path d="M${pad + c * cell} ${pad + (r + 1) * cell}H${pad + (c + 1) * cell}"/>`;
+  }
+  out += `</g><rect x="${pad}" y="${pad}" width="${cell * 6}" height="${cell * 6}" fill="none" stroke="${INK}" stroke-width="4.5" rx="2"/>`;
+  if (piece.id !== "sprout") for (const [r, c] of LEAVES) out += leafMark(pad + (c + .5) * cell, pad + (r + .5) * cell, cell * .4);
+  else for (const [r, c] of LEAVES) out += `<circle cx="${pad + (c + .5) * cell}" cy="${pad + (r + .5) * cell}" r="${cell * .13}" fill="${INK}" opacity=".45"/>`;
+  for (const [r, c] of SOLUTION)
+    out += `<g transform="translate(${pad + c * cell + cell * .04} ${pad + r * cell + cell * .04}) scale(${cell * .92 / 100})">${piece.draw(piece.looks[0], faces)}</g>`;
+  return out + `</svg>`;
+}
+
+function render(faces) {
+  document.getElementById("grid").innerHTML = PIECES.map((piece) => `
+    <article class="card">
+      <h2>${piece.name}${piece.tag ? `<span class="tag">${piece.tag}</span>` : ""}</h2>
+      <p>${piece.pitch}</p>
+      ${board(piece, faces)}
+      <div class="row">${piece.looks.map((look) => `<svg viewBox="0 0 100 100" role="img" aria-label="${piece.name}: ${look[0]}">${piece.draw(look, faces)}</svg>`).join("")}<span>${piece.looks.map((l) => l[0]).join(" · ")}</span></div>
+      <ul>${piece.points.map((p) => `<li>${p}</li>`).join("")}</ul>
+    </article>`).join("");
+}
+
+for (const [id, on] of [["faces-on", true], ["faces-off", false]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    document.getElementById("faces-on").setAttribute("aria-pressed", String(on));
+    document.getElementById("faces-off").setAttribute("aria-pressed", String(!on));
+    render(on);
+  });
+}
+render(true);
+</script>
+</body>
+</html>

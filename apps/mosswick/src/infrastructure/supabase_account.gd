@@ -136,6 +136,10 @@ func friends_daily(day: int) -> NetReply:
 	return await _rpc("friends_daily", {"p_day": day})
 
 
+func friends_week(day: int) -> NetReply:
+	return await _rpc("friends_week", {"p_day": day})
+
+
 ## Calls a database function (supabase/migrations: invites). data is the
 ## answer when it is an object, else {}.
 func _rpc(function_name: String, args: Dictionary) -> NetReply:

@@ -66,6 +66,13 @@ func _run() -> void:
 		last = await gateway.add_friend("Z%sQX" % ("%03d" % (i + 300)).replace("0", "A").replace("1", "B"))
 	_expect(last != null and last.ok() and last.data.get("result") == "slow", "wrong codes stop after 20 a day: %s" % (last.data if last != null else null))
 
+	var today := int(Time.get_unix_time_from_system()) / 86400
+	var posted: NetReply = await gateway.post_daily_time(today, 125)
+	_expect(posted.ok(), "a daily time is posted")
+	var league: NetReply = await DailyFriends.new(gateway, MemoryStore.new()).week_board(today)
+	var mine: Array = league.data.rows.filter(func(row: Dictionary) -> bool: return row.me) if league.ok() else []
+	_expect(mine.size() == 1 and mine[0].days == 1 and mine[0].seconds == 125, "the weekly league shows this week's solve: %s" % (league.data if league.ok() else league.message))
+
 	var again: NetReply = await SupabaseAccount.new(client, SupabaseSession.new(client, MemoryStore.new(), clock)).sign_up(email, "Someone Else")
 	_expect(again.message == Account.EMAIL_TAKEN, "a taken email is refused: " + again.message)
 

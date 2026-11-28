@@ -102,5 +102,7 @@ Friends screen and is added as a friend instead, with no lamps. The Daily screen
 - Google Play allows rewarding invites. Never tie a reward to ratings or reviews.
 - **Account deletion** is in the app (Account → Delete account), through the Edge Function
   `supabase/functions/delete-account` (deploy it: `supabase functions deploy delete-account`).
-  Google Play also wants a **web link** for deletion requests; put one in the store listing.
-- Update the privacy policy to match the Settings privacy text.
+  The web way is `site/delete-account.html` (code by email, then delete), with the privacy
+  policy beside it in `site/privacy.html`. Publish the folder on GitHub Pages (`site/README.md`)
+  and put both links in Play Console (Privacy policy; Data safety → Delete account URL).
+- Keep `site/privacy.html` matching the Settings privacy text and the Data safety form.

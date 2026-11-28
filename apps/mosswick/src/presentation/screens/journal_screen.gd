@@ -19,11 +19,11 @@ func _ready() -> void:
 	_frame = frame
 	frame.header.lamps_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	add_child(frame)
-	var ribbon := Ribbon.new("PANDA JOURNAL", Tones.WOOD, 96, Fonts.HEADING)
+	var ribbon := Ribbon.new("VILLAGE JOURNAL", Tones.WOOD, 96, Fonts.HEADING)
 	frame.body.add_child(ribbon)
 	ribbon.ready.connect(ribbon.unfurl.bind(0.15), CONNECT_ONE_SHOT)
 	frame.body.add_child(_record())
-	frame.body.add_child(SectionTitle.new("sprout", "Companions", "%d family" % App.piece_sets().size()))
+	frame.body.add_child(SectionTitle.new("sprout", "Companions", ("%d families" if App.piece_sets().size() != 1 else "%d family") % App.piece_sets().size()))
 	for pieces: PieceSet in App.piece_sets():
 		frame.body.add_child(_companion(pieces))
 	frame.body.add_child(SectionTitle.new("star", "Outfits", "%d / %d" % [App.achievements.outfits().size(), Outfits.ORDER.size()]))
@@ -103,7 +103,7 @@ func _companion(pieces: PieceSet) -> PanelContainer:
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_theme_constant_override("separation", 6)
 	texts.add_child(UiTheme.label(pieces.display_name, Fonts.HEADING, Palette.INK, true, 700))
-	var note := UiTheme.label("Each district dresses them up: a scarf in the village, a nightcap on the hill.", Fonts.TINY, Palette.INK_SOFT, false, 600)
+	var note := UiTheme.label(pieces.blurb, Fonts.TINY, Palette.INK_SOFT, false, 600)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(note)
 	row.add_child(texts)

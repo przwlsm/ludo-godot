@@ -3,6 +3,7 @@
   "name": "Red Pandas",
   "noun": "panda",
   "plural": "pandas",
+  "blurb": "Each district dresses them up: a scarf in the village, a nightcap on the hill.",
   "folder": "res://assets/pieces/red_panda",
   "tail": "tail.svg",
   "body": "body.svg",

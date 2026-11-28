@@ -23,7 +23,8 @@ func _init(puzzle: Puzzle) -> void:
 	var last_row := PackedInt32Array()
 	last_row.resize(_n)
 	for cell in puzzle.cell_count():
-		last_row[puzzle.regions[cell]] = maxi(last_row[puzzle.regions[cell]], puzzle.row_of(cell))
+		if puzzle.is_on(cell):
+			last_row[puzzle.regions[cell]] = maxi(last_row[puzzle.regions[cell]], puzzle.row_of(cell))
 	for r in _n:
 		_regions_ending.append(PackedInt32Array())
 	for region in _n:
@@ -75,7 +76,7 @@ func _place(r: int, start: int, left: int, previous_mask: int, row_mask: int) ->
 		if row_mask & (bit >> 1):
 			continue
 		var region := _puzzle.regions[r * _n + c]
-		if _column_count[c] >= _k or _region_count[region] >= _k:
+		if region == Puzzle.OFF or _column_count[c] >= _k or _region_count[region] >= _k:
 			continue
 		_column_count[c] += 1
 		_region_count[region] += 1

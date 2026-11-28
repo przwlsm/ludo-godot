@@ -10,7 +10,7 @@ const KEY := "preferences"
 ## key -> default. The default's type is the only type accepted.
 const DEFAULTS := {
 	"board_theme": "Storybook Paper",
-	"piece_set": "red_panda",
+	"piece_set": "mosscap",
 	"tap_places": false,
 	"auto_mark": true,
 	"show_conflicts": true,
@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"haptics": true,
 	"sound": true,
 	"music": true,
+	"reminders": true,
 	"onboarded": false,
 	"guide_seen": false,
 	"tutorial_done": false,

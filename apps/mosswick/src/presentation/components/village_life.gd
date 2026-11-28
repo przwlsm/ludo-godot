@@ -32,7 +32,7 @@ func _init(restored: int, outfit: String) -> void:
 		view.size = Vector2(PANDA, PANDA)
 		view.pivot_offset = Vector2(PANDA / 2.0, PANDA)
 		view.mouse_filter = Control.MOUSE_FILTER_STOP
-		view.accessibility_name = "A village panda"
+		view.accessibility_name = "A villager"
 		view.gui_input.connect(_on_panda_input.bind(view))
 		add_child(view)
 		_walkers.append({"view": view, "x": -1.0, "target": 0.0, "wait": _rng.randf_range(0.2, 2.5), "dir": 1.0, "step": _rng.randf() * TAU})

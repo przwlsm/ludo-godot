@@ -7,6 +7,7 @@ const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
 
 var _frame: HubFrame
 var _sheet: Sheet
+var _gift: CandyButton
 
 
 func _ready() -> void:
@@ -18,6 +19,12 @@ func _ready() -> void:
 	hero.play_pressed.connect(func() -> void: App.play())
 	frame.body.add_child(hero)
 	hero.add_child(_daily_badge())
+	if App.week_gifts.ready():
+		_gift = _gift_badge()
+		hero.add_child(_gift)
+		App.week_gifts.changed.connect(_on_gift_collected)
+	if App.weekend.active():
+		frame.body.add_child(WeekendCard.new())
 	frame.body.add_child(_invite_banner())
 	frame.body.add_child(_restore_section())
 	frame.body.add_child(_districts_section())
@@ -60,6 +67,27 @@ func _daily_badge() -> CandyButton:
 	badge.position = Vector2(24, 24)
 	badge.pressed.connect(func() -> void: App.router.go(App.DAILY))
 	return badge
+
+
+## Today's gift, when it waits uncollected: under the daily badge.
+func _gift_badge() -> CandyButton:
+	var badge := CandyButton.new("Gift ready", Tones.HONEY, "chest", 76)
+	badge.font_size = Fonts.TINY + 1
+	badge.custom_minimum_size.x = Fonts.display(700).get_string_size("Gift ready", HORIZONTAL_ALIGNMENT_LEFT, -1, badge.font_size).x + 120
+	badge.size = badge.custom_minimum_size
+	badge.position = Vector2(24, 112)
+	badge.pressed.connect(func() -> void: _frame.open_week_gift())
+	return badge
+
+
+func _on_gift_collected() -> void:
+	if _gift != null and is_instance_valid(_gift):
+		_gift.hide()
+
+
+func _exit_tree() -> void:
+	if App.week_gifts.changed.is_connected(_on_gift_collected):
+		App.week_gifts.changed.disconnect(_on_gift_collected)
 
 
 ## Invite friends for lamps: a slim card under the scene.

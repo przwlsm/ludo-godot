@@ -64,6 +64,17 @@ var store: KeyValueStore
 var clock: Clock
 var preferences: Preferences
 var economy: EconomyRules
+## Rewarded ads: AdMob once its plugin is set up; a demo in debug builds.
+var ads: RewardedAds
+var ad_rewards: AdRewards
+var gift_box: GiftBox
+var week_gifts: WeekGifts
+## Weekend Garden: shaped-board puzzles on Saturdays and Sundays.
+var weekend: WeekendEvent
+var _shapes: Array[BoardShape] = []
+## Local notifications: an Android plugin once added; none until then.
+var reminders: Reminders
+var daily_reminder: DailyReminder
 var wallet: Wallet
 var progress: Progress
 var campaign: Campaign
@@ -84,7 +95,7 @@ var daily_friends: DailyFriends
 var achievement_sync := AchievementSync.new()
 
 ## The save keys an account backs up (never the session itself).
-const BACKUP_KEYS := ["progress", "wallet", "restoration", "daily", "daily_lamp", "preferences", "profile", "achievements", "techniques"]
+const BACKUP_KEYS := ["progress", "wallet", "restoration", "daily", "daily_lamp", "preferences", "profile", "achievements", "techniques", "gift_box", "week_gifts", "weekend"]
 
 var _board_themes: Array = []
 var _piece_sets: Array = []
@@ -108,6 +119,9 @@ func _init() -> void:
 	_bank = FilePuzzleBank.new()
 	billing = OfflineBilling.new()
 	zen = ZenGarden.new(SecureRandom.new())
+	ads = DemoRewardedAds.new() if OS.is_debug_build() else RewardedAds.new()
+	_shapes = BoardShape.list_from(Catalog.read_json("res://data/shapes.json"))
+	reminders = Reminders.new()
 	# Accounts: Supabase when res://supabase.cfg names a project, else offline.
 	var server := SupabaseSettings.load_active()
 	_gateway = AccountGateway.new()
@@ -135,10 +149,19 @@ func _build_services() -> void:
 	preferences = Preferences.new(store)
 	wallet = Wallet.new(store, economy.start_lamps)
 	progress = Progress.new(store)
+	gift_box = GiftBox.new(store, wallet, SecureRandom.new(), economy)
+	ad_rewards = AdRewards.new(ads, wallet, store, clock, economy, gift_box)
+	week_gifts = WeekGifts.new(store, clock, wallet, economy)
 	campaign = Campaign.new(POOL, _bank, progress, wallet, economy)
+	campaign.gift_box = gift_box
 	_campaigns = {POOL: campaign}
 	daily = DailyPuzzles.new(store, clock, wallet, economy, _bank, DAILY_POOL, int(Time.get_time_zone_from_system().get("bias", 0)))
+	daily.gift_box = gift_box
 	daily.refresh()
+	weekend = WeekendEvent.new(store, daily.today, progress, wallet, economy, _shapes, _bank.level_count(WeekendEvent.POOL))
+	daily_reminder = DailyReminder.new(reminders, preferences, daily)
+	daily.changed.connect(daily_reminder.refresh)
+	daily_reminder.refresh()
 	restoration = Restoration.new(store, wallet, Building.list_from(Catalog.read_json("res://data/buildings.json")))
 	var strategies: Array[HintStrategy] = [MistakeHint.new(), DeductionHint.new(HumanSolver.standard()), RevealHint.new()]
 	hints = HintService.new(strategies, wallet)
@@ -180,6 +203,8 @@ func _notification(what: int) -> void:
 func _on_preference(key: String) -> void:
 	if key == "music" and music != null:
 		music.follow()
+	if key == "reminders":
+		daily_reminder.refresh()
 
 
 ## A cloud save came down: rebuild the services from it and start fresh.
@@ -332,9 +357,15 @@ func store_link(invite_code := "") -> String:
 func campaign_for(pool: String) -> Campaign:
 	if _campaigns.has(pool):
 		return _campaigns[pool]
+	if pool == WeekendEvent.POOL:
+		var shaped := Campaign.new(pool, _bank, progress, wallet, economy)
+		shaped.gift_box = gift_box
+		_campaigns[pool] = shaped
+		return shaped
 	for info in _districts:
 		if info.pool == pool and pool != "":
 			var made := Campaign.new(pool, _bank, progress, wallet, economy)
+			made.gift_box = gift_box
 			_campaigns[pool] = made
 			return made
 	return campaign

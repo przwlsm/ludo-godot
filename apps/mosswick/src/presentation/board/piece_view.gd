@@ -1,9 +1,10 @@
 class_name PieceView
 extends Control
-## One puzzle piece (a red panda by default) that feels alive: it pops in with
-## a squash, breathes, blinks now and then, wags its tail, wiggles with a
-## worried face on a rule break and jumps for joy when the puzzle is solved.
-## All idle motion stops when the player asks for reduced motion.
+## One puzzle piece (a mosscap by default) that feels alive, with calm,
+## clean motion: it grows up out of the tile with a soft puff of spores,
+## breathes, blinks now and then, sways its sprout, gives a small shake on a
+## rule break and a light lift when the puzzle is solved. All idle motion
+## stops when the player asks for reduced motion.
 
 const BLINK_MIN := 2.5
 const BLINK_MAX := 6.0
@@ -22,6 +23,12 @@ var _squash := Vector2.ONE
 var _lift := 0.0
 var _rng := RandomNumberGenerator.new()  # idle timing only; never game logic
 var _calm := true
+## The spore puff: progress 0..1 (negative when none), and each spore's
+## [sideways start, rise speed, size, sway phase].
+var _spore := -1.0
+var _spores: Array[PackedFloat32Array] = []
+const SPORES := 7
+const SPORE_COLOUR := Color(0.96, 0.98, 0.86)
 
 
 func _init(p_pieces: PieceSet, p_district := "village") -> void:
@@ -49,55 +56,67 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Pops up out of the tile.
+## Grows up out of the tile and lets go a soft puff of spores.
 func appear() -> void:
 	if not _calm:
 		return
-	_squash = Vector2(0.2, 0.2)
+	_squash = Vector2(0.8, 0.0)
+	modulate.a = 0.0
 	var tween := create_tween()
-	tween.tween_method(_set_squash, Vector2(0.2, 0.2), Vector2(1.18, 0.86), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_method(_set_squash, Vector2(1.18, 0.86), Vector2(0.92, 1.08), 0.1)
-	tween.tween_method(_set_squash, Vector2(0.92, 1.08), Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_set_squash, Vector2(0.8, 0.0), Vector2(1.0, 1.03), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(self, "modulate:a", 1.0, 0.16)
+	tween.tween_method(_set_squash, Vector2(1.0, 1.03), Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	puff(0.08)
 	mood = "hi"
-	tween.tween_interval(0.5)
+	tween.tween_interval(0.35)
 	tween.tween_callback(_settle)
 
 
-## Shrinks back into the tile, then frees itself.
+## Sinks back into the tile and fades, then frees itself.
 func vanish() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not _calm:
 		queue_free()
 		return
 	var tween := create_tween()
-	tween.tween_method(_set_squash, _squash, Vector2(1.15, 0.7), 0.07)
-	tween.tween_method(_set_squash, Vector2(1.15, 0.7), Vector2(0.05, 0.05), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_method(_set_squash, _squash, Vector2(0.85, 0.0), 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(self, "modulate:a", 0.0, 0.18)
 	tween.tween_callback(queue_free)
 
 
-## A rule break: a worried face and a little shake.
+## A rule break: a worried face and a small, quick shake.
 func worry(on: bool) -> void:
 	mood = "hmm" if on else "calm"
 	if on and _calm:
 		var tween := create_tween()
-		for i in 4:
-			tween.tween_property(self, "rotation", 0.14 * (1 if i % 2 == 0 else -1), 0.05)
-		tween.tween_property(self, "rotation", 0.0, 0.08)
+		for i in 3:
+			tween.tween_property(self, "rotation", 0.06 * (1 if i % 2 == 0 else -1), 0.045).set_trans(Tween.TRANS_SINE)
+		tween.tween_property(self, "rotation", 0.0, 0.06).set_trans(Tween.TRANS_SINE)
 
 
-## Jumps with joy after `delay`.
+## A light lift and a puff of spores after `delay`, for a solved puzzle.
 func cheer(delay := 0.0) -> void:
 	mood = "yay"
 	if not _calm:
 		return
 	var tween := create_tween()
 	tween.tween_interval(delay)
-	tween.tween_method(_set_squash, Vector2.ONE, Vector2(1.15, 0.85), 0.08)
-	tween.tween_method(_set_lift, 0.0, 1.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_method(_set_squash, Vector2(1.15, 0.85), Vector2(0.9, 1.12), 0.2)
-	tween.tween_method(_set_lift, 1.0, 0.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_method(_set_squash, Vector2(0.9, 1.12), Vector2.ONE, 0.2)
-	tween.tween_method(_set_squash, Vector2(1.1, 0.9), Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_set_lift, 0.0, 0.45, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_set_lift, 0.45, 0.0, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	puff(delay + 0.1)
+
+
+## A few spores drift up from the foot and fade, after `delay`.
+func puff(delay := 0.0) -> void:
+	if not _calm:
+		return
+	_spores.clear()
+	for i in SPORES:
+		_spores.append(PackedFloat32Array([_rng.randf_range(-0.32, 0.32), _rng.randf_range(0.5, 1.0), _rng.randf_range(0.016, 0.03), _rng.randf() * TAU]))
+	var tween := create_tween()
+	tween.tween_interval(delay)
+	tween.tween_method(_set_spore, 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void: _spore = -1.0)
 
 
 func _draw() -> void:
@@ -123,11 +142,26 @@ func _draw() -> void:
 	var extra := pieces.accessory(district)
 	if extra != null:
 		draw_texture_rect(extra, box, false)
+	if _spore >= 0.0:
+		_draw_spores(s, foot)
+
+
+func _draw_spores(s: float, foot: Vector2) -> void:
+	var t := _spore
+	var alpha := clampf(t * 6.0, 0.0, 1.0) * (1.0 - t) * 0.8
+	for seed in _spores:
+		var at := foot + Vector2(seed[0] * s + sin(seed[3] + t * 5.0) * s * 0.03, -s * 0.08 - t * seed[1] * s * 0.7)
+		Smooth.circle(self, at, s * seed[2] * (1.0 - t * 0.4), Color(SPORE_COLOUR, alpha))
 
 
 func _settle() -> void:
 	if mood == "hi":
 		mood = "calm"
+
+
+func _set_spore(value: float) -> void:
+	_spore = value
+	queue_redraw()
 
 
 func _set_squash(value: Vector2) -> void:

@@ -119,5 +119,12 @@ func friends_daily(_day: int) -> NetReply:
 	return _offline()
 
 
+## This week's league among the player and friends (the week holding `day`,
+## Monday to Sunday): data {"friends": int, "week_start": int, "rows":
+## [{"name", "avatar", "days", "seconds", "me"}]} (untrusted shape).
+func friends_week(_day: int) -> NetReply:
+	return _offline()
+
+
 func _offline() -> NetReply:
 	return NetReply.unavailable("Accounts aren't switched on in this build.")

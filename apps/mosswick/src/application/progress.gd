@@ -12,6 +12,7 @@ var _store: KeyValueStore
 var _solved := {}  # pool -> {level: true}
 var _perfect := {}  # pool -> {level: true}
 var _stars := {}  # pool -> {level: 1..3}
+var _best := {}  # pool -> {level: seconds}
 
 
 func _init(store: KeyValueStore) -> void:
@@ -20,6 +21,7 @@ func _init(store: KeyValueStore) -> void:
 	_solved = _read_sets(saved.get("solved"))
 	_perfect = _read_sets(saved.get("perfect"))
 	_stars = _read_stars(saved.get("stars"))
+	_best = _read_levels(saved.get("best"), 1, 86400)
 
 
 func is_solved(pool: String, level: int) -> bool:
@@ -75,6 +77,22 @@ func next_level(pool: String, level_count: int) -> int:
 	return maxi(0, level_count - 1)
 
 
+## The fastest solve of a level in seconds, or 0 when none was timed.
+func best_time(pool: String, level: int) -> int:
+	return int(_best.get(pool, {}).get(level, 0))
+
+
+## Keeps `seconds` when it beats the level's best. Returns the best before.
+func record_time(pool: String, level: int, seconds: int) -> int:
+	var before := best_time(pool, level)
+	if seconds <= 0 or seconds > 86400 or level < 0 or level >= MAX_LEVELS or not _valid_pool(pool):
+		return before
+	if before == 0 or seconds < before:
+		_best.get_or_add(pool, {})[level] = seconds
+		_save()
+	return before
+
+
 ## Records a solve (keeping the best stars). Returns true the first time
 ## this level is solved.
 func record(pool: String, level: int, perfect: bool, star_count := 0) -> bool:
@@ -91,13 +109,8 @@ func record(pool: String, level: int, perfect: bool, star_count := 0) -> bool:
 
 
 func _save() -> void:
-	var stars_out := {}
-	for pool: String in _stars:
-		var levels := {}
-		for level: int in _stars[pool]:
-			levels[str(level)] = _stars[pool][level]
-		stars_out[pool] = levels
-	_store.save_dict(KEY, {"solved": _write_sets(_solved), "perfect": _write_sets(_perfect), "stars": stars_out})
+	var stars_out := _write_levels(_stars)
+	_store.save_dict(KEY, {"solved": _write_sets(_solved), "perfect": _write_sets(_perfect), "stars": stars_out, "best": _write_levels(_best)})
 	changed.emit()
 
 
@@ -116,6 +129,11 @@ func _read_sets(value: Variant) -> Dictionary:
 
 ## {pool: {"level": stars}}, keeping only sane levels and 1..3 stars.
 func _read_stars(value: Variant) -> Dictionary:
+	return _read_levels(value, 1, 3)
+
+
+## {pool: {"level": number}} as saved, keeping sane levels and numbers in range.
+func _read_levels(value: Variant, low: int, high: int) -> Dictionary:
 	var out := {}
 	if not value is Dictionary:
 		return out
@@ -127,10 +145,20 @@ func _read_stars(value: Variant) -> Dictionary:
 		for key: Variant in levels:
 			if key is String and key.is_valid_int() and key.length() <= 6:
 				var level: int = key.to_int()
-				var count := SafeRead.int_in(levels, key, 0, 0, 3)
-				if level >= 0 and level < MAX_LEVELS and count > 0:
-					kept[level] = count
+				var number := SafeRead.int_in(levels, key, 0, 0, high)
+				if level >= 0 and level < MAX_LEVELS and number >= low:
+					kept[level] = number
 		out[pool] = kept
+	return out
+
+
+func _write_levels(numbers: Dictionary) -> Dictionary:
+	var out := {}
+	for pool: String in numbers:
+		var levels := {}
+		for level: int in numbers[pool]:
+			levels[str(level)] = numbers[pool][level]
+		out[pool] = levels
 	return out
 
 

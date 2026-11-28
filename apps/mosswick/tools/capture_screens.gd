@@ -23,9 +23,12 @@ func _ready() -> void:
 		["s5-daily", App.DAILY, {}],
 		["s6-market", App.MARKET, {}],
 		["s7-journal", App.JOURNAL, {}],
+		["s11-friends", App.FRIENDS, {}],
+		["s12-account", App.ACCOUNT, {}],
 	]:
 		App.router.go(entry[1], entry[2])
 		await _wait(1.3)
+		await _close_news()
 		await _shot(entry[0])
 	App.router.go(App.VILLAGE)
 	await _wait(1.2)
@@ -45,6 +48,13 @@ func _ready() -> void:
 	await _wait(1.2)
 	await _shot("s10-lamps")
 	get_tree().quit()
+
+
+## Closes a news card (today's gift, achievements) so the screen shows.
+func _close_news() -> void:
+	var screen: Variant = App.router._current
+	if "_frame" in screen and screen._frame != null and screen._frame.close_sheet():
+		await _wait(0.6)
 
 
 func _wait(seconds: float) -> void:

@@ -20,6 +20,8 @@ func _ready() -> void:
 	_frame.body.add_child(_actions())
 	if App.account.configured():
 		_frame.body.add_child(FriendTimes.new(App.daily.today()))
+		if App.account.signed_in():
+			_frame.body.add_child(FriendLeague.new(App.daily.today()))
 	_frame.body.add_child(_milestones())
 	_frame.rise_in()
 

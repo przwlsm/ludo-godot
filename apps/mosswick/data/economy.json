@@ -41,5 +41,61 @@
       28,
       250
     ]
-  ]
+  ],
+  "gift_every": 5,
+  "gift_table": [
+    [
+      50,
+      "acorns",
+      30
+    ],
+    [
+      25,
+      "acorns",
+      60
+    ],
+    [
+      20,
+      "lamps",
+      1
+    ],
+    [
+      5,
+      "lamps",
+      3
+    ]
+  ],
+  "ad_doubles_per_day": 10,
+  "week_gifts": [
+    [
+      "acorns",
+      20
+    ],
+    [
+      "lamps",
+      1
+    ],
+    [
+      "acorns",
+      30
+    ],
+    [
+      "lamps",
+      1
+    ],
+    [
+      "acorns",
+      50
+    ],
+    [
+      "lamps",
+      2
+    ],
+    [
+      "acorns",
+      120
+    ]
+  ],
+  "weekend_acorns": 100,
+  "weekend_lamps": 2
 }

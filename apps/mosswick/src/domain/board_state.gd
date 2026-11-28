@@ -12,6 +12,15 @@ func _init(p_puzzle: Puzzle, p_cells := PackedByteArray()) -> void:
 	if p_cells.is_empty():
 		p_cells.resize(p_puzzle.cell_count())
 		p_cells.fill(CellState.EMPTY)
+	if p_puzzle.is_shaped():
+		# Cells outside the outline are OFF whatever was passed in.
+		for cell in p_puzzle.cell_count():
+			if not p_puzzle.is_on(cell) and p_cells[cell] != CellState.OFF:
+				p_cells = p_cells.duplicate()
+				for other in p_puzzle.cell_count():
+					if not p_puzzle.is_on(other):
+						p_cells[other] = CellState.OFF
+				break
 	cells = p_cells
 
 

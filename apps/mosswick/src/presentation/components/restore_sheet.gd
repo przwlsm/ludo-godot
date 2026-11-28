@@ -122,15 +122,11 @@ func _choose(index: int) -> void:
 func _restore_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var cost := CounterPill.new("acorn", Palette.WOOD, _building.cost, false)
-	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cost.custom_minimum_size = Vector2(200, 92)
-	cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(cost)
 	var can := App.restoration.can_restore(_building.id)
 	var is_next := App.restoration.next_building() == _building
-	var text := "Restore" if can else ("Need %d more" % (_building.cost - App.wallet.acorns) if is_next else "Restore earlier ones first")
-	var restore := CandyButton.new(text, Tones.FOREST, "home" if can else "", 104)
+	# The price is in the button, so it can't be read as the wallet.
+	var text := "Restore for %d" % _building.cost if can else ("Need %d more acorns" % (_building.cost - App.wallet.acorns) if is_next else "Restore earlier ones first")
+	var restore := CandyButton.new(text, Tones.FOREST, "acorn" if can or is_next else "", 104)
 	restore.font_size = Fonts.BODY if can else Fonts.SMALL
 	restore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	restore.disabled = not can

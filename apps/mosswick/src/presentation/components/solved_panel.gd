@@ -3,17 +3,21 @@ extends VBoxContainer
 ## The result (Figma "Level Complete", spec §10): a wooden "SOLVED!" plank
 ## unfurls, "PERFECT!" slams on for a perfect solve, the acorns count up in a
 ## wood-framed card, then Next breathes to invite a tap. Home leaves;
-## Challenge sends a friend this level with your time.
+## Challenge sends a friend this level with your time. A screen may add what
+## comes next (`add_extra`) and offer an ad that doubles the acorns.
 
 signal next_pressed
 signal home_pressed
 signal share_pressed
+signal double_pressed
 
 var _acorns: CounterPill
 var _report: SolveReport
 var _note: Label
 var _reward: Control
 var _share: Control
+var _body: VBoxContainer
+var _double: CandyButton
 
 
 ## `next_label` is the main button's text ("NEXT LEVEL", "CALENDAR"), or ""
@@ -45,6 +49,7 @@ func _init(report: SolveReport, perfect: bool, title: String, subtitle: String, 
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
 	frame.add_child(body)
+	_body = body
 	body.add_child(_heading(title, subtitle))
 	var stars: StarRow = null
 	if report.stars > 0:
@@ -138,6 +143,45 @@ func _count_up() -> void:
 			UiFeedback.reward())
 
 
+## Adds a part (what comes next) above the note.
+func add_extra(part: Control) -> void:
+	_body.add_child(part)
+	_body.move_child(part, _note.get_index())
+
+
+## Offers a rewarded ad that pays this solve's acorns again.
+func offer_double() -> void:
+	_double = CandyButton.new("Watch ad: double acorns", Tones.HONEY, "play", 80)
+	_double.font_size = Fonts.SMALL + 2
+	_double.pressed.connect(func() -> void:
+		_double.disabled = true
+		double_pressed.emit())
+	_body.add_child(_double)
+	_body.move_child(_double, _reward.get_index() + 1)
+
+
+## The ad paid: count up to the doubled amount.
+func show_doubled(extra: int) -> void:
+	if _double != null:
+		_double.hide()
+	if extra > 0:
+		_acorns.set_value(_report.total() + extra)
+		UiFeedback.reward()
+		say("Doubled! +%d more acorns." % extra)
+
+
+## The ad didn't play to the end: the offer stays.
+func double_failed() -> void:
+	if _double != null:
+		_double.disabled = false
+	say("The ad didn't finish, so nothing was added. Try again any time.")
+
+
+## For a puzzle a friend can't be challenged to (a Weekend Garden shape).
+func hide_share() -> void:
+	_share.hide()
+
+
 ## For a solve that pays nothing and can't be shared (a Zen puzzle).
 func calm() -> void:
 	_reward.hide()
@@ -167,6 +211,8 @@ func _star_notes(report: SolveReport) -> HBoxContainer:
 
 
 func _note_text(report: SolveReport, perfect: bool) -> String:
+	if report.new_best:
+		return "New best time! %s, down from %s." % [Challenge.time_text(report.seconds), Challenge.time_text(report.best_before)]
 	if not report.first_time:
 		if report.star_bonus > 0:
 			return "New stars! Each one pays %d acorns the first time." % (report.star_bonus / maxi(1, report.stars - report.stars_before))

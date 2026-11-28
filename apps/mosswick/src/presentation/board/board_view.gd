@@ -16,6 +16,8 @@ signal stroke_finished
 
 ## The largest tile, in design px: a 5×5 board stays the size of a calm card.
 const MAX_CELL := 104.0
+## A leaf mark's length, as a share of a tile (small and neat).
+const LEAF_LENGTH := 0.32
 
 var puzzle: Puzzle
 var state: BoardState
@@ -25,8 +27,8 @@ var district := "village"
 
 var _colours: Array[Color] = []
 ## Per-cell animation channels: tile press, leaf growth, solve hop (0..1).
-enum { PRESS, LEAF, HOP }
-var _anim: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+enum { PRESS, LEAF, HOP, GLOW }
+var _anim: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 var _piece_views := {}  # cell -> PieceView
 var _conflicts := {}
 var _focus := {}
@@ -201,18 +203,20 @@ func celebrate() -> void:
 		for view: PieceView in _piece_views.values():
 			view.cheer()
 		return
+	# A wave of soft light crosses the board corner to corner; each tile
+	# lifts a little as it passes, and every piece lifts with a puff of spores.
 	for cell in puzzle.cell_count():
-		var delay := (puzzle.row_of(cell) + puzzle.column_of(cell)) * 0.045
-		var tween := create_tween()
-		tween.tween_interval(delay)
-		tween.tween_method(_set_value.bind(HOP, cell), 0.0, 1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_method(_set_value.bind(HOP, cell), 1.0, 0.0, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		var delay := (puzzle.row_of(cell) + puzzle.column_of(cell)) * 0.055
+		var glow := create_tween()
+		glow.tween_interval(delay)
+		glow.tween_method(_set_value.bind(GLOW, cell), 0.0, 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		glow.tween_method(_set_value.bind(GLOW, cell), 1.0, 0.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var hop := create_tween()
+		hop.tween_interval(delay)
+		hop.tween_method(_set_value.bind(HOP, cell), 0.0, 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		hop.tween_method(_set_value.bind(HOP, cell), 1.0, 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		if _piece_views.has(cell):
 			_piece_views[cell].cheer(delay)
-	var confetti := Confetti.new(size.x)
-	confetti.position = Vector2(size.x / 2.0, -40.0)
-	confetti.z_index = 5
-	add_child(confetti)
 
 
 ## Centre of a cell in this control's coordinates (for effects).
@@ -225,13 +229,18 @@ func cell_center(cell: int) -> Vector2:
 func _draw() -> void:
 	if puzzle == null or board_theme == null:
 		return
-	_draw_tray()
+	if puzzle.is_shaped():
+		_draw_shaped_tray()
+	else:
+		_draw_tray()
 	if board_theme.joined:
 		for cell in puzzle.cell_count():
-			_draw_wash(cell)
+			if puzzle.is_on(cell):
+				_draw_wash(cell)
 		_draw_ink()
 	for cell in puzzle.cell_count():
-		_draw_tile(cell)
+		if puzzle.is_on(cell):
+			_draw_tile(cell)
 
 
 func _draw_tray() -> void:
@@ -255,6 +264,19 @@ func _draw_tray() -> void:
 	Smooth.rounded_rect(self, _pool, pool_radius, board_theme.pool.darkened(0.22))
 	Smooth.rounded_rect(self, Rect2(_pool.position + Vector2(0, side * 0.012), _pool.size - Vector2(0, side * 0.012)), pool_radius, board_theme.pool)
 	_draw_badge()
+
+
+## A shaped board: the tray and the paper follow the outline. Every cell on
+## the board gets a slightly grown rounded square, so together they make a
+## soft, stepped outline of the shape.
+func _draw_shaped_tray() -> void:
+	var margin := _cell * 0.2
+	var radius := _cell * 0.18
+	for layer: Array in [[margin + 3.0, board_theme.tray_dark], [margin, board_theme.tray], [_cell * 0.04, board_theme.pool]]:
+		for cell in puzzle.cell_count():
+			if puzzle.is_on(cell):
+				var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
+				Smooth.rounded_rect(self, Rect2(at, Vector2(_cell, _cell)).grow(layer[0]), radius, layer[1])
 
 
 func _draw_badge() -> void:
@@ -286,7 +308,7 @@ func _draw_tile(cell: int) -> void:
 		Smooth.rounded_rect(self, lip_rect, radius, colour.darkened(board_theme.lip_shade))
 		if _targets.get(cell) == TARGET_PLACE:
 			Smooth.glow(self, face, radius, Color(Palette.GLOW, 0.55 + 0.35 * _pulse(4.0)), _cell * 0.14)
-		Smooth.rounded_rect(self, face, radius, colour)
+		Smooth.rounded_rect(self, face, radius, colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell]))
 	if board_theme.shine > 0.0 and not board_theme.joined:
 		var shine := Rect2(face.position + Vector2(face.size.x * 0.16, face.size.y * 0.08), Vector2(face.size.x * 0.68, face.size.y * 0.2))
 		Smooth.rounded_rect(self, shine, shine.size.y / 2.0, Color(1, 1, 1, board_theme.shine if not dimmed else board_theme.shine * 0.4))
@@ -321,7 +343,7 @@ func _draw_tile(cell: int) -> void:
 ## the tip. `size` scales it; `growth` (0..1) also turns it as it grows in.
 func _draw_leaf(center: Vector2, size_scale: float, colour: Color, growth: float) -> void:
 	var angle := -0.65 + (1.0 - growth) * 1.2
-	var length := _cell * 0.46 * size_scale
+	var length := _cell * LEAF_LENGTH * size_scale
 	var along := Vector2.RIGHT.rotated(angle)
 	Smooth.line(self, PackedVector2Array([center - along * length * 0.5, center - along * length * 0.64]), colour, maxf(2.0, _cell * 0.035))
 	Smooth.polygon(self, Glyph.leaf_points(center, length, angle), colour)
@@ -351,6 +373,7 @@ func _draw_wash(cell: int) -> void:
 	if _hinting and not _focus.has(cell):
 		colour = _faded(colour)
 	colour = colour.darkened(0.12 * _anim[PRESS][cell])
+	colour = colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell])
 	var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
 	draw_rect(Rect2(at, Vector2(_cell, _cell)).grow(0.5), Color(colour, board_theme.region_alpha))
 
@@ -361,6 +384,9 @@ func _draw_ink() -> void:
 	var n := puzzle.size
 	var thick := maxf(2.0, _cell * board_theme.line_width)
 	var faint := Color(board_theme.line, board_theme.thin_alpha)
+	if puzzle.is_shaped():
+		_draw_shaped_ink(thick, faint)
+		return
 	for cell in puzzle.cell_count():
 		var row := puzzle.row_of(cell)
 		var column := puzzle.column_of(cell)
@@ -384,6 +410,39 @@ func _draw_ink() -> void:
 	box.corner_detail = 10
 	box.anti_aliasing = true
 	draw_style_box(box, _grid.grow(frame - 1.0))
+
+
+## Ink on a shaped board: thin lines inside a region, thick ones between
+## regions, and a thick outline wherever the board ends.
+func _draw_shaped_ink(thick: float, faint: Color) -> void:
+	var n := puzzle.size
+	var outline := thick * 1.4
+	for cell in puzzle.cell_count():
+		if not puzzle.is_on(cell):
+			continue
+		var row := puzzle.row_of(cell)
+		var column := puzzle.column_of(cell)
+		var at := _grid.position + Vector2(column, row) * _cell
+		var right := cell + 1 if column < n - 1 else -1
+		var below := cell + n if row < n - 1 else -1
+		if puzzle.is_on(right):
+			var split := puzzle.region_of(cell) != puzzle.region_of(right)
+			var w := thick if split else 1.0
+			draw_rect(Rect2(at.x + _cell - w / 2.0, at.y, w, _cell), board_theme.line if split else faint)
+		if puzzle.is_on(below):
+			var split := puzzle.region_of(cell) != puzzle.region_of(below)
+			var w := thick if split else 1.0
+			draw_rect(Rect2(at.x, at.y + _cell - w / 2.0, _cell, w), board_theme.line if split else faint)
+		# The outline: every side that faces off the board.
+		var half := outline / 2.0
+		if not puzzle.is_on(cell - n if row > 0 else -1):
+			draw_rect(Rect2(at.x - half, at.y - half, _cell + outline, outline), board_theme.line)
+		if not puzzle.is_on(below):
+			draw_rect(Rect2(at.x - half, at.y + _cell - half, _cell + outline, outline), board_theme.line)
+		if not puzzle.is_on(cell - 1 if column > 0 else -1):
+			draw_rect(Rect2(at.x - half, at.y - half, outline, _cell + outline), board_theme.line)
+		if not puzzle.is_on(right):
+			draw_rect(Rect2(at.x + _cell - half, at.y - half, outline, _cell + outline), board_theme.line)
 
 
 func _ring(rect: Rect2, radius: float, width: float, color: Color) -> void:
@@ -435,7 +494,7 @@ func _base_rect(cell: int) -> Rect2:
 func _face_rect(cell: int) -> Rect2:
 	var rect := _base_rect(cell)
 	var depth := _cell * board_theme.depth
-	rect.position.y += depth * _anim[PRESS][cell] - _anim[HOP][cell] * _cell * 0.3
+	rect.position.y += depth * _anim[PRESS][cell] - _anim[HOP][cell] * _cell * 0.12
 	return rect
 
 
@@ -459,7 +518,6 @@ func _add_piece(cell: int, animate: bool) -> void:
 	_place_piece(cell)
 	if animate:
 		view.appear()
-		Sparkle.burst(self, cell_center(cell), _colours[puzzle.region_of(cell)].lightened(0.3), 12, _cell * 0.3)
 
 
 func _remove_piece(cell: int) -> void:
@@ -555,6 +613,11 @@ func _update_speech() -> void:
 		if cell >= _speech_cells.size():
 			_speech_cells.append(AccessibilityServer.create_sub_element(root, AccessibilityServer.ROLE_BUTTON, -1))
 		var element := _speech_cells[cell]
+		if not puzzle.is_on(cell):
+			AccessibilityServer.update_set_role(element, AccessibilityServer.ROLE_STATIC_TEXT)
+			AccessibilityServer.update_set_name(element, "Outside the board")
+			AccessibilityServer.update_set_bounds(element, _base_rect(cell))
+			continue
 		AccessibilityServer.update_set_role(element, AccessibilityServer.ROLE_BUTTON)
 		AccessibilityServer.update_set_name(element, BoardSpeech.cell(state, cell, noun, show_patterns, _conflicts.has(cell), _targets.has(cell)))
 		AccessibilityServer.update_set_bounds(element, _base_rect(cell))
@@ -562,7 +625,7 @@ func _update_speech() -> void:
 
 
 func _speech_tap(_data: Variant, cell: int) -> void:
-	if puzzle != null and cell >= 0 and cell < puzzle.cell_count():
+	if puzzle != null and puzzle.is_on(cell):
 		cell_tapped.emit(cell)
 
 

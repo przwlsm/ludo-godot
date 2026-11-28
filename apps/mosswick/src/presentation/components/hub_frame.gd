@@ -58,6 +58,11 @@ func close_sheet() -> bool:
 	return false
 
 
+## Today's gift opens by itself once per launch; closed without collecting,
+## it waits for the next launch instead of popping up on every screen.
+static var _week_gift_offered := false
+
+
 func _ready() -> void:
 	# News (lamps from friends, achievements) shows on the next hub screen.
 	_invites = App.invites
@@ -78,11 +83,15 @@ func _on_news(_entries: Array) -> void:
 	_show_news()
 
 
-## One card at a time: lamps from friends first, then achievements. The next
-## one waits until this one closes.
+## One card at a time: today's gift first, then lamps from friends, then
+## achievements. The next one waits until this one closes.
 func _show_news() -> void:
 	# A screen fading out leaves news to the one coming in.
 	if not is_inside_tree() or get_parent() != App.router.current() or (_sheet != null and is_instance_valid(_sheet)):
+		return
+	if App.week_gifts.ready() and not _week_gift_offered:
+		_week_gift_offered = true
+		_open_week_gift()
 		return
 	var gifts := App.invites.take_unseen()
 	if not gifts.is_empty():
@@ -97,6 +106,30 @@ func _show_news() -> void:
 		panel.done.connect(close_sheet)
 		panel.outfit_pressed.connect(func() -> void: App.router.go(App.JOURNAL))
 		_open(panel)
+
+
+## Today's gift calendar (also from the Village's "Gift ready" badge).
+func open_week_gift() -> void:
+	if _sheet != null and is_instance_valid(_sheet):
+		return
+	_open_week_gift()
+
+
+func _open_week_gift() -> void:
+	var panel := WeekGiftPanel.new(App.week_gifts.gifts(), App.week_gifts.step())
+	var claimed := {}
+	panel.collect_pressed.connect(func() -> void:
+		claimed.merge(App.week_gifts.claim())
+		panel.show_collected(claimed, App.ad_rewards.can_double_gift(claimed)))
+	panel.double_pressed.connect(func() -> void:
+		var extra: int = await App.ad_rewards.watch_to_double_gift(claimed)
+		if extra > 0:
+			panel.show_doubled(claimed, extra)
+		else:
+			panel.ad_failed())
+	panel.done.connect(close_sheet)
+	_open(panel)
+	_sheet.closed.connect(_show_news.call_deferred)
 
 
 func _open_settings() -> void:

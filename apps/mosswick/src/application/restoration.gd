@@ -61,6 +61,15 @@ func next_building() -> Building:
 	return null
 
 
+## The next building to save up for: {"name", "cost", "have"} (acorns), or
+## {} when every building is restored.
+func goal() -> Dictionary:
+	var next := next_building()
+	if next == null:
+		return {}
+	return {"name": next.name, "cost": next.cost, "have": _wallet.acorns}
+
+
 func can_restore(id: String) -> bool:
 	var next := next_building()
 	return next != null and next.id == id and _wallet.acorns >= next.cost

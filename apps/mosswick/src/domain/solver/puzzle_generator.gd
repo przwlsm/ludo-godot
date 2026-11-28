@@ -8,6 +8,8 @@ extends RefCounted
 ##   3. While a second solution exists, move a border cell that the rival
 ##      solution uses into a neighbouring region.
 ##   4. Grade with the human solver; reject guessing or the wrong band.
+## A shaped board passes a mask: pieces and regions stay inside its outline,
+## and the cells outside it end up OFF.
 
 const MAX_FIX_MOVES := 160
 ## Cap on backtracking steps when placing a solution, so a dead end is
@@ -18,6 +20,8 @@ const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 var _random: RandomProvider
 var _grader: DifficultyGrader
 var _steps := 0
+var _mask := PackedByteArray()  # empty: the whole grid
+var _row_index := 0  # the row _row_choices is filling
 
 
 func _init(random: RandomProvider, grader: DifficultyGrader) -> void:
@@ -26,10 +30,13 @@ func _init(random: RandomProvider, grader: DifficultyGrader) -> void:
 
 
 ## A graded puzzle whose band is within [min_band, max_band], or null after
-## `attempts` tries.
-func generate(size: int, min_band: int, max_band: int, attempts := 30, k := 1) -> Puzzle:
+## `attempts` tries. `mask` (1 = on) shapes the board; empty for a square.
+func generate(size: int, min_band: int, max_band: int, attempts := 30, k := 1, mask := PackedByteArray()) -> Puzzle:
 	if size < PuzzleCodec.MIN_SIZE or size > PuzzleCodec.MAX_SIZE or k < 1 or k > PuzzleCodec.MAX_K or 2 * k - 1 > size:
 		return null
+	if not mask.is_empty() and not BoardShape.is_playable(mask, size, k):
+		return null
+	_mask = mask
 	for attempt in attempts:
 		var solution := _random_solution(size, k)
 		if solution.is_empty():
@@ -72,6 +79,7 @@ func _solution_rows(size: int, k: int, rows: Array[PackedInt32Array], used: Pack
 	if _steps > MAX_SOLUTION_STEPS:
 		return false
 	var above: PackedInt32Array = rows.back() if not rows.is_empty() else PackedInt32Array()
+	_row_index = rows.size()
 	for choice in _row_choices(size, k, above, used):
 		for c in choice:
 			used[c] += 1
@@ -88,7 +96,7 @@ func _solution_rows(size: int, k: int, rows: Array[PackedInt32Array], used: Pack
 func _row_choices(size: int, k: int, above: PackedInt32Array, used: PackedInt32Array) -> Array[PackedInt32Array]:
 	var free := PackedInt32Array()
 	for c in size:
-		if used[c] >= k:
+		if used[c] >= k or _off(_row_index * size + c):
 			continue
 		var touches := false
 		for a in above:
@@ -145,13 +153,13 @@ func _grow_regions(size: int, solution: PackedInt32Array, k: int) -> PackedInt32
 					sizes[i] += 1
 	var left := 0
 	for cell in size * size:
-		if regions[cell] == -1:
+		if regions[cell] == -1 and not _off(cell):
 			left += 1
 	while left > 0:
 		var options := []  # [region, cell]
 		var weights := PackedInt32Array()
 		for cell in size * size:
-			if regions[cell] != -1:
+			if regions[cell] != -1 or _off(cell):
 				continue
 			for region in _adjacent_regions(size, regions, cell):
 				options.append([region, cell])
@@ -204,7 +212,7 @@ func _path(size: int, regions: PackedInt32Array, from: int, to: int, region: int
 				cell = came[cell]
 			return path
 		for next: int in _shuffled(Array(_orthogonal(size, cell))):
-			if came.has(next):
+			if came.has(next) or _off(next):
 				continue
 			if regions[next] != -1 and regions[next] != region:
 				continue
@@ -274,6 +282,11 @@ func _adjacent_regions(size: int, regions: PackedInt32Array, cell: int) -> Array
 		if region != -1 and not found.has(region):
 			found.append(region)
 	return found
+
+
+## True when the cell is outside the shaped board being built.
+func _off(cell: int) -> bool:
+	return not _mask.is_empty() and _mask[cell] == 0
 
 
 func _orthogonal(size: int, cell: int) -> PackedInt32Array:

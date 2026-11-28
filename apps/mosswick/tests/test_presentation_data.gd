@@ -33,6 +33,12 @@ func test_piece_set_refuses_paths_outside_its_folder() -> void:
 
 
 func test_shipped_piece_set_loads() -> void:
+	var mosscaps := PieceSet.from_dict(Catalog.read_json("res://data/piece_sets/mosscap.json"))
+	expect_true(mosscaps != null, "the default set loads")
+	if mosscaps != null:
+		expect_eq(mosscaps.noun, "mosscap")
+		expect_true(mosscaps.tail != null and mosscaps.faces.size() == PieceSet.MOODS.size())
+		expect_eq(mosscaps.accessories.size(), PieceSet.DISTRICTS.size(), "a cap for every district")
 	var data := Catalog.read_json("res://data/piece_sets/red_panda.json")
 	var pandas := PieceSet.from_dict(data)
 	expect_true(pandas != null)

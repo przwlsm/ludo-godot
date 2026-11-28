@@ -11,7 +11,7 @@ extends RefCounted
 static func pick(puzzle: Puzzle, seed_value: int) -> PackedInt32Array:
 	var free := PackedInt32Array()
 	for cell in puzzle.cell_count():
-		if not puzzle.is_solution_cell(cell):
+		if puzzle.is_on(cell) and not puzzle.is_solution_cell(cell):
 			free.append(cell)
 	var count := mini(clampi(puzzle.size / 2, 2, 6), free.size())
 	var state := absi(seed_value) % 2147483647 + 1

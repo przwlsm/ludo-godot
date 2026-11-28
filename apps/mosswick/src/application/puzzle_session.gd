@@ -212,4 +212,4 @@ func _playable(cell: int) -> bool:
 
 
 func _valid_cell(cell: int) -> bool:
-	return cell >= 0 and cell < puzzle.cell_count()
+	return puzzle.is_on(cell)

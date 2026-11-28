@@ -44,9 +44,12 @@ func _ready() -> void:
 	frame.header.lamps_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	add_child(frame)
 	frame.body.add_child(_chapter_card())
+	if not _open:
+		frame.body.add_child(_footer())  # why it's locked, before the trail
 	var trail := _trail()
 	frame.body.add_child(trail)
-	frame.body.add_child(_footer())
+	if _open:
+		frame.body.add_child(_footer())
 	frame.rise_in()
 	_scroll_to_current(trail)
 
@@ -155,7 +158,13 @@ func _footer() -> Control:
 		column.add_child(heading)
 		var note := UiTheme.label(_info.tagline, Fonts.SMALL, Palette.INK_SOFT, false, 600)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(note)
+		if opener != null and not App.restoration.is_restored(opener.id):
+			var go := CandyButton.new("Go to the village", Tones.LEAF, "home", 84)
+			go.font_size = Fonts.BODY
+			go.pressed.connect(func() -> void: App.router.go(App.VILLAGE))
+			column.add_child(go)
 		return card
 	var current := _campaign.current_level()
 	var in_chapter := _levels().has(current) and not App.progress.is_solved(_pool, current)

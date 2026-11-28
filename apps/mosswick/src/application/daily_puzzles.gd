@@ -16,6 +16,8 @@ const MAX_FREEZES := 2
 const KEEP_DAYS := 400
 
 var pool: String
+## Counts today's solve towards the mystery gift (optional).
+var gift_box: GiftBox
 var _store: KeyValueStore
 var _clock: Clock
 var _wallet: Wallet
@@ -163,6 +165,7 @@ func complete(day: int, perfect: bool) -> SolveReport:
 	_save()
 	var report := SolveReport.new(pay, bonus, true)
 	report.bonus_name = "Monthly milestone"
+	GiftBox.count_into(gift_box, report)
 	return report
 
 

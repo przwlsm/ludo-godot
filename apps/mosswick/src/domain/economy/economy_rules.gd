@@ -30,6 +30,17 @@ var par_two_each := 1.4
 var star_bonus := 5
 ## A one-time gift for finishing the tutorial, so the first building is near.
 var tutorial_gift := 40
+## The mystery gift: one opens every `gift_every` new solves. Each entry of
+## `gift_table` is [weight, "acorns" | "lamps", amount].
+var gift_every := 5
+var gift_table: Array = [[50, "acorns", 30], [25, "acorns", 60], [20, "lamps", 1], [5, "lamps", 3]]
+## Rewarded ads a player may watch per day to double a solve's acorns or a gift.
+var ad_doubles_per_day := 10
+## Weekend Garden: the bonus for solving all three of a weekend's puzzles.
+var weekend_acorns := 100
+var weekend_lamps := 2
+## The 7-day gift calendar: one [kind, amount] per day, the last the biggest.
+var week_gifts: Array = [["acorns", 20], ["lamps", 1], ["acorns", 30], ["lamps", 1], ["acorns", 50], ["lamps", 2], ["acorns", 120]]
 
 
 static func from_dict(data: Dictionary) -> EconomyRules:
@@ -54,10 +65,63 @@ static func from_dict(data: Dictionary) -> EconomyRules:
 	rules.par_two_each = SafeRead.float_in(data, "par_two_each", rules.par_two_each, 1.0, 4.0)
 	rules.star_bonus = SafeRead.int_in(data, "star_bonus", rules.star_bonus, 0, 1000)
 	rules.tutorial_gift = SafeRead.int_in(data, "tutorial_gift", rules.tutorial_gift, 0, 1000)
+	rules.gift_every = SafeRead.int_in(data, "gift_every", rules.gift_every, 2, 50)
+	rules.ad_doubles_per_day = SafeRead.int_in(data, "ad_doubles_per_day", rules.ad_doubles_per_day, 0, 100)
+	var table := _gift_table(data.get("gift_table"))
+	if not table.is_empty():
+		rules.gift_table = table
+	rules.weekend_acorns = SafeRead.int_in(data, "weekend_acorns", rules.weekend_acorns, 0, 1000)
+	rules.weekend_lamps = SafeRead.int_in(data, "weekend_lamps", rules.weekend_lamps, 0, 20)
+	var week := _week_gifts(data.get("week_gifts"))
+	if week.size() == 7:
+		rules.week_gifts = week
 	var milestones := _milestones(data.get("daily_milestones"))
 	if not milestones.is_empty():
 		rules.daily_milestones = milestones
 	return rules
+
+
+## About how many solves of this band (index 1..4) earn `acorns`.
+func puzzles_for(acorns: int, band: int) -> int:
+	var each := solve_by_band[clampi(band, 1, 4)]
+	if acorns <= 0 or each <= 0:
+		return 0
+	return ceili(float(acorns) / each)
+
+
+## Up to 8 [weight 1-1000, "acorns" 1-500 | "lamps" 1-10] entries; anything
+## else is dropped.
+static func _gift_table(value: Variant) -> Array:
+	var out := []
+	if not value is Array:
+		return out
+	for entry: Variant in value:
+		if out.size() >= 8:
+			break
+		if not entry is Array or entry.size() != 3 or not (entry[0] is int or entry[0] is float) or not entry[1] is String or not (entry[2] is int or entry[2] is float):
+			continue
+		var weight := int(entry[0])
+		var amount := int(entry[2])
+		var top := 500 if entry[1] == "acorns" else 10 if entry[1] == "lamps" else 0
+		if weight >= 1 and weight <= 1000 and amount >= 1 and amount <= top:
+			out.append([weight, entry[1], amount])
+	return out
+
+
+## Exactly the entries that are ["acorns" 1-1000 | "lamps" 1-20, amount].
+static func _week_gifts(value: Variant) -> Array:
+	var out := []
+	if not value is Array:
+		return out
+	for entry: Variant in value:
+		if out.size() >= 7 or not entry is Array or entry.size() != 2 or not entry[0] is String or not (entry[1] is int or entry[1] is float):
+			return []
+		var top := 1000 if entry[0] == "acorns" else 20 if entry[0] == "lamps" else 0
+		var amount := int(entry[1])
+		if amount < 1 or amount > top:
+			return []
+		out.append([entry[0], amount])
+	return out
 
 
 ## Acorns for today's daily puzzle when the streak (counting today) is `streak` days.

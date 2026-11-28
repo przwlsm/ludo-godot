@@ -1,15 +1,19 @@
 class_name OutOfLamps
 extends PanelContainer
 ## The lamp sheet (Figma "Out of Hints"): Barnaby, how many lamps are left,
-## the free lamp each day you play, inviting friends, and the way to the
-## Market. No timers.
+## the free lamp each day you play, a short ad for a lamp (when one is
+## ready), inviting friends, and the way to the Market. No timers.
 
 signal market_pressed
 signal friends_pressed
+signal ad_pressed
 signal done
 
+var _ad: CandyButton
 
-func _init(lamps: int) -> void:
+
+## `ad_lamps`: lamps a rewarded ad gives now (0: no ad offered).
+func _init(lamps: int, ad_lamps := 0) -> void:
 	add_theme_stylebox_override("panel", Card.cream(34))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
@@ -34,6 +38,13 @@ func _init(lamps: int) -> void:
 	daily_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(daily_text)
 	column.add_child(daily)
+	if ad_lamps > 0:
+		_ad = CandyButton.new("Watch a short ad: +%d lamp%s" % [ad_lamps, "" if ad_lamps == 1 else "s"], Tones.HONEY, "play", 92)
+		_ad.font_size = Fonts.BODY
+		_ad.pressed.connect(func() -> void:
+			_ad.disabled = true
+			ad_pressed.emit())
+		column.add_child(_ad)
 	var invite := CandyButton.new("Invite friends: +%d lamps each" % App.invites.rules().inviter_lamps, Tones.SKY, "friends", 92)
 	invite.font_size = Fonts.BODY
 	invite.pressed.connect(func() -> void: friends_pressed.emit())
@@ -49,3 +60,9 @@ func _init(lamps: int) -> void:
 	market.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	market.pressed.connect(func() -> void: market_pressed.emit())
 	buttons.add_child(market)
+
+
+## The ad didn't finish: the offer stays.
+func ad_failed() -> void:
+	if _ad != null:
+		_ad.disabled = false

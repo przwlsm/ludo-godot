@@ -127,13 +127,15 @@ func _touching(puzzle: Puzzle) -> Array:
 		sets.append({})
 	var n := puzzle.size
 	for cell in puzzle.cell_count():
+		if not puzzle.is_on(cell):
+			continue  # outside a shaped board: no region
 		var region := puzzle.region_of(cell)
 		var right := cell + 1
 		var down := cell + n
-		if cell % n < n - 1 and puzzle.region_of(right) != region:
+		if cell % n < n - 1 and puzzle.is_on(right) and puzzle.region_of(right) != region:
 			sets[region][puzzle.region_of(right)] = true
 			sets[puzzle.region_of(right)][region] = true
-		if down < puzzle.cell_count() and puzzle.region_of(down) != region:
+		if down < puzzle.cell_count() and puzzle.is_on(down) and puzzle.region_of(down) != region:
 			sets[region][puzzle.region_of(down)] = true
 			sets[puzzle.region_of(down)][region] = true
 	return sets.map(func(s: Dictionary) -> Array: return s.keys())

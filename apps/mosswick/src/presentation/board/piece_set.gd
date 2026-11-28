@@ -20,6 +20,8 @@ var display_name: String
 ## What hints call one piece and several ("panda", "pandas").
 var noun := "piece"
 var plural := "pieces"
+## One line about the family for the Journal.
+var blurb := ""
 var tail: Texture2D
 var body: Texture2D
 ## Where the tail joins the body, as a fraction of the picture.
@@ -39,6 +41,7 @@ static func from_dict(data: Dictionary) -> PieceSet:
 	pieces.display_name = SafeRead.text(data, "name", pieces.id, 48)
 	pieces.noun = SafeRead.text(data, "noun", pieces.noun, 24)
 	pieces.plural = SafeRead.text(data, "plural", pieces.plural, 24)
+	pieces.blurb = SafeRead.text(data, "blurb", "", 160)
 	pieces.body = _texture(folder, data.get("body"))
 	pieces.tail = _texture(folder, data.get("tail"))
 	var pivot: Variant = data.get("tail_pivot")

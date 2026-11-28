@@ -6,7 +6,7 @@ extends Node
 ## Run it off screen with the Dummy audio driver. It plays the current level
 ## for real, so the dev machine's save records a solve.
 
-const SHOTS := ["1-start", "2-playing", "3-hint", "4-solved", "5-settings", "0a-title", "0b-village"]
+const SHOTS := ["1-start", "2-playing", "3-hint", "4-solved", "5-settings", "0a-title", "0b-village", "2a-placing", "3a-celebrating"]
 
 var _out := ""
 
@@ -36,7 +36,9 @@ func _ready() -> void:
 	session.tap(solution[0])
 	await _wait(0.25)
 	session.tap(solution[1])
-	await _wait(0.25)
+	await _wait(0.12)
+	await _shot(SHOTS[7])  # mid-grow, spores rising
+	await _wait(0.13)
 	var wrong := _touching(session.puzzle, solution[0])
 	session.tap(wrong)
 	await _wait(0.6)
@@ -63,7 +65,9 @@ func _ready() -> void:
 		if not session.state.is_piece(cell):
 			session.tap(cell)
 			await _wait(0.12)
-	await _wait(3.0)
+	await _wait(0.35)
+	await _shot(SHOTS[8])  # the light wave crossing the board
+	await _wait(2.65)
 	await _shot(SHOTS[3])
 	get_tree().quit()
 

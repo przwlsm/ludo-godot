@@ -1,0 +1,29 @@
+{
+  "id": "mosscap",
+  "name": "Mosscaps",
+  "noun": "mosscap",
+  "plural": "mosscaps",
+  "blurb": "Each district gives them a new cap: a leaf clip in the village, stars on the hill.",
+  "folder": "res://assets/pieces/mosscap",
+  "tail": "tail.svg",
+  "body": "body.svg",
+  "tail_pivot": [
+    0.5,
+    0.156
+  ],
+  "faces": {
+    "calm": "face-calm.svg",
+    "hi": "face-hi.svg",
+    "yay": "face-yay.svg",
+    "hmm": "face-hmm.svg",
+    "shy": "face-shy.svg",
+    "sleepy": "face-sleepy.svg"
+  },
+  "accessories": {
+    "village": "acc-village.svg",
+    "observatory": "acc-observatory.svg",
+    "lantern_garden": "acc-lantern-garden.svg",
+    "woods": "acc-woods.svg",
+    "dragon_roost": "acc-dragon-roost.svg"
+  }
+}

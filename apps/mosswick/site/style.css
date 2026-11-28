@@ -1,0 +1,227 @@
+/* Mosswick site: the game's cream page, white cards, forest green actions. */
+:root {
+  --page: #FFF6F1;
+  --card: #FFFBF8;
+  --card-line: #F3D9CA;
+  --peach: #FCE3D6;
+  --ink: #3A2A22;
+  --ink-soft: #7A5C4E;
+  --forest: #3E6B40;
+  --forest-dark: #274827;
+  --berry: #D6363A;
+  --berry-dark: #8E1E22;
+  --good: #3E6B40;
+  --bad: #B3261E;
+  --radius: 22px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 17px/1.6 "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+}
+
+h1, h2, h3 {
+  font-family: "Comfortaa", "Nunito", system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 12px;
+}
+
+h1 { font-size: 30px; }
+h2 { font-size: 21px; margin-top: 28px; }
+h3 { font-size: 18px; margin-top: 18px; }
+
+p, ul { margin: 0 0 14px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+a { color: var(--forest); font-weight: 700; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-family: "Comfortaa", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--forest);
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--forest);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 18px;
+}
+
+.lead { color: var(--ink-soft); font-size: 18px; }
+.muted { color: var(--ink-soft); font-size: 15px; }
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--card-line);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  margin: 18px 0;
+  box-shadow: 0 6px 0 rgba(77, 38, 16, 0.06);
+}
+
+.card > :first-child { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+
+input {
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  padding: 13px 16px;
+  border: 2px solid var(--card-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+input:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 1px;
+}
+
+input.code {
+  letter-spacing: 0.4em;
+  font-size: 24px;
+  text-align: center;
+}
+
+.button {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-family: "Comfortaa", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #fff;
+  background: var(--forest);
+  box-shadow: 0 4px 0 var(--forest-dark);
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--forest-dark); }
+.button:disabled { opacity: 0.55; cursor: wait; }
+.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.button.danger { background: var(--berry); box-shadow: 0 4px 0 var(--berry-dark); }
+.button.danger:active { box-shadow: 0 2px 0 var(--berry-dark); }
+
+.button.quiet {
+  background: var(--peach);
+  color: var(--ink);
+  box-shadow: 0 4px 0 #E8C2AE;
+}
+
+.link-button {
+  display: inline-block;
+  margin-top: 14px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--forest);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.status {
+  min-height: 1.6em;
+  margin: 14px 0 0;
+  font-weight: 700;
+}
+
+.status.bad { color: var(--bad); }
+.status.good { color: var(--good); }
+
+.steps { counter-reset: step; list-style: none; padding: 0; }
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 40px;
+  margin-bottom: 12px;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--peach);
+  color: var(--ink);
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+.nav {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--card-line);
+}
+
+th { font-weight: 800; }
+
+footer {
+  margin-top: 36px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+[hidden] { display: none !important; }

@@ -1,6 +1,6 @@
 class_name PuzzleCodec
 ## The puzzle bank line format (spec §3.5): size|k|band|score|regions|solution
-##   regions:  size*size letters, a = region 0
+##   regions:  size*size letters, a = region 0, "." = a cell outside a shaped board
 ##   solution: comma-separated cell indexes
 ## Bank files are data from outside the code, so decode() checks everything
 ## and returns null for any line that is not a valid, solved puzzle.
@@ -10,12 +10,13 @@ const MAX_SIZE := 10
 const MAX_K := 2
 const MAX_SCORE := 1_000_000
 const FIRST := 97  # "a"
+const OFF_LETTER := "."
 
 
 static func encode(puzzle: Puzzle) -> String:
 	var letters := PackedStringArray()
 	for region in puzzle.regions:
-		letters.append(char(FIRST + region))
+		letters.append(OFF_LETTER if region == Puzzle.OFF else char(FIRST + region))
 	var cells := PackedStringArray()
 	for cell in puzzle.solution:
 		cells.append(str(cell))
@@ -42,6 +43,11 @@ static func decode(line: String) -> Puzzle:
 	var solution := _solution(parts[5], size, k)
 	if regions.is_empty() or solution.is_empty():
 		return null
+	for cell in solution:
+		if regions[cell] == Puzzle.OFF:
+			return null  # a piece outside the outline
+	if regions.has(Puzzle.OFF) and not BoardShape.is_playable(BoardShape.mask_of(regions), size, k):
+		return null
 	var puzzle := Puzzle.new(size, k, regions, solution)
 	var board := BoardState.new(puzzle)
 	for cell in solution:
@@ -60,6 +66,9 @@ static func _regions(text: String, size: int) -> PackedInt32Array:
 	var regions := PackedInt32Array()
 	var seen := {}
 	for i in text.length():
+		if text[i] == OFF_LETTER:
+			regions.append(Puzzle.OFF)
+			continue
 		var id := text.unicode_at(i) - FIRST
 		if id < 0 or id >= size:
 			return PackedInt32Array()

@@ -26,6 +26,7 @@ func _init(p_icon: String, p_icon_color: Color, value := 0, p_show_plus := true)
 	custom_minimum_size = Vector2(196 if show_plus else 150, 72)
 	pressed.connect(UiFeedback.tap)
 	resized.connect(func() -> void: pivot_offset = size / 2.0)
+	ready.connect(_fit)
 
 
 func set_value(value: int) -> void:
@@ -34,6 +35,7 @@ func set_value(value: int) -> void:
 	var gained := value > _value
 	_value = value
 	accessibility_name = spoken % value
+	_fit()
 	if _tween != null:
 		_tween.kill()
 	if UiFeedback.reduced_motion():
@@ -65,6 +67,23 @@ func _draw() -> void:
 		Smooth.circle(self, c + Vector2(0, 3), h * 0.3, Palette.FOREST_DARK)
 		Smooth.circle(self, c, h * 0.3, Palette.FOREST)
 		Glyph.draw(self, "plus", Rect2(c - Vector2(h, h) * 0.2, Vector2(h, h) * 0.4), Color.WHITE)
+
+
+## Widens to fit the icon, the number and the "+" knob, so a big number never
+## slides under the knob. (A Button ignores a script's _get_minimum_size, so
+## this sets custom_minimum_size; a screen's wider setting is kept.)
+func _fit() -> void:
+	custom_minimum_size.x = maxf(custom_minimum_size.x, _needed_width())
+
+
+func _needed_width() -> float:
+	var h := maxf(custom_minimum_size.y, 1.0)
+	var fs := int(h * 0.38)
+	var text := Fonts.body(800).get_string_size(_format(maxi(_value, roundi(_shown))), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var width := h * 0.3 + h * 0.46 + h * 0.14 + text + h * 0.32
+	if show_plus:
+		width += h * 0.66
+	return ceilf(width)
 
 
 func _format(n: int) -> String:

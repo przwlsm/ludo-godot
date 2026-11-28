@@ -6,6 +6,8 @@ extends RefCounted
 const CHAPTER := 10
 
 var pool: String
+## Counts new solves towards the mystery gift (optional).
+var gift_box: GiftBox
 var _bank: PuzzleBank
 var _progress: Progress
 var _wallet: Wallet
@@ -56,6 +58,7 @@ func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 	var target := par(level)
 	var stars := _economy.stars_for(perfect, seconds, target)
 	var before := _progress.stars(pool, level)
+	var best_before := _progress.record_time(pool, level, seconds)
 	var first := _progress.record(pool, level, perfect, stars)
 	var report: SolveReport
 	if first:
@@ -71,6 +74,9 @@ func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 	report.stars_before = before
 	report.seconds = maxi(0, seconds)
 	report.par = target
+	report.best_before = best_before
+	report.new_best = best_before > 0 and seconds > 0 and seconds < best_before
 	if report.total() > 0:
 		_wallet.earn_acorns(report.total())
+	GiftBox.count_into(gift_box, report)
 	return report
