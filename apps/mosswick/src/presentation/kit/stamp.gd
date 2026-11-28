@@ -28,7 +28,7 @@ func slam(delay := 0.0) -> void:
 	tween.tween_interval(delay)
 	tween.tween_property(self, "modulate:a", 1.0, 0.05)
 	tween.parallel().tween_property(self, "scale", Vector2(0.92, 0.92), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(UiFeedback.vibrate.bind(25))
+	tween.tween_callback(UiFeedback.haptic.bind("stamp"))
 	tween.tween_property(self, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(self, "rotation_degrees", rotation_degrees - 3.0, 0.06)
 	tween.tween_property(self, "rotation_degrees", rotation_degrees, 0.2).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

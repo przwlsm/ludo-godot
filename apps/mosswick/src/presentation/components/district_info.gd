@@ -2,7 +2,10 @@ class_name DistrictInfo
 extends RefCounted
 ## How a district looks on the Village screen: its name, a line about it and
 ## its painting, read from data/districts.json. `pool` names the puzzle pool
-## it plays; an empty pool means the district isn't open yet.
+## it plays; an empty pool means the district isn't open yet. `twist` is its
+## special rule ("stones": stepping stones no piece can sit on), or "".
+
+const TWISTS := ["stones"]
 
 const ART_FOLDER := "res://assets/"
 const MAX_DISTRICTS := 16
@@ -12,6 +15,7 @@ var name := ""
 var tagline := ""
 var art := ""
 var pool := ""
+var twist := ""
 
 
 ## Null when the entry is unusable. Art must be a .png inside assets/.
@@ -21,6 +25,7 @@ static func from_dict(data: Dictionary) -> DistrictInfo:
 	info.name = SafeRead.text(data, "name", "", 40)
 	info.tagline = SafeRead.text(data, "tagline", "", 80)
 	info.pool = SafeRead.text(data, "pool", "", 32)
+	info.twist = SafeRead.one_of(data, "twist", TWISTS, "")
 	var path := SafeRead.text(data, "art", "", 128)
 	if path.begins_with(ART_FOLDER) and path.ends_with(".png") and not path.contains(".."):
 		info.art = path

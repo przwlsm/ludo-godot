@@ -3,7 +3,9 @@ extends AccountGateway
 ## Adapter: the account on Supabase. Sign-in goes through the godot-kit
 ## SupabaseSession; the save and profile live in the `saves` and `profiles`
 ## tables (supabase/migrations), which Row Level Security limits to the
-## player's own row. Answers are untrusted: only the expected shapes pass.
+## player's own row. A verified email is a row in `email_checks`, which only
+## the server function confirm_email() writes. Answers are untrusted: only
+## the expected shapes pass.
 
 const MAX_NAME := 20
 
@@ -33,12 +35,13 @@ func restore() -> NetReply:
 	return await _session.restore()
 
 
-func sign_up(email: String, password: String, name: String) -> NetReply:
-	return await _session.sign_up(email, password, {"display_name": name.strip_edges().left(MAX_NAME)})
-
-
-func sign_in(email: String, password: String) -> NetReply:
-	return await _session.sign_in(email, password)
+## Players never see a password: the account gets a long random one, and
+## they sign back in with an emailed code.
+func sign_up(email: String, name: String) -> NetReply:
+	var reply := await _session.sign_up(email, _hidden_password(), {"display_name": name.strip_edges().left(MAX_NAME)})
+	if reply.status == NetReply.REFUSED and reply.message.to_lower().contains("already"):
+		return NetReply.refused(Account.EMAIL_TAKEN)
+	return reply
 
 
 func send_code(email: String) -> NetReply:
@@ -47,6 +50,24 @@ func send_code(email: String) -> NetReply:
 
 func verify_code(email: String, code: String) -> NetReply:
 	return await _session.verify_code(email, code)
+
+
+func confirm_email() -> NetReply:
+	var reply := await _rpc("confirm_email", {})
+	if not reply.ok():
+		return reply
+	var verified: Variant = reply.data.get("verified", false)
+	var newly: Variant = reply.data.get("newly", false)
+	# The first proof also locks the account to this login, on the server in
+	# the same step (supabase/migrations: security).
+	return NetReply.success({"verified": verified is bool and verified, "newly": newly is bool and newly})
+
+
+func email_verified() -> NetReply:
+	var row := await _own_row("email_checks", "verified_at")
+	if not row.ok():
+		return row
+	return NetReply.success({"verified": row.data != null})
 
 
 func sign_out() -> NetReply:
@@ -91,6 +112,43 @@ func store_profile(name: String, avatar: String) -> NetReply:
 	return await _upsert("profiles", {"display_name": name.strip_edges().left(MAX_NAME), "avatar": avatar})
 
 
+func my_invite() -> NetReply:
+	return await _rpc("my_invite", {})
+
+
+func redeem_invite(code: String) -> NetReply:
+	return await _rpc("redeem_invite", {"p_code": code.left(32)})
+
+
+func collect_gifts() -> NetReply:
+	return await _rpc("collect_gifts", {})
+
+
+func add_friend(code: String) -> NetReply:
+	return await _rpc("add_friend", {"p_code": code.left(32)})
+
+
+func post_daily_time(day: int, seconds: int) -> NetReply:
+	return await _rpc("post_daily_time", {"p_day": day, "p_seconds": seconds})
+
+
+func friends_daily(day: int) -> NetReply:
+	return await _rpc("friends_daily", {"p_day": day})
+
+
+## Calls a database function (supabase/migrations: invites). data is the
+## answer when it is an object, else {}.
+func _rpc(function_name: String, args: Dictionary) -> NetReply:
+	var token: String = await _session.access_token()
+	if token == "":
+		return NetReply.refused("Please sign in again.")
+	var answer: Dictionary = await _client.send(HTTPClient.METHOD_POST, "/rest/v1/rpc/" + function_name, args, token)
+	if answer.get("status", 0) != 200:
+		return _failure(answer)
+	var body: Variant = answer.get("body")
+	return NetReply.success(body if body is Dictionary else {})
+
+
 ## The signed-in player's row of a table (data null when there is none).
 func _own_row(table: String, columns: String) -> NetReply:
 	var id: String = user().get("id", "")
@@ -116,6 +174,10 @@ func _upsert(table: String, values: Dictionary) -> NetReply:
 	var answer: Dictionary = await _client.send(HTTPClient.METHOD_POST, "/rest/v1/%s?on_conflict=user_id" % table, row, token, PackedStringArray(["Prefer: resolution=merge-duplicates,return=minimal"]))
 	var status: int = answer.get("status", 0)
 	return NetReply.success() if status >= 200 and status < 300 else _failure(answer)
+
+
+static func _hidden_password() -> String:
+	return Crypto.new().generate_random_bytes(32).hex_encode()
 
 
 func _failure(answer: Dictionary) -> NetReply:

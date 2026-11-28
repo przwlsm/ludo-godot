@@ -19,7 +19,8 @@
       "name": "Lantern Garden",
       "tagline": "Festival lights by the pond",
       "art": "res://assets/bg2.png",
-      "pool": "lantern_garden"
+      "pool": "lantern_garden",
+      "twist": "stones"
     }
   ]
 }

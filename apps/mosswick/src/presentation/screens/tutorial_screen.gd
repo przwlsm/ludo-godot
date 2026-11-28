@@ -180,9 +180,11 @@ func _advance() -> void:
 func _finish() -> void:
 	var completed := not _lessons.is_empty() and _session != null and _index == _lessons.size() - 1 and _session.is_solved
 	App.preferences.set_value("tutorial_done", true)
+	var params := _then.duplicate()
 	if completed:
 		App.preferences.set_value("guide_seen", true)
-	App.router.go(App.PUZZLE, _then)
+		params["gift"] = App.tutorial_gift()
+	App.router.go(App.PUZZLE, params)
 
 
 func _refresh() -> void:

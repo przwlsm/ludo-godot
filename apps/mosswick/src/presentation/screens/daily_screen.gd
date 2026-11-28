@@ -1,6 +1,7 @@
 extends Control
 ## The daily puzzle (Figma "Daily Puzzle Calendar", spec §6): the streak, this
-## month's calendar, the monthly milestones, streak freezes and Play today.
+## month's calendar, Play today, friends' times today, the monthly
+## milestones and streak freezes.
 
 var _frame: HubFrame
 var _sheet: Sheet
@@ -16,8 +17,10 @@ func _ready() -> void:
 	ribbon.ready.connect(ribbon.unfurl.bind(0.15), CONNECT_ONE_SHOT)
 	_frame.body.add_child(_streak_card())
 	_frame.body.add_child(MonthCalendar.new(App.daily.today()))
-	_frame.body.add_child(_milestones())
 	_frame.body.add_child(_actions())
+	if App.account.configured():
+		_frame.body.add_child(FriendTimes.new(App.daily.today()))
+	_frame.body.add_child(_milestones())
 	_frame.rise_in()
 
 

@@ -1,7 +1,8 @@
 extends Control
 ## The Journal (Figma "Mossling Journal", spec §10 Collection): your puzzle
-## record, the piece companions (equip one), the board themes, and each
-## district's collection with how to open it. Cosmetic only.
+## record, the piece companions (equip one) and their outfits, achievements,
+## Barnaby's book of techniques, the board themes, and each district's
+## collection with how to open it. Cosmetic only.
 
 const COLLECTIONS := [
 	["observatory", "star", "Sky Atlas", "Each finished chapter draws a constellation."],
@@ -10,6 +11,7 @@ const COLLECTIONS := [
 
 var _swatches: Array[ThemeSwatch] = []
 var _frame: HubFrame
+var _sheet: Sheet
 
 
 func _ready() -> void:
@@ -24,6 +26,14 @@ func _ready() -> void:
 	frame.body.add_child(SectionTitle.new("sprout", "Companions", "%d family" % App.piece_sets().size()))
 	for pieces: PieceSet in App.piece_sets():
 		frame.body.add_child(_companion(pieces))
+	frame.body.add_child(SectionTitle.new("star", "Outfits", "%d / %d" % [App.achievements.outfits().size(), Outfits.ORDER.size()]))
+	frame.body.add_child(OutfitPicker.new())
+	frame.body.add_child(SectionTitle.new("star", "Achievements", "%d / %d" % [App.achievements.unlocked_count(), App.achievements.list().size()], Palette.HONEY_DARK))
+	frame.body.add_child(AchievementList.new())
+	frame.body.add_child(SectionTitle.new("book", "Barnaby's book", "%d / %d pages" % [App.techniques.learned_count(), Techniques.IDS.size()], Palette.WOOD))
+	var book := TechniqueBook.new()
+	book.page_pressed.connect(_open_page)
+	frame.body.add_child(book)
 	frame.body.add_child(SectionTitle.new("eye", "Board themes", "Tap to use"))
 	frame.body.add_child(_themes())
 	frame.body.add_child(SectionTitle.new("map", "District collections", ""))
@@ -33,8 +43,20 @@ func _ready() -> void:
 
 
 func go_back() -> void:
-	if not _frame.close_sheet():
+	if _sheet != null and is_instance_valid(_sheet):
+		_sheet.dismiss()
+	elif not _frame.close_sheet():
 		App.router.go(App.VILLAGE)
+
+
+func _open_page(id: String) -> void:
+	if _sheet != null and is_instance_valid(_sheet):
+		return
+	var page := TechniquePage.new(id)
+	_sheet = Sheet.new(page)
+	page.done.connect(_sheet.dismiss)
+	_sheet.closed.connect(func() -> void: _sheet = null)
+	add_child(_sheet)
 
 
 func _record() -> PanelContainer:
@@ -44,15 +66,12 @@ func _record() -> PanelContainer:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	card.add_child(grid)
-	var solved := App.progress.solved_count(App.POOL)
-	var perfect := 0
-	for level in App.campaign.level_count():
-		if App.progress.is_perfect(App.POOL, level):
-			perfect += 1
-	grid.add_child(_stat("check", Palette.FOREST, str(solved), "Puzzles solved"))
-	grid.add_child(_stat("leaf", Palette.LEAF_DARK, str(perfect), "Perfect solves"))
+	grid.add_child(_stat("check", Palette.FOREST, str(App.progress.total_solved()), "Puzzles solved"))
+	grid.add_child(_stat("leaf", Palette.LEAF_DARK, str(App.progress.perfect_count()), "Perfect solves"))
+	grid.add_child(_stat("star", StarRow.GOLD_DARK, str(App.progress.three_star_count()), "Three-star levels"))
 	grid.add_child(_stat("flame", Palette.HONEY_DARK, str(App.daily.streak()), "Day streak"))
 	grid.add_child(_stat("home", Palette.WOOD, "%d / %d" % [App.restoration.restored_count(), App.restoration.buildings.size()], "Restored"))
+	grid.add_child(_stat("book", Palette.WOOD, "%d / %d" % [App.techniques.learned_count(), Techniques.IDS.size()], "Techniques"))
 	return card
 
 

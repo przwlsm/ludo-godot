@@ -22,6 +22,14 @@ var daily_streak_cap := 50
 var streak_freeze_cost := 200
 ## Monthly milestones: [days solved this month, acorns], ascending.
 var daily_milestones: Array = [[7, 50], [14, 100], [21, 150], [28, 250]]
+## Stars: the target time is this many seconds per cell, by band (index 1..4),
+## times `par_two_each` on boards with two pieces per line.
+var par_per_cell: PackedFloat32Array = [0.0, 2.6, 3.4, 4.4, 5.6]
+var par_two_each := 1.4
+## Acorns for each star first earned on a replay (the first solve pays as usual).
+var star_bonus := 5
+## A one-time gift for finishing the tutorial, so the first building is near.
+var tutorial_gift := 40
 
 
 static func from_dict(data: Dictionary) -> EconomyRules:
@@ -40,6 +48,12 @@ static func from_dict(data: Dictionary) -> EconomyRules:
 	rules.daily_streak_step = SafeRead.int_in(data, "daily_streak_step", rules.daily_streak_step, 0, 1000)
 	rules.daily_streak_cap = SafeRead.int_in(data, "daily_streak_cap", rules.daily_streak_cap, 0, MAX_REWARD)
 	rules.streak_freeze_cost = SafeRead.int_in(data, "streak_freeze_cost", rules.streak_freeze_cost, 1, MAX_REWARD)
+	var pars: Dictionary = data.get("par_seconds_per_cell", {}) if data.get("par_seconds_per_cell") is Dictionary else {}
+	for band in range(1, 5):
+		rules.par_per_cell[band] = SafeRead.float_in(pars, names[band], rules.par_per_cell[band], 0.5, 60.0)
+	rules.par_two_each = SafeRead.float_in(data, "par_two_each", rules.par_two_each, 1.0, 4.0)
+	rules.star_bonus = SafeRead.int_in(data, "star_bonus", rules.star_bonus, 0, 1000)
+	rules.tutorial_gift = SafeRead.int_in(data, "tutorial_gift", rules.tutorial_gift, 0, 1000)
 	var milestones := _milestones(data.get("daily_milestones"))
 	if not milestones.is_empty():
 		rules.daily_milestones = milestones
@@ -68,6 +82,18 @@ static func _milestones(value: Variant) -> Array:
 			out.append([day, acorns])
 			last_day = day
 	return out
+
+
+## The target time (whole seconds) for a puzzle, for its time star.
+func par_seconds(size: int, band: int, k: int) -> int:
+	var seconds := clampi(size, 1, 30) ** 2 * par_per_cell[clampi(band, 1, 4)] * (par_two_each if k > 1 else 1.0)
+	return maxi(10, roundi(seconds / 5.0) * 5)
+
+
+## Stars for a solve: one for solving, one for no hints or slips, one for
+## beating the target time (`seconds` <= 0 means the time wasn't kept).
+func stars_for(perfect: bool, seconds: int, par: int) -> int:
+	return 1 + (1 if perfect else 0) + (1 if seconds > 0 and seconds <= par else 0)
 
 
 ## Acorns for solving a puzzle of `band`; a perfect solve adds the bonus.

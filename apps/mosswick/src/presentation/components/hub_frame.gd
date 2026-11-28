@@ -9,6 +9,8 @@ var body: VBoxContainer
 var scroll: ScrollContainer
 var nav: MainNav
 var _sheet: Sheet
+var _invites: Invites
+var _achievements: Achievements
 
 
 ## `tab` is the lit tab, or "" for a screen without the nav bar.
@@ -56,11 +58,56 @@ func close_sheet() -> bool:
 	return false
 
 
+func _ready() -> void:
+	# News (lamps from friends, achievements) shows on the next hub screen.
+	_invites = App.invites
+	_achievements = App.achievements
+	_invites.gifted.connect(_on_news)
+	_achievements.unlocked.connect(_on_news)
+	_show_news.call_deferred()
+
+
+func _exit_tree() -> void:
+	if _invites != null and _invites.gifted.is_connected(_on_news):
+		_invites.gifted.disconnect(_on_news)
+	if _achievements != null and _achievements.unlocked.is_connected(_on_news):
+		_achievements.unlocked.disconnect(_on_news)
+
+
+func _on_news(_entries: Array) -> void:
+	_show_news()
+
+
+## One card at a time: lamps from friends first, then achievements. The next
+## one waits until this one closes.
+func _show_news() -> void:
+	# A screen fading out leaves news to the one coming in.
+	if not is_inside_tree() or get_parent() != App.router.current() or (_sheet != null and is_instance_valid(_sheet)):
+		return
+	var gifts := App.invites.take_unseen()
+	if not gifts.is_empty():
+		var gift_panel := GiftPanel.new(gifts)
+		gift_panel.done.connect(close_sheet)
+		_open(gift_panel)
+		_sheet.closed.connect(_show_news.call_deferred)
+		return
+	var unlocked := App.achievements.take_unseen()
+	if not unlocked.is_empty():
+		var panel := AchievementPanel.new(unlocked)
+		panel.done.connect(close_sheet)
+		panel.outfit_pressed.connect(func() -> void: App.router.go(App.JOURNAL))
+		_open(panel)
+
+
 func _open_settings() -> void:
 	if _sheet != null and is_instance_valid(_sheet):
 		return
 	var panel := SettingsPanel.new()
 	panel.done.connect(close_sheet)
-	_sheet = Sheet.new(panel)
+	_open(panel)
+
+
+func _open(content: Control) -> void:
+	_sheet = Sheet.new(content)
 	_sheet.closed.connect(func() -> void: _sheet = null)
 	get_parent().add_child(_sheet)

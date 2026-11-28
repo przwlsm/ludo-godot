@@ -10,7 +10,8 @@
     "bank": "godot-tools script res://tools/generate_bank.gd",
     "music": "godot-tools script res://tools/render_music.gd",
     "android": "godot-tools android build/mosswick-debug.apk",
-    "export:android": "godot-tools export \"Android Play\" build/mosswick.aab"
+    "export:android": "godot-tools export \"Android Play\" build/mosswick.aab",
+    "smoke": "godot-tools script res://tools/smoke_account.gd"
   },
   "devDependencies": {
     "godot-tools": "*"

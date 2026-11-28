@@ -5,6 +5,14 @@ extends RefCounted
 var acorns: int
 var chapter_bonus: int
 var first_time: bool
+## 1..3 stars for this solve (0 when the puzzle has none, like the daily).
+var stars := 0
+## The best this level had before, and acorns for stars earned on a replay.
+var stars_before := 0
+var star_bonus := 0
+## Seconds taken and the target time (0 when not kept).
+var seconds := 0
+var par := 0
 ## What the bonus was for, shown on the result panel.
 var bonus_name := "Chapter complete"
 
@@ -16,4 +24,4 @@ func _init(p_acorns: int, p_chapter_bonus: int, p_first_time: bool) -> void:
 
 
 func total() -> int:
-	return acorns + chapter_bonus
+	return acorns + chapter_bonus + star_bonus

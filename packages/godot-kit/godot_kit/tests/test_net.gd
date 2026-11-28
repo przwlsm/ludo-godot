@@ -86,3 +86,33 @@ func test_bad_input_never_reaches_the_server() -> void:
 	expect_eq((await session.verify_code("keeper@example.com", "abc")).status, NetReply.REFUSED)
 	expect_eq(client.sent.size(), 0)
 	client.free()
+
+
+func test_account_calls_need_a_login() -> void:
+	var client := FakeClient.new()
+	var session := SupabaseSession.new(client, MemoryStore.new(), FixedClock.new(1_000_000))
+	expect_eq((await session.sign_out_others()).status, NetReply.REFUSED)
+	expect_eq((await session.set_password("long enough")).status, NetReply.REFUSED)
+	expect_eq(client.sent.size(), 0, "nothing is sent while signed out")
+	client.answers.append({"status": 200, "body": _session_body()})
+	await session.sign_in("keeper@example.com", "long enough")
+	expect_eq((await session.set_password("short")).status, NetReply.REFUSED)
+	client.answers.append({"status": 200, "body": {}})
+	expect_true((await session.set_password("a new long password")).ok())
+	client.answers.append({"status": 204, "body": null})
+	expect_true((await session.sign_out_others()).ok())
+	expect_eq(client.sent.size(), 3)
+	expect_eq(client.sent[1], "/auth/v1/user")
+	expect_eq(client.sent[2], "/auth/v1/logout?scope=others")
+	expect_true(session.signed_in(), "this phone stays signed in")
+	client.free()
+
+
+func test_both_key_kinds_work() -> void:
+	var legacy := SupabaseClient.new("https://abc.supabase.co", "eyJhbGciOi.legacy")
+	expect_eq(legacy.bearer_for(""), "eyJhbGciOi.legacy", "a legacy anon key is a JWT and may be the bearer")
+	var publishable := SupabaseClient.new("https://abc.supabase.co", "sb_publishable_abc123")
+	expect_eq(publishable.bearer_for(""), "", "a publishable key is not a JWT: apikey header only")
+	expect_eq(publishable.bearer_for("player-token"), "player-token", "a signed-in player's token always goes")
+	legacy.free()
+	publishable.free()

@@ -5,7 +5,7 @@
       "name": "Grandma's Cottage",
       "plot": "Plot 1 · Cobblestone Lane",
       "story": "Grandma's key still turns the lock. Clear the moss and the kettle can sing again.",
-      "cost": 100,
+      "cost": 60,
       "styles": [
         {"id": "thatch", "name": "Thatched Moss"},
         {"id": "terracotta", "name": "Terracotta Tile", "cost": 80},

@@ -16,15 +16,18 @@ const STEP := 132.0
 
 var _numbers: Array = []
 var _states: Array = []
+var _stars: Array = []
 var _time := 0.0
 var _press := -1
 
 
-## `nodes`: [[number, state], ...] from the first level to the last.
+## `nodes`: [[number, state, stars 0..3 (optional)], ...] from the first
+## level to the last.
 func _init(nodes: Array) -> void:
 	for node: Array in nodes:
 		_numbers.append(int(node[0]))
 		_states.append(int(node[1]))
+		_stars.append(clampi(int(node[2]), 0, 3) if node.size() > 2 else 0)
 	custom_minimum_size = Vector2(0, nodes.size() * STEP + BIG * 0.6)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -93,6 +96,7 @@ func _draw_node(i: int) -> void:
 		Glyph.draw(self, "lock", Rect2(c - Vector2(20, 20), Vector2(40, 40)), Color(Palette.INK_SOFT, 0.7))
 		return
 	_number(c + Vector2(0, pressed), _numbers[i], 38, Palette.INK)
+	_draw_stars(c + Vector2(0, r - 2.0), _stars[i])
 	if state == PERFECT:
 		var leaf := c + Vector2(r * 0.72, -r * 0.72)
 		Smooth.circle(self, leaf, 20, Palette.LEAF)
@@ -101,6 +105,17 @@ func _draw_node(i: int) -> void:
 		var tick := c + Vector2(r * 0.72, -r * 0.72)
 		Smooth.circle(self, tick, 18, Palette.FOREST)
 		Glyph.draw(self, "check", Rect2(tick - Vector2(12, 12), Vector2(24, 24)), Color.WHITE)
+
+
+## Three small stars under a solved node, earned ones gold.
+func _draw_stars(center: Vector2, earned: int) -> void:
+	if earned <= 0:
+		return
+	for i in 3:
+		var at := center + Vector2((i - 1) * 26.0, -4.0 if i == 1 else 0.0)
+		var lit := i < earned
+		Smooth.polygon(self, Smooth.star(at + Vector2(0, 2), 13.0), StarRow.GOLD_DARK if lit else Palette.CREAM_DARK)
+		Smooth.polygon(self, Smooth.star(at, 13.0), StarRow.GOLD if lit else Palette.CARD)
 
 
 func _number(center: Vector2, number: int, font_size: int, color: Color) -> void:

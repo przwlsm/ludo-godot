@@ -134,7 +134,7 @@ func _trail() -> LevelPath:
 				state = LevelPath.DONE
 			elif level == current:
 				state = LevelPath.CURRENT
-		nodes.append([level + 1, state])
+		nodes.append([level + 1, state, App.progress.stars(_pool, level) if _open else 0])
 	var trail := LevelPath.new(nodes)
 	var levels := _levels()
 	trail.node_pressed.connect(func(index: int) -> void: _play(levels[index]))

@@ -1,0 +1,16 @@
+{
+  "achievements": [
+    {"id": "first_steps", "name": "First Steps", "detail": "Solve your first puzzle.", "metric": "solved", "goal": 1},
+    {"id": "village_regular", "name": "Village Regular", "detail": "Solve 10 puzzles.", "metric": "solved", "goal": 10},
+    {"id": "home_again", "name": "Home Again", "detail": "Restore your first building.", "metric": "restored", "goal": 1},
+    {"id": "clean_paws", "name": "Clean Paws", "detail": "Solve 10 puzzles with no hints and no slips.", "metric": "perfect", "goal": 10},
+    {"id": "seven_sunrises", "name": "Seven Sunrises", "detail": "Keep a 7-day daily streak.", "metric": "streak", "goal": 7, "outfit": "observatory"},
+    {"id": "starry_eyed", "name": "Starry Eyed", "detail": "Earn all three stars on 30 levels.", "metric": "three_star", "goal": 30, "outfit": "lantern_garden"},
+    {"id": "barnabys_pupil", "name": "Barnaby's Pupil", "detail": "Discover every technique in Barnaby's book.", "metric": "techniques", "goal": 7, "outfit": "woods"},
+    {"id": "bring_a_friend", "name": "Bring a Friend", "detail": "A friend joins with your invite code.", "metric": "friends", "goal": 1},
+    {"id": "quick_paws", "name": "Quick Paws", "detail": "Beat a friend's challenge time.", "metric": "challenge_wins", "goal": 1},
+    {"id": "calm_mind", "name": "Calm Mind", "detail": "Solve 10 Zen Garden puzzles.", "metric": "zen", "goal": 10},
+    {"id": "puzzle_keeper", "name": "Puzzle Keeper", "detail": "Solve 100 puzzles.", "metric": "solved", "goal": 100},
+    {"id": "mosswick_reborn", "name": "Mosswick Reborn", "detail": "Restore every building in the village.", "metric": "restored", "goal": 6, "outfit": "dragon_roost"}
+  ]
+}

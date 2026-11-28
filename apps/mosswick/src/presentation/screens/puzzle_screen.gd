@@ -2,6 +2,10 @@ extends Control
 ## The Puzzle screen (spec §10). Layout and wiring only: taps go to the
 ## PuzzleSession, its signals go to the board, hints come from App.hints and
 ## the result from the district's campaign, or App.daily for the daily puzzle.
+## A friend's challenge plays any level for the race alone: no acorns, no
+## progress. A Zen Garden puzzle (grown on the phone) pays nothing either.
+## Lantern Garden levels start with stepping stones. The clock runs only
+## while the puzzle is on screen.
 
 const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -26,9 +30,33 @@ var _hint_card: HintCard
 var _active_hint: Hint
 var _hint_busy := false
 var _sheet: Sheet
+var _challenge: Challenge
+var _seconds := 0.0
+var _zen: Puzzle
+var _zen_size := 7
+var _zen_band := 1
+var _gift := 0
 
 
 func setup(params: Dictionary) -> void:
+	var gift: Variant = params.get("gift", 0)
+	_gift = gift if gift is int else 0
+	var zen: Variant = params.get("zen")
+	if zen is Puzzle:
+		_zen = zen
+		_zen_size = zen.size
+		_zen_band = clampi(int(params.get("band", zen.band)), 1, 3)
+		return
+	var challenge: Variant = params.get("challenge")
+	if challenge is Challenge and App.challenge_puzzle(challenge) != null:
+		_challenge = challenge
+		_daily = challenge.is_daily()
+		_day = challenge.level if _daily else -1
+		if not _daily:
+			_pool = challenge.pool
+			_campaign = App.campaign_for(_pool)
+			_level = challenge.level
+		return
 	if params.get("daily") == true:
 		_daily = true
 		_day = App.daily.today()
@@ -46,7 +74,12 @@ func setup(params: Dictionary) -> void:
 func _ready() -> void:
 	if _campaign == null:
 		_campaign = App.campaign
-	_puzzle = App.daily.puzzle_for(_day) if _daily else _campaign.puzzle(_level)
+	if _zen != null:
+		_puzzle = _zen
+	elif _challenge != null:
+		_puzzle = App.challenge_puzzle(_challenge)
+	else:
+		_puzzle = App.daily.puzzle_for(_day) if _daily else _campaign.puzzle(_level)
 	var page := MarginContainer.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -99,7 +132,11 @@ func go_back() -> void:
 	elif _hint_card != null:
 		_close_hint()
 	else:
-		if _daily:
+		if _zen != null:
+			App.router.go(App.ZEN)
+		elif _challenge != null:
+			App.router.go(App.FRIENDS)
+		elif _daily:
 			App.router.go(App.DAILY)
 		elif _pool != App.POOL:
 			App.router.go(App.DISTRICT, {"district": App.district_of_pool(_pool).id})
@@ -108,14 +145,26 @@ func go_back() -> void:
 
 
 func _start_session() -> void:
-	_session = PuzzleSession.new(_puzzle)
+	var stones := PackedInt32Array() if _daily or _zen != null else App.stones_for(_pool, _level)
+	if stones.is_empty():
+		_session = PuzzleSession.new(_puzzle)
+	else:
+		var start := BoardState.new(_puzzle)
+		for cell in stones:
+			start = start.with_cell(cell, CellState.MARK)
+		_session = PuzzleSession.new(_puzzle, start, stones)
 	_session.tap_places = App.preferences.flag("tap_places")
 	_session.auto_mark = App.preferences.flag("auto_mark")
 	_session.changed.connect(_on_changed)
 	_session.conflicts_changed.connect(_on_conflicts)
 	_session.solved.connect(_on_solved)
 	var district := App.district_of_pool(_pool)
-	_board.setup(_puzzle, App.board_theme(), App.piece_set(), district.id if district != null and not _daily else "village")
+	_board.setup(_puzzle, App.board_theme(), App.piece_set(), App.outfit_for(district.id if district != null and not _daily and _zen == null else "village"))
+	if not stones.is_empty():
+		_board.is_stone = _session.is_locked
+		_board.feedback = false  # the stones are there from the start, not laid
+		_board.show_state(_session.state, stones)
+		_board.feedback = true
 	_board.set_patterns(App.preferences.flag("region_patterns"))
 	_board.is_auto_mark = _session.is_auto_mark
 	_board.cell_tapped.connect(_session.tap)
@@ -124,6 +173,22 @@ func _start_session() -> void:
 	_board.stroke_finished.connect(_session.end_stroke)
 	_refresh_tools()
 	_status.text = "Tap a tile: leaf, then %s. Drag to lay leaves." % App.piece_set().noun
+	if _challenge != null:
+		_status.text = "Your friend solved this in %s. Can you beat it?" % Challenge.time_text(_challenge.seconds)
+	elif not stones.is_empty():
+		_status.text = "Stepping stones: no %s can sit on a stone." % App.piece_set().noun
+		App.preferences.set_value("stones_seen", true)
+	elif _zen != null:
+		_status.text = "A fresh puzzle, grown just now. No clock, no rush."
+	elif _gift > 0:
+		_status.text = "Barnaby's welcome gift: %d acorns for the village!" % _gift
+
+
+func _process(delta: float) -> void:
+	# The clock stops while a sheet (the guide, settings) covers the board, and
+	# a long stall (the app paused) isn't play time.
+	if _session != null and not _session.is_solved and _sheet == null:
+		_seconds += minf(delta, 0.5)
 
 
 func _build_tools() -> HBoxContainer:
@@ -186,7 +251,21 @@ func _on_solved(perfect: bool) -> void:
 	_refresh_tools()
 	_board.celebrate()
 	UiFeedback.win()
-	var report := App.daily.complete(_day, perfect) if _daily else _campaign.complete(_level, perfect)
+	var taken := maxi(1, roundi(_seconds))
+	if _zen != null:
+		App.achievements.bump("zen")
+		await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
+		if is_inside_tree():
+			_show_zen_result(taken, perfect)
+		return
+	if _challenge != null:
+		await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
+		if is_inside_tree():
+			_show_challenge_result(taken)
+		return
+	var report := App.daily.complete(_day, perfect) if _daily else _campaign.complete(_level, perfect, taken)
+	if _daily:
+		App.daily_friends.post(_day, taken)
 	await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
 	if not is_inside_tree():
 		return
@@ -199,7 +278,35 @@ func _on_solved(perfect: bool) -> void:
 		panel = SolvedPanel.new(report, perfect, "Level %d cleared!" % (_level + 1), _subtitle(), "NEXT LEVEL" if has_next else "")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1, "pool": _pool}))
 	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
+	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
+	var next_building := App.restoration.next_building()
+	if not _daily and next_building != null and App.wallet.acorns >= next_building.cost:
+		panel.say("You have enough acorns to restore %s! Tap Home to do it." % next_building.name)
 	_open_sheet(panel, false)
+
+
+func _show_zen_result(taken: int, perfect: bool) -> void:
+	var panel := SolvedPanel.new(SolveReport.new(0, 0, false), perfect, "Zen puzzle solved!", _subtitle(), "ANOTHER")
+	panel.calm()
+	panel.say("Solved in %s. Breathe, then grow another." % Challenge.time_text(taken))
+	panel.next_pressed.connect(func() -> void: App.router.go(App.ZEN, {"auto": true, "size": _zen_size, "band": _zen_band}))
+	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
+	_open_sheet(panel, false)
+
+
+func _show_challenge_result(taken: int) -> void:
+	if taken <= _challenge.seconds:
+		App.achievements.bump("challenge_wins")
+	var panel := ChallengePanel.new(taken, _challenge.seconds)
+	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
+	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
+	_open_sheet(panel, false)
+
+
+## Shares this puzzle and the time to beat. Returns what to tell the player.
+func _send_challenge(taken: int) -> String:
+	var challenge := Challenge.new(Challenge.DAILY if _daily else _pool, _day if _daily else _level, taken, App.invites.my_code())
+	return ShareCopy.send(ShareCopy.challenge(challenge, _place()))
 
 
 # ---------- hints ----------
@@ -238,6 +345,8 @@ func _ask_hint() -> void:
 		return
 	_session.note_hint()
 	UiFeedback.play("hint", -5.0)
+	if App.techniques.learn(hint, asked_for):
+		_status.text = "New page in Barnaby's book: \"%s\". Find it in the Journal." % HintCopy.chip(hint)
 	_active_hint = hint
 	_board.show_hint(hint)
 	_hint_card = HintCard.new(hint, _puzzle.k, App.piece_set().noun, App.piece_set().plural)
@@ -292,6 +401,7 @@ func _show_out_of_lamps() -> void:
 	var panel := OutOfLamps.new(App.wallet.lamps)
 	panel.done.connect(func() -> void: _sheet.dismiss())
 	panel.market_pressed.connect(func() -> void: App.router.go(App.MARKET))
+	panel.friends_pressed.connect(func() -> void: App.router.go(App.FRIENDS))
 	_open_sheet(panel, true)
 
 
@@ -341,7 +451,16 @@ func _on_preference(key: String) -> void:
 
 
 func _title() -> String:
+	if _zen != null:
+		return "Zen Garden"
+	if _challenge != null:
+		return "Challenge"
 	return "Daily puzzle" if _daily else "Level %d" % (_level + 1)
+
+
+func _place() -> String:
+	var district := App.district_of_pool(_pool)
+	return district.name if district != null else "Mosswick Village"
 
 
 func _subtitle() -> String:
@@ -350,6 +469,10 @@ func _subtitle() -> String:
 	var grid := "%d×%d · %s" % [_puzzle.size, _puzzle.size, BAND_NAMES[clampi(_puzzle.band, 0, 4)]]
 	if _puzzle.k > 1:
 		grid += " · %d each" % _puzzle.k
+	if _challenge != null:
+		return "Beat %s · %s" % [Challenge.time_text(_challenge.seconds), grid]
+	if _zen != null:
+		return grid
 	if _daily:
 		var date := DailyPuzzles.date_of(_day)
 		return "%s %d · %s" % [MONTHS[date.month - 1], date.day, grid]

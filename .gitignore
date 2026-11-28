@@ -9,6 +9,8 @@ build/
 export_credentials.cfg
 # Server settings (see apps/<game>/supabase.example.cfg).
 apps/*/supabase.cfg
+# Supabase CLI link state (project ref, CLI version), per machine.
+apps/*/supabase/.temp/
 *.keystore
 
 # Android build template and build outputs

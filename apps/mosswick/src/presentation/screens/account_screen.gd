@@ -1,20 +1,21 @@
 extends Control
-## Account (optional, guest first): make an account to back the village up,
-## sign in on a new phone (password, or a code sent by email), choose which
-## progress to keep when both the phone and the cloud have some, and, once
-## signed in, the profile (name and panda avatar), backup and sign out.
-## Layout and taps only: App.account does the work.
+## Account (optional, guest first): make an account with just a name and an
+## email to back the village up, sign in on a new phone with a code sent by
+## email, choose which progress to keep when both the phone and the cloud
+## have some, and, once signed in, the profile (name, panda avatar, verifying
+## the email), backup and sign out. Layout and taps only: App.account does
+## the work.
 
-enum Mode { CREATE, SIGN_IN, CODE }
+enum Mode { CREATE, SIGN_IN }
 
 var _frame: HubFrame
 var _mode := Mode.CREATE
 var _code_sent := false
+var _verify_sent := false
 var _working := false
 var _status: Label
 var _buttons: Array[CandyButton] = []
 var _email: TextField
-var _password: TextField
 var _name: TextField
 var _code: TextField
 var _avatar := ""
@@ -50,8 +51,8 @@ func _exit_tree() -> void:
 func go_back() -> void:
 	if _frame != null and _frame.close_sheet():
 		return
-	if _mode == Mode.CODE and not App.account.signed_in():
-		_set_mode(Mode.SIGN_IN)
+	if _mode == Mode.SIGN_IN and _code_sent and not App.account.signed_in():
+		_set_mode(Mode.SIGN_IN)  # back to typing the email
 		return
 	App.router.go(_back_to if _back_to != "" else App.VILLAGE)
 
@@ -105,7 +106,7 @@ func _tabs() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	for entry: Array in [[Mode.CREATE, "New account"], [Mode.SIGN_IN, "Sign in"]]:
-		var selected: bool = _mode == entry[0] or (entry[0] == Mode.SIGN_IN and _mode == Mode.CODE)
+		var selected: bool = _mode == entry[0]
 		var tab := CandyButton.new(entry[1], Tones.FOREST if selected else Tones.PEACH, "", 80)
 		tab.font_size = Fonts.BODY
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -126,19 +127,11 @@ func _form() -> PanelContainer:
 			_name = TextField.new("Keeper name", TextField.Kind.TEXT, "Shown on your profile", Account.MAX_NAME)
 			_name.text = App.account.profile_name()
 			column.add_child(_name)
+			_email.submitted.connect(func(_t: String) -> void: _create())
 			column.add_child(_email)
-			_password = TextField.new("Password", TextField.Kind.PASSWORD, "At least 8 characters", 72)
-			_password.submitted.connect(func(_t: String) -> void: _create())
-			column.add_child(_password)
+			column.add_child(_text("No password needed. You can verify your email later in your profile."))
 			column.add_child(_action("Create account", Tones.LEAF, "check", _create))
 		Mode.SIGN_IN:
-			column.add_child(_email)
-			_password = TextField.new("Password", TextField.Kind.PASSWORD, "", 72)
-			_password.submitted.connect(func(_t: String) -> void: _sign_in())
-			column.add_child(_password)
-			column.add_child(_action("Sign in", Tones.LEAF, "play", _sign_in))
-			column.add_child(_link("Forgot your password? Email me a code", _set_mode.bind(Mode.CODE)))
-		Mode.CODE:
 			column.add_child(_text("We'll email you a 6-digit code. Enter it here to sign in, no password needed."))
 			column.add_child(_email)
 			if _code_sent:
@@ -148,8 +141,8 @@ func _form() -> PanelContainer:
 				column.add_child(_action("Sign in", Tones.LEAF, "play", _verify))
 				column.add_child(_link("Send a new code", _send_code))
 			else:
+				_email.submitted.connect(func(_t: String) -> void: _send_code())
 				column.add_child(_action("Send code", Tones.LEAF, "arrow", _send_code))
-			column.add_child(_link("Use a password instead", _set_mode.bind(Mode.SIGN_IN)))
 	return card
 
 
@@ -184,6 +177,10 @@ func _profile_card() -> PanelContainer:
 	card.add_child(column)
 	column.add_child(_heading("Your profile"))
 	column.add_child(_text("Signed in as %s" % App.account.email()))
+	if App.account.email_verified():
+		column.add_child(Chip.new("Email verified", "check", Palette.CARD_PEACH, Palette.FOREST, Fonts.SMALL))
+	else:
+		column.add_child(_verify_box())
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 14)
 	row.add_theme_constant_override("v_separation", 14)
@@ -200,6 +197,26 @@ func _profile_card() -> PanelContainer:
 	_name.submitted.connect(func(_t: String) -> void: _save_profile())
 	column.add_child(_name)
 	column.add_child(_action("Save profile", Tones.LEAF, "check", _save_profile))
+	return card
+
+
+## Not verified yet: send a code to the email, then type it in.
+func _verify_box() -> PanelContainer:
+	var card := Card.panel(Card.warm(20))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	card.add_child(column)
+	column.add_child(UiTheme.label("Verify your email", Fonts.BODY, Palette.INK, true, 700))
+	if not _verify_sent:
+		column.add_child(_text("So you can always get back into your village on a new phone. We'll email you a 6-digit code."))
+		column.add_child(_action("Verify email", Tones.LEAF, "arrow", _send_verify))
+		return card
+	column.add_child(_text("Enter the code we sent to %s." % App.account.email()))
+	_code = TextField.new("Code from the email", TextField.Kind.CODE, "123456", 10)
+	_code.submitted.connect(func(_t: String) -> void: _confirm_verify())
+	column.add_child(_code)
+	column.add_child(_action("Verify", Tones.LEAF, "check", _confirm_verify))
+	column.add_child(_link("Send a new code", _send_verify))
 	return card
 
 
@@ -257,18 +274,7 @@ func _action(text: String, tone: int, icon: String, on_press: Callable) -> Candy
 
 
 func _link(text: String, on_press: Callable) -> Button:
-	var link := Button.new()
-	link.flat = true
-	link.text = text
-	link.focus_mode = Control.FOCUS_ACCESSIBILITY
-	link.add_theme_font_override("font", Fonts.body(800))
-	link.add_theme_font_size_override("font_size", Fonts.SMALL)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		link.add_theme_color_override(state, Palette.FOREST)
-	link.custom_minimum_size.y = 64
-	link.pressed.connect(UiFeedback.tap)
-	link.pressed.connect(on_press)
-	return link
+	return TextLink.new(text, on_press)
 
 
 # ---------- actions ----------
@@ -276,19 +282,17 @@ func _link(text: String, on_press: Callable) -> Button:
 func _set_mode(mode: Mode) -> void:
 	var email := _email.text if _email != null and is_instance_valid(_email) else ""
 	_mode = mode
-	if mode != Mode.CODE:
-		_code_sent = false
+	_code_sent = false
 	_rebuild()
 	if email != "" and _email != null:
 		_email.text = email
 
 
 func _create() -> void:
-	await _run(App.account.create_account.bind(_email.text, _password.text, _name.text), "Account made. Your village is backed up.")
-
-
-func _sign_in() -> void:
-	await _run(App.account.sign_in.bind(_email.text, _password.text), "Welcome back!")
+	var reply: NetReply = await _run(App.account.create_account.bind(_email.text, _name.text), "Account made and your village is backed up. Verify your email in your profile any time.")
+	if reply != null and reply.message == Account.EMAIL_TAKEN and is_inside_tree():
+		_set_mode(Mode.SIGN_IN)  # keeps the email typed
+		_say(Account.EMAIL_TAKEN)
 
 
 func _send_code() -> void:
@@ -303,6 +307,23 @@ func _send_code() -> void:
 
 func _verify() -> void:
 	await _run(App.account.verify_code.bind(_email.text, _code.text), "Welcome back!")
+
+
+func _send_verify() -> void:
+	var reply: NetReply = await _run(App.account.send_code.bind(App.account.email()), "")
+	if reply != null and reply.ok() and is_inside_tree():
+		_verify_sent = true
+		_rebuild()
+		_say("Code sent to %s. It can take a minute to arrive." % App.account.email())
+
+
+func _confirm_verify() -> void:
+	var reply: NetReply = await _run(App.account.verify_email.bind(_code.text), "")
+	if reply != null and reply.ok() and is_inside_tree():
+		_verify_sent = false
+		_rebuild()
+		_say("Email verified. Your account is safe.")
+		UiFeedback.reward()
 
 
 func _keep_phone() -> void:

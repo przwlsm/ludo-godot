@@ -10,6 +10,9 @@ extends RefCounted
 ## server is untrusted: only those keys, only dictionaries, size-capped, and
 ## every service still reads its own key through SafeRead when it reloads.
 
+## Accounts need only an email: the player is in at once and verifies the
+## email later (a 6-digit code), which also is how they sign in on a new phone.
+##
 ## Something about the account changed (signed in or out, profile, backup).
 signal changed
 ## A cloud save was written into the store: the services must reload.
@@ -23,6 +26,8 @@ const MAX_SNAPSHOT_CHARS := 256 * 1024
 const MAX_NAME := 20
 ## The avatars: a red panda dressed for each district.
 const AVATARS := ["village", "observatory", "lantern_garden", "woods", "dragon_roost"]
+## The refusal when signing up with an email that already has an account.
+const EMAIL_TAKEN := "This email already has an account. Sign in with a code instead."
 
 ## When signing in finds progress both on the phone and in the cloud, the
 ## player chooses which to keep: `pending` holds both summaries until then.
@@ -49,7 +54,7 @@ func _init(gateway: AccountGateway, store: KeyValueStore, clock: Clock, keys: Pa
 	var saved := store.load_dict(PROFILE_KEY)
 	_profile = {"name": clean_name(SafeRead.text(saved, "name", "", 64)), "avatar": SafeRead.one_of(saved, "avatar", AVATARS, AVATARS[0])}
 	var state := store.load_dict(STATE_KEY)
-	_state = {"last_backup": SafeRead.int_in(state, "last_backup", 0, 0, 1 << 40), "last_hash": SafeRead.text(state, "last_hash", "", 64)}
+	_state = {"last_backup": SafeRead.int_in(state, "last_backup", 0, 0, 1 << 40), "last_hash": SafeRead.text(state, "last_hash", "", 64), "verified": SafeRead.bool_of(state, "verified", false)}
 	# A method, not a lambda: a lambda would hold this object and leak the pair.
 	_gateway.user_changed.connect(_on_user_changed)
 
@@ -78,6 +83,12 @@ func avatar() -> String:
 	return _profile.avatar
 
 
+## Whether the signed-in player has verified their email (as last heard
+## from the server).
+func email_verified() -> bool:
+	return signed_in() and _state.verified
+
+
 ## Unix time of the last good backup, or 0.
 func last_backup() -> int:
 	return _state.last_backup
@@ -88,20 +99,24 @@ func start() -> void:
 	if not configured():
 		return
 	await _gateway.restore()
+	if signed_in():
+		await _refresh_verified()
 	changed.emit()
 
 
 # ---------- signing in ----------
 
-## Makes an account, then backs this phone's progress up to it.
-func create_account(email_address: String, password: String, name: String) -> NetReply:
+## Makes an account from an email and a keeper name, then backs this
+## phone's progress up to it. The email is verified later.
+func create_account(email_address: String, name: String) -> NetReply:
 	var cleaned := clean_name(name)
 	if cleaned == "":
 		return NetReply.refused("Pick a name for your village keeper.")
 	busy = true
-	var reply := await _gateway.sign_up(email_address, password, cleaned)
-	if reply.ok():
-		_set_profile(cleaned, _profile.avatar)
+	_set_profile(cleaned, _profile.avatar)
+	var reply := await _gateway.sign_up(email_address, cleaned)
+	if reply.ok() and signed_in():
+		_set_verified(false)
 		await _gateway.store_profile(cleaned, _profile.avatar)
 		await back_up()
 	busy = false
@@ -109,16 +124,7 @@ func create_account(email_address: String, password: String, name: String) -> Ne
 	return reply
 
 
-func sign_in(email_address: String, password: String) -> NetReply:
-	busy = true
-	var reply := await _gateway.sign_in(email_address, password)
-	if reply.ok():
-		reply = await _after_sign_in()
-	busy = false
-	changed.emit()
-	return reply
-
-
+## Emails a 6-digit code: to sign in, or (signed in) to verify the email.
 func send_code(email_address: String) -> NetReply:
 	busy = true
 	var reply := await _gateway.send_code(email_address)
@@ -126,14 +132,53 @@ func send_code(email_address: String) -> NetReply:
 	return reply
 
 
+## Signs in with an emailed code. Getting the code proves the email, so
+## this also verifies it.
 func verify_code(email_address: String, code: String) -> NetReply:
 	busy = true
 	var reply := await _gateway.verify_code(email_address, code)
 	if reply.ok():
+		await _confirm_email()
 		reply = await _after_sign_in()
 	busy = false
 	changed.emit()
 	return reply
+
+
+## The signed-in player verifies their email with the code sent to it.
+func verify_email(code: String) -> NetReply:
+	if not signed_in():
+		return NetReply.refused("Sign in to verify your email.")
+	busy = true
+	var who := _gateway.user()
+	var reply := await _gateway.verify_code(email(), code)
+	if reply.ok() and _gateway.user().get("id", "") != who.get("id", ""):
+		reply = NetReply.refused("That code is for a different account.")
+	elif reply.ok():
+		reply = await _confirm_email()
+		if reply.ok() and not _state.verified:
+			reply = NetReply.refused("That didn't verify your email. Please try again.")
+	busy = false
+	changed.emit()
+	return reply
+
+
+func _confirm_email() -> NetReply:
+	var reply := await _gateway.confirm_email()
+	if reply.ok() and reply.data is Dictionary:
+		_set_verified(reply.data.get("verified") is bool and reply.data.verified)
+	return reply
+
+
+func _refresh_verified() -> void:
+	var reply := await _gateway.email_verified()
+	if reply.ok() and reply.data is Dictionary:
+		_set_verified(reply.data.get("verified") is bool and reply.data.verified)
+
+
+func _set_verified(on: bool) -> void:
+	_state.verified = on
+	_store.save_dict(STATE_KEY, _state)
 
 
 ## Signs out; this phone keeps its progress and plays on as a guest.
@@ -142,6 +187,7 @@ func sign_out() -> void:
 		await back_up_if_changed()
 	await _gateway.sign_out()
 	pending = {}
+	_set_verified(false)
 	changed.emit()
 
 
@@ -152,7 +198,7 @@ func delete_account() -> NetReply:
 	var reply := await _gateway.delete_account()
 	busy = false
 	if reply.ok():
-		_state = {"last_backup": 0, "last_hash": ""}
+		_state = {"last_backup": 0, "last_hash": "", "verified": false}
 		_store.save_dict(STATE_KEY, _state)
 		pending = {}
 	changed.emit()
@@ -165,6 +211,9 @@ func _after_sign_in() -> NetReply:
 	var remote := await _gateway.load_profile()
 	if remote.ok() and remote.data is Dictionary:
 		_set_profile(clean_name(remote.data.get("name", "")), remote.data.get("avatar", ""))
+	elif remote.ok() and _profile.name != "":
+		# The account has no profile yet: give it this phone's.
+		await _gateway.store_profile(_profile.name, _profile.avatar)
 	var cloud := await _gateway.load_save()
 	if not cloud.ok():
 		return cloud
@@ -225,7 +274,8 @@ func back_up(force := false) -> NetReply:
 		return NetReply.success()
 	var reply := await _gateway.store_save(save, int(save.summary.get("solved", 0)))
 	if reply.ok():
-		_state = {"last_backup": _clock.now_unix(), "last_hash": digest}
+		_state.last_backup = _clock.now_unix()
+		_state.last_hash = digest
 		_store.save_dict(STATE_KEY, _state)
 		changed.emit()
 	return reply
@@ -249,7 +299,8 @@ func _restore(save: Dictionary) -> NetReply:
 		var value: Variant = keys.get(key)
 		if value is Dictionary:
 			_store.save_dict(key, value)
-	_state = {"last_backup": _clock.now_unix(), "last_hash": JSON.stringify(keys).sha256_text()}
+	_state.last_backup = _clock.now_unix()
+	_state.last_hash = JSON.stringify(keys).sha256_text()
 	_store.save_dict(STATE_KEY, _state)
 	restored.emit()
 	return NetReply.success({"restored": true})
@@ -281,11 +332,18 @@ func _set_profile(name: String, avatar_id: String) -> void:
 	_store.save_dict(PROFILE_KEY, _profile)
 
 
-## A display name: trimmed, control characters dropped, at most MAX_NAME.
+## A display name: trimmed, at most MAX_NAME, without the characters the
+## server refuses (control, soft hyphen, zero-width and direction marks that
+## could disguise a name).
 static func clean_name(name: String) -> String:
 	var out := ""
 	for i in name.length():
-		var code := name.unicode_at(i)
-		if code >= 32 and code != 127:
+		if not hidden_char(name.unicode_at(i)):
 			out += name[i]
 	return out.strip_edges().left(MAX_NAME).strip_edges()
+
+
+static func hidden_char(code: int) -> bool:
+	return code < 32 or (code >= 0x7F and code <= 0x9F) or code == 0xAD \
+		or (code >= 0x200B and code <= 0x200F) or (code >= 0x2028 and code <= 0x202E) \
+		or (code >= 0x2060 and code <= 0x206F) or code == 0xFEFF

@@ -51,6 +51,11 @@ func is_auto_mark(cell: int) -> bool:
 	return _auto.has(cell)
 
 
+## True for a tile the player can't change (a given, or a stepping stone).
+func is_locked(cell: int) -> bool:
+	return _locked.has(cell)
+
+
 func can_undo() -> bool:
 	return not _history.is_empty() and not is_solved
 

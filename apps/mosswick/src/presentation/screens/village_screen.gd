@@ -14,12 +14,17 @@ func _ready() -> void:
 	_frame = frame
 	frame.header.lamps_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	add_child(frame)
-	var hero := VillageHero.new(App.VILLAGE_ART, _level_text())
+	var hero := VillageHero.new(App.VILLAGE_ART, _level_text(), VillageLife.new(App.restoration.restored_count(), App.outfit_for("village")))
 	hero.play_pressed.connect(func() -> void: App.play())
 	frame.body.add_child(hero)
 	hero.add_child(_daily_badge())
+	frame.body.add_child(_invite_banner())
 	frame.body.add_child(_restore_section())
 	frame.body.add_child(_districts_section())
+	var zen := CandyButton.new("Zen Garden · endless calm puzzles", Tones.LEAF, "sprout", 88)
+	zen.font_size = Fonts.BODY
+	zen.pressed.connect(func() -> void: App.router.go(App.ZEN))
+	frame.body.add_child(zen)
 	frame.rise_in()
 
 
@@ -55,6 +60,15 @@ func _daily_badge() -> CandyButton:
 	badge.position = Vector2(24, 24)
 	badge.pressed.connect(func() -> void: App.router.go(App.DAILY))
 	return badge
+
+
+## Invite friends for lamps: a slim card under the scene.
+func _invite_banner() -> CandyButton:
+	var lamps: int = App.invites.rules().inviter_lamps
+	var banner := CandyButton.new("Invite friends · +%d lamps each" % lamps, Tones.HONEY, "friends", 88)
+	banner.font_size = Fonts.BODY
+	banner.pressed.connect(func() -> void: App.router.go(App.FRIENDS))
+	return banner
 
 
 func _restore_section() -> VBoxContainer:

@@ -11,14 +11,14 @@ signal done
 const TOGGLES := [
 	["music", "music", "Music", "Soft village tunes."],
 	["sound", "lamp", "Sound effects", "Taps, leaves and cheers."],
-	["haptics", "sprout", "Vibration", "A soft buzz on taps, rule breaks and wins."],
+	["haptics", "sprout", "Vibration", "Feel taps, pandas, leaves, rule breaks and wins."],
 	["tap_places", "play", "Tap places a piece", "Taps switch between empty and piece; drag to lay leaves."],
 	["auto_mark", "leaf", "Auto leaves", "Placing a piece lays leaves where nothing else can go."],
 	["show_conflicts", "close", "Show rule breaks", "Highlight pieces that share a line or patch, or touch."],
 	["region_patterns", "eye", "Colour patterns", "A faint pattern in every patch, for colour-blind players."],
 	["reduced_motion", "snow", "Reduced motion", "Calmer screens: no bouncing, waves or drifting motes."],
 ]
-const PRIVACY := "Guests: Mosswick keeps your progress, acorns and settings on this phone only and sends nothing anywhere. With an account: your email, keeper name, avatar and a copy of your save are stored on our server (Supabase) so you can restore them; sign out any time."
+const PRIVACY := "Guests: Mosswick keeps your progress, acorns and settings on this phone only and sends nothing anywhere. With an account: your email, keeper name, avatar and a copy of your save are stored on our server (Supabase) so you can restore them, plus your invite code, your friends and your daily puzzle times (friends see your name, avatar and times). Sign out or delete your account any time."
 const CREDITS := "Made for Mosswick. Fonts: Comfortaa and Nunito (SIL Open Font License). Red pandas, board and icons drawn for Mosswick."
 
 var _swatches: Array[ThemeSwatch] = []
@@ -61,12 +61,27 @@ func _init() -> void:
 		swatch.pressed.connect(_choose_theme.bind(board_theme.name))
 		_swatches.append(swatch)
 		flow.add_child(swatch)
-	var account := CandyButton.new("Account" if App.account.signed_in() else "Back up your village", Tones.SKY, "user", 96)
+	var people := HBoxContainer.new()
+	people.add_theme_constant_override("separation", 12)
+	column.add_child(people)
+	var account := CandyButton.new("Account" if App.account.signed_in() else "Back up", Tones.SKY, "user", 96)
 	account.font_size = Fonts.BODY
+	account.accessibility_name = "Account" if App.account.signed_in() else "Back up your village"
+	account.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	account.custom_minimum_size.x = 0
 	account.pressed.connect(func() -> void:
 		done.emit()
 		App.router.go(App.ACCOUNT))
-	column.add_child(account)
+	people.add_child(account)
+	var friends := CandyButton.new("Friends", Tones.HONEY, "friends", 96)
+	friends.font_size = Fonts.BODY
+	friends.accessibility_name = "Friends: invite friends, enter a code"
+	friends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	friends.custom_minimum_size.x = 0
+	friends.pressed.connect(func() -> void:
+		done.emit()
+		App.router.go(App.FRIENDS))
+	people.add_child(friends)
 	var replays := HBoxContainer.new()
 	replays.add_theme_constant_override("separation", 12)
 	column.add_child(replays)
@@ -148,7 +163,10 @@ func _toggle_row(key: String, icon: String, title: String, explanation: String) 
 	var toggle := PillToggle.new(App.preferences.flag(key), title)
 	toggle.accessibility_description = explanation
 	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.toggled.connect(func(on: bool) -> void: App.preferences.set_value(key, on))
+	toggle.toggled.connect(func(on: bool) -> void:
+		App.preferences.set_value(key, on)
+		if key == "haptics" and on:
+			UiFeedback.haptic("hello"))  # a sample, so the player feels what they turned on
 	row.add_child(toggle)
 	return pill
 

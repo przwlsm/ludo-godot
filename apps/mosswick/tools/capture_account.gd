@@ -23,7 +23,8 @@ func _ready() -> void:
 	screen._set_mode(1)
 	await _wait(0.8)
 	await _shot("account-2-sign-in")
-	screen._set_mode(2)
+	screen._code_sent = true  # as if "Send code" had answered
+	screen._rebuild()
 	await _wait(0.8)
 	await _shot("account-3-code")
 	get_tree().quit()

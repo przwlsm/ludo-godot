@@ -127,3 +127,23 @@ func test_every_sound_builds() -> void:
 		var stream: AudioStreamWAV = sounds.get(sound_name)
 		expect_true(stream != null and stream.data.size() > 0, "sound %s builds" % sound_name)
 	print("  (sounds built in %d ms)" % (Time.get_ticks_msec() - started))
+
+
+func test_every_feel_is_a_short_valid_pattern() -> void:
+	var kinds := Haptics.Kind.values()
+	for feel: String in MossFeedback.FEELS:
+		var steps: Array = MossFeedback.FEELS[feel]
+		expect_true(not steps.is_empty() and steps.size() <= Haptics.MAX_STEPS, feel)
+		for step: Array in steps:
+			expect_true(step[0] is int and step[0] >= 0 and step[0] <= 1000, "%s delay" % feel)
+			expect_true(kinds.has(step[1]), "%s kind" % feel)
+	# The moments that matter most on the board all have a feel.
+	for feel in ["tap", "panda", "panda_off", "leaf", "oops", "hint", "solve", "reward"]:
+		expect_true(MossFeedback.FEELS.has(feel), feel)
+
+
+func test_haptics_are_quiet_off_the_phone() -> void:
+	Haptics.pattern([[0, Haptics.Kind.HEAVY], "junk", [5, Haptics.Kind.TICK], []])
+	Haptics.play(Haptics.Kind.DOUBLE)
+	Haptics.pulse(99999)
+	expect_true(true, "nothing breaks on a desktop or in a test run")

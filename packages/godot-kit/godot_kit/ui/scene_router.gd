@@ -51,6 +51,11 @@ func current_name() -> String:
 	return _current_name
 
 
+## The screen on show (never one still fading out), or null.
+func current() -> Control:
+	return _current
+
+
 ## Builds the current screen again, e.g. after the colour scheme changes.
 func reload() -> void:
 	if _current_name != "":

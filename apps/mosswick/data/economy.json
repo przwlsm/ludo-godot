@@ -7,6 +7,15 @@
   },
   "perfect_bonus": 0.5,
   "chapter_complete": 100,
+  "par_seconds_per_cell": {
+    "easy": 2.6,
+    "medium": 3.4,
+    "hard": 4.4,
+    "expert": 5.6
+  },
+  "par_two_each": 1.4,
+  "star_bonus": 5,
+  "tutorial_gift": 40,
   "start_lamps": 5,
   "lamps_per_day": 1,
   "lamps_per_ad": 1,

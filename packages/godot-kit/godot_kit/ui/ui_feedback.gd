@@ -36,6 +36,11 @@ static func vibrate(ms: int, amplitude := -1.0) -> void:
 	_current().on_vibrate(ms, amplitude)
 
 
+## A named feel ("stamp", "count"...): the game decides what each one is.
+static func haptic(feel: String) -> void:
+	_current().on_haptic(feel)
+
+
 ## True when the player asked for less animation.
 static func reduced_motion() -> bool:
 	return _current().is_motion_reduced()
@@ -66,6 +71,10 @@ func on_play(_sound: String, _volume_db: float, _pitch: float) -> void:
 
 
 func on_vibrate(_ms: int, _amplitude: float) -> void:
+	pass
+
+
+func on_haptic(_feel: String) -> void:
 	pass
 
 

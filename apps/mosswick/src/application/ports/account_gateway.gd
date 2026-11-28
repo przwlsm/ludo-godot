@@ -24,20 +24,34 @@ func restore() -> NetReply:
 	return NetReply.success({})
 
 
-func sign_up(_email: String, _password: String, _name: String) -> NetReply:
+## Makes an account from an email alone and signs it in at once; the email
+## is verified later. Refused with Account.EMAIL_TAKEN when the email
+## already has an account.
+func sign_up(_email: String, _name: String) -> NetReply:
 	return _offline()
 
 
-func sign_in(_email: String, _password: String) -> NetReply:
-	return _offline()
-
-
-## Emails a sign-in code to an existing account.
+## Emails a 6-digit code to an existing account (to sign in, or to verify).
 func send_code(_email: String) -> NetReply:
 	return _offline()
 
 
+## Signs in with the code from send_code.
 func verify_code(_email: String, _code: String) -> NetReply:
+	return _offline()
+
+
+## Records that the player proved they own the email, which only a login
+## made with an emailed code can do: data {"verified": bool, "newly": bool}.
+## The first time, the server also locks the account to this owner (other
+## logins end, no password works), in case someone else made it with their
+## address.
+func confirm_email() -> NetReply:
+	return _offline()
+
+
+## data {"verified": bool}: whether the signed-in player's email is verified.
+func email_verified() -> NetReply:
 	return _offline()
 
 
@@ -66,6 +80,42 @@ func load_profile() -> NetReply:
 
 
 func store_profile(_name: String, _avatar: String) -> NetReply:
+	return _offline()
+
+
+## The player's invite code and how their invites stand, with the rules the
+## server pays by (untrusted shape: Invites checks it).
+func my_invite() -> NetReply:
+	return _offline()
+
+
+## Enters a friend's invite code: data {"result": "joined" | "unknown" |
+## "own" | "already" | "too_late" | "full" | "slow", "paid": bool}. "slow":
+## too many wrong codes today.
+func redeem_invite(_code: String) -> NetReply:
+	return _offline()
+
+
+## Takes the lamps the server holds for the player, once: data {"lamps": int,
+## "gifts": [{"amount", "reason", "friend"}]}.
+func collect_gifts() -> NetReply:
+	return _offline()
+
+
+## Adds the owner of an invite code as a friend: data {"result": "added" |
+## "unknown" | "own" | "already" | "full" | "slow", "name": String}.
+func add_friend(_code: String) -> NetReply:
+	return _offline()
+
+
+## Records the player's time on a daily puzzle (the first one counts).
+func post_daily_time(_day: int, _seconds: int) -> NetReply:
+	return _offline()
+
+
+## The player's and friends' times on a day: data {"friends": int, "times":
+## [{"name", "avatar", "seconds", "me"}]} (untrusted shape).
+func friends_daily(_day: int) -> NetReply:
 	return _offline()
 
 

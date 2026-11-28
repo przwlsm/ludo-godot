@@ -166,6 +166,10 @@ func _bottom() -> VBoxContainer:
 	bottom.add_child(notes)
 	if App.account.configured():
 		bottom.add_child(_account_link())
+	var friends := TextLink.new("Got a code from a friend?", func() -> void:
+		_leaving = true
+		App.router.go(App.FRIENDS, {"back": App.TITLE}))
+	bottom.add_child(friends)
 	return bottom
 
 

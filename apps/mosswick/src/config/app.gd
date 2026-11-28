@@ -14,6 +14,8 @@ const MARKET := "market"
 const JOURNAL := "journal"
 const TUTORIAL := "tutorial"
 const ACCOUNT := "account"
+const FRIENDS := "friends"
+const ZEN := "zen"
 
 ## Screens by name -> script path (spec §10). Adding a screen is one line here.
 const SCREENS := {
@@ -27,6 +29,8 @@ const SCREENS := {
 	JOURNAL: "res://src/presentation/screens/journal_screen.gd",
 	TUTORIAL: "res://src/presentation/screens/tutorial_screen.gd",
 	ACCOUNT: "res://src/presentation/screens/account_screen.gd",
+	FRIENDS: "res://src/presentation/screens/friends_screen.gd",
+	ZEN: "res://src/presentation/screens/zen_screen.gd",
 }
 
 ## The screen shown at start-up.
@@ -51,6 +55,9 @@ const MUSIC := "res://assets/audio/music/village_loop.wav"
 const MUSIC_DB := -14.0
 ## Softer while a puzzle is open, so it never pulls focus from thinking.
 const MUSIC_PUZZLE_DB := -19.0
+## Where a shared invite or challenge sends a friend who doesn't have the game.
+## The referrer carries the invite code for Play's Install Referrer later.
+const STORE_URL := "https://play.google.com/store/apps/details?id=com.gamestudio.mosswick"
 
 var router := SceneRouter.new(SCREENS)
 var store: KeyValueStore
@@ -68,36 +75,47 @@ var billing: Billing
 var sounds: SoundBoard
 var music: MusicLoop
 var account: Account
+var invites: Invites
+var achievements: Achievements
+var techniques: Techniques
+var zen: ZenGarden
+var daily_friends: DailyFriends
+## Mirrors achievements to Google Play Games once that is set up.
+var achievement_sync := AchievementSync.new()
 
 ## The save keys an account backs up (never the session itself).
-const BACKUP_KEYS := ["progress", "wallet", "restoration", "daily", "daily_lamp", "preferences", "profile"]
+const BACKUP_KEYS := ["progress", "wallet", "restoration", "daily", "daily_lamp", "preferences", "profile", "achievements", "techniques"]
 
 var _board_themes: Array = []
 var _piece_sets: Array = []
 var _districts: Array[DistrictInfo] = []
 var _products: Array[ProductInfo] = []
 var _lessons: Array[Lesson] = []
+var _achievement_list: Array[Dictionary] = []
 var _bank: PuzzleBank
 var _campaigns := {}  # pool -> Campaign
 
 
 var _server: SupabaseClient
+var _gateway: AccountGateway
 
 
 func _init() -> void:
 	store = FileStore.new()
 	clock = SystemClock.new()
 	economy = EconomyRules.from_dict(Catalog.read_json("res://data/economy.json"))
+	_achievement_list = Achievements.list_from(Catalog.read_json("res://data/achievements.json"))
 	_bank = FilePuzzleBank.new()
 	billing = OfflineBilling.new()
-	_build_services()
+	zen = ZenGarden.new(SecureRandom.new())
 	# Accounts: Supabase when res://supabase.cfg names a project, else offline.
 	var server := SupabaseSettings.load_active()
-	var gateway := AccountGateway.new()
+	_gateway = AccountGateway.new()
 	if not server.is_empty():
 		_server = SupabaseClient.new(server.url, server.anon_key)
-		gateway = SupabaseAccount.new(_server, SupabaseSession.new(_server, store, clock))
-	account = Account.new(gateway, store, clock, PackedStringArray(BACKUP_KEYS), _summary)
+		_gateway = SupabaseAccount.new(_server, SupabaseSession.new(_server, store, clock))
+	_build_services()
+	account = Account.new(_gateway, store, clock, PackedStringArray(BACKUP_KEYS), _summary)
 	_board_themes = Catalog.load_folder("res://data/board_themes", BoardTheme.from_dict)
 	# The default theme leads the Settings picker; the rest stay alphabetical.
 	_board_themes.sort_custom(func(a: BoardTheme, b: BoardTheme) -> bool:
@@ -126,6 +144,14 @@ func _build_services() -> void:
 	hints = HintService.new(strategies, wallet)
 	daily_lamp = DailyLamp.new(store, clock, wallet, economy.lamps_per_day)
 	daily_lamp.claim()
+	invites = Invites.new(_gateway, store, clock, wallet)
+	daily_friends = DailyFriends.new(_gateway, store)
+	techniques = Techniques.new(store, clock)
+	achievements = Achievements.new(_achievement_list, store, clock, achievement_sync, _metrics)
+	# Anything that moves a number an achievement watches checks them again.
+	for source: Object in [progress, restoration, daily, invites]:
+		source.changed.connect(_check_achievements)
+	techniques.learned.connect(func(_id: String) -> void: _check_achievements())
 	preferences.changed.connect(_on_preference)
 
 
@@ -138,6 +164,10 @@ func _ready() -> void:
 		music.set_level(MUSIC_PUZZLE_DB if screen_name == PUZZLE else MUSIC_DB)
 		account.back_up_if_changed())
 	account.restored.connect(_on_restored)
+	# After every sign-in and backup: use a waiting friend code, collect lamps.
+	account.changed.connect(func() -> void:
+		invites.on_account()
+		daily_friends.send_waiting())
 	account.start()
 
 
@@ -158,6 +188,30 @@ func _on_restored() -> void:
 	UiFeedback.use(MossFeedback.new(preferences, sounds))
 	music.follow()
 	router.go(VILLAGE)
+
+
+func _check_achievements() -> void:
+	achievements.check()
+
+
+## The numbers achievements watch.
+func _metrics() -> Dictionary:
+	return {
+		"solved": progress.total_solved(),
+		"perfect": progress.perfect_count(),
+		"three_star": progress.three_star_count(),
+		"streak": daily.streak(),
+		"restored": restoration.restored_count(),
+		"techniques": techniques.learned_count(),
+		"friends": int(invites.info.get("friends", 0)),
+	}
+
+
+## The outfit pandas wear in a district: the player's chosen one if it is
+## unlocked, else the district's own.
+func outfit_for(district_id: String) -> String:
+	var chosen := preferences.text("outfit")
+	return chosen if chosen != "" and achievements.outfits().has(chosen) else district_id
 
 
 ## How far this phone's player has got, to compare with a cloud save.
@@ -224,6 +278,53 @@ func play(params := {}) -> void:
 		router.go(TUTORIAL, {"then": params})
 	else:
 		router.go(PUZZLE, params)
+
+
+## Barnaby's welcome: acorns once, for finishing the tutorial. Returns how
+## many were given (0 when already given). The flag rides in the backed-up
+## preferences, so a restore can't hand it out twice.
+func tutorial_gift() -> int:
+	if preferences.flag("tutorial_gift") or economy.tutorial_gift <= 0:
+		return 0
+	preferences.set_value("tutorial_gift", true)
+	wallet.earn_acorns(economy.tutorial_gift)
+	return economy.tutorial_gift
+
+
+## Opens a friend's challenge (tutorial first for a new player). False when
+## its level doesn't exist here. The sender's invite code is kept for later.
+func play_challenge(challenge: Challenge) -> bool:
+	if challenge == null or challenge_puzzle(challenge) == null:
+		return false
+	invites.remember(challenge.inviter)
+	invites.on_account()
+	play({"challenge": challenge})
+	return true
+
+
+## The puzzle a challenge names, or null. Any level may be played this way;
+## a challenge pays nothing and records no progress.
+func challenge_puzzle(challenge: Challenge) -> Puzzle:
+	if challenge.is_daily():
+		return daily.puzzle_for(challenge.level) if challenge.level <= daily.today() + 1 else null
+	var pool_campaign := campaign_for(challenge.pool)
+	return pool_campaign.puzzle(challenge.level) if pool_campaign.pool == challenge.pool else null
+
+
+## Stepping stones for a level, in a district whose twist is "stones"; else none.
+func stones_for(pool: String, level: int) -> PackedInt32Array:
+	var info := district_of_pool(pool)
+	if info == null or info.twist != "stones":
+		return PackedInt32Array()
+	var found := campaign_for(pool).puzzle(level)
+	return Stones.pick(found, Stones.seed_of(pool, level)) if found != null else PackedInt32Array()
+
+
+## The Play Store link for a shared invite or challenge.
+func store_link(invite_code := "") -> String:
+	if invite_code == "":
+		return STORE_URL
+	return STORE_URL + "&referrer=" + ("utm_source=invite&utm_content=" + invite_code).uri_encode()
 
 
 ## The campaign of a district's pool. Only pools named in districts.json

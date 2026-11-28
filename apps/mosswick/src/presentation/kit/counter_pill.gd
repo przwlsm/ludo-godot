@@ -42,6 +42,8 @@ func set_value(value: int) -> void:
 		return
 	_tween = create_tween()
 	_tween.tween_method(func(v: float) -> void:
+		if roundi(v) != roundi(_shown):
+			UiFeedback.haptic("count")  # a ratchet you feel as the number rolls
 		_shown = v
 		queue_redraw(), _shown, float(value), 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if gained and is_inside_tree():

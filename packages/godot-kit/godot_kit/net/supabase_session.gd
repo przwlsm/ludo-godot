@@ -2,7 +2,8 @@ class_name SupabaseSession
 extends RefCounted
 ## A player's Supabase Auth session: create an account with email and
 ## password, sign in with a password or a 6-digit code sent by email (works
-## without deep links), sign out. The session is saved through the
+## without deep links), change the password, sign other phones out, sign
+## out. The session is saved through the
 ## KeyValueStore so the player stays signed in, and the access token is
 ## refreshed shortly before it expires. Every call returns a NetReply.
 
@@ -88,6 +89,27 @@ func verify_code(email: String, code: String) -> NetReply:
 	if not digits.is_valid_int() or digits.length() < 6 or digits.length() > 10:
 		return NetReply.refused("Enter the code from the email.")
 	return await _session_call("/auth/v1/verify", {"type": "email", "email": email.strip_edges(), "token": digits})
+
+
+## Sets a new password for the signed-in player.
+func set_password(password: String) -> NetReply:
+	if password.length() < MIN_PASSWORD:
+		return NetReply.refused("Use a password of at least %d characters." % MIN_PASSWORD)
+	var token: String = await access_token()
+	if token == "":
+		return NetReply.refused("Please sign in again.")
+	var answer: Dictionary = await _client.send(HTTPClient.METHOD_PUT, "/auth/v1/user", {"password": password}, token)
+	return NetReply.success() if answer.get("status", 0) == 200 else _failure(answer)
+
+
+## Ends every other login of this account (other phones); this one stays.
+func sign_out_others() -> NetReply:
+	var token: String = await access_token()
+	if token == "":
+		return NetReply.refused("Please sign in again.")
+	var answer: Dictionary = await _client.send(HTTPClient.METHOD_POST, "/auth/v1/logout?scope=others", null, token)
+	var status: int = answer.get("status", 0)
+	return NetReply.success() if status >= 200 and status < 300 else _failure(answer)
 
 
 func sign_out() -> NetReply:

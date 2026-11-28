@@ -42,6 +42,8 @@ var feedback := true
 ## Says whether a leaf was laid by auto-mark: Callable(cell) -> bool. Those
 ## leaves are drawn fainter, so the player's own notes stand out.
 var is_auto_mark := Callable()
+## `is_stone(cell) -> bool`: a stepping stone, drawn as a pebble, not a leaf.
+var is_stone := Callable()
 var _speech_cells: Array[RID] = []
 
 var _tray := Rect2()
@@ -160,8 +162,7 @@ func show_conflicts(cells: PackedInt32Array) -> void:
 		if now.has(cell) != _conflicts.has(cell):
 			_piece_views[cell].worry(now.has(cell))
 	if feedback and now.size() > _conflicts.size():
-		UiFeedback.vibrate(35)
-		UiFeedback.play("oops", -6.0)
+		UiFeedback.play("oops", -6.0)  # its feel: a double click
 	_conflicts = now
 	_update_processing()
 	queue_redraw()
@@ -294,7 +295,9 @@ func _draw_tile(cell: int) -> void:
 	if _conflicts.has(cell):
 		_ring(face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.6 + 0.4 * _pulse(7.0)))
 	var leaf := _anim[LEAF][cell]
-	if leaf > 0.01:
+	if is_stone.is_valid() and is_stone.call(cell):
+		_draw_stone(face, dimmed)
+	elif leaf > 0.01:
 		var leaf_colour := board_theme.mark_on(colour)
 		var leaf_size := 1.0
 		if is_auto_mark.is_valid() and is_auto_mark.call(cell):
@@ -323,6 +326,18 @@ func _draw_leaf(center: Vector2, size_scale: float, colour: Color, growth: float
 	Smooth.line(self, PackedVector2Array([center - along * length * 0.5, center - along * length * 0.64]), colour, maxf(2.0, _cell * 0.035))
 	Smooth.polygon(self, Glyph.leaf_points(center, length, angle), colour)
 	Smooth.line(self, PackedVector2Array([center - along * length * 0.34, center + along * length * 0.22]), Color(colour.darkened(0.3), colour.a * 0.7 * growth), maxf(1.2, _cell * 0.016))
+
+
+## A stepping stone: a rounded grey pebble with a soft shadow and a shine.
+func _draw_stone(face: Rect2, dimmed: bool) -> void:
+	var c := face.get_center()
+	var r := face.size.x * 0.32
+	var alpha := 0.6 if dimmed else 1.0
+	Smooth.ellipse(self, c + Vector2(0, r * 0.22), Vector2(r * 1.08, r * 0.8), Color(0.2, 0.15, 0.1, 0.22 * alpha))
+	Smooth.ellipse(self, c, Vector2(r * 1.05, r * 0.82), Color(0.56, 0.55, 0.52, alpha))
+	Smooth.ellipse(self, c - Vector2(0, r * 0.08), Vector2(r * 0.92, r * 0.66), Color(0.7, 0.69, 0.65, alpha))
+	Smooth.ellipse(self, c + Vector2(-r * 0.32, -r * 0.3), Vector2(r * 0.28, r * 0.14), Color(1, 1, 1, 0.45 * alpha))
+	Smooth.circle(self, c + Vector2(r * 0.4, r * 0.12), r * 0.09, Color(0.46, 0.45, 0.42, alpha))
 
 
 ## A tile outside the hint's focus fades towards the paper, staying calm.
@@ -514,8 +529,7 @@ func _end(point: Vector2) -> void:
 		if _dragging:
 			stroke_finished.emit()
 		elif _cell_at(point) == _down:
-			UiFeedback.vibrate(8)
-			cell_tapped.emit(_down)
+			cell_tapped.emit(_down)  # the change it makes is felt (a panda's heavy click, a leaf's tick)
 	_down = -1
 	_dragging = false
 

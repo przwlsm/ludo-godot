@@ -5,6 +5,7 @@ class_name Glyph
 const NAMES := [
 	"back", "close", "undo", "restart", "lamp", "leaf", "plus", "gear", "play", "star", "check", "home", "acorn", "lock",
 	"calendar", "shop", "book", "music", "user", "arrow", "sprout", "map", "flame", "snow", "chest", "eye", "help",
+	"share", "friends",
 ]
 
 
@@ -119,6 +120,15 @@ static func draw(ci: CanvasItem, icon: String, rect: Rect2, color: Color) -> voi
 			Smooth.line(ci, _arc(p.call(0.5, 0.36), s * 0.19, PI * 1.05, PI * 2.45), color, w)
 			Smooth.line(ci, PackedVector2Array([p.call(0.5, 0.55), p.call(0.5, 0.64)]), color, w)
 			Smooth.circle(ci, p.call(0.5, 0.82), w * 0.62, color)
+		"share":
+			Smooth.line(ci, PackedVector2Array([p.call(0.7, 0.24), p.call(0.3, 0.5), p.call(0.7, 0.76)]), color, w * 0.8)
+			for dot: Vector2 in [Vector2(0.7, 0.24), Vector2(0.3, 0.5), Vector2(0.7, 0.76)]:
+				Smooth.circle(ci, p.call(dot.x, dot.y), s * 0.14, color)
+		"friends":
+			Smooth.circle(ci, p.call(0.66, 0.34), s * 0.13, color.darkened(0.2))
+			Smooth.ellipse(ci, p.call(0.68, 0.72), Vector2(0.22, 0.15) * s, color.darkened(0.2))
+			Smooth.circle(ci, p.call(0.38, 0.38), s * 0.15, color)
+			Smooth.ellipse(ci, p.call(0.38, 0.78), Vector2(0.27, 0.17) * s, color)
 		_:
 			Smooth.circle(ci, p.call(0.5, 0.5), s * 0.2, color)
 

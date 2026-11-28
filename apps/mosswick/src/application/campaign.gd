@@ -40,17 +40,37 @@ func is_last(level: int) -> bool:
 	return level >= level_count() - 1
 
 
-## Records a solve and pays it. Replays pay nothing, so a level can't be farmed.
-func complete(level: int, perfect: bool) -> SolveReport:
+## The target time for a level's time star (0 when the level doesn't exist).
+func par(level: int) -> int:
+	var found := puzzle(level)
+	return _economy.par_seconds(found.size, found.band, found.k) if found != null else 0
+
+
+## Records a solve and pays it, with its stars. A replay pays only for stars
+## it earns for the first time, so a level can't be farmed. `seconds` is how
+## long the solve took (0 when not kept: no time star).
+func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 	var puzzle_solved := puzzle(level)
 	if puzzle_solved == null:
 		return SolveReport.new(0, 0, false)
-	var first := _progress.record(pool, level, perfect)
-	if not first:
-		return SolveReport.new(0, 0, false)
-	var acorns := _economy.solve_reward(puzzle_solved.band, perfect)
-	var chapter_bonus := 0
-	if (level + 1) % CHAPTER == 0 or is_last(level):
-		chapter_bonus = _economy.chapter_complete
-	_wallet.earn_acorns(acorns + chapter_bonus)
-	return SolveReport.new(acorns, chapter_bonus, true)
+	var target := par(level)
+	var stars := _economy.stars_for(perfect, seconds, target)
+	var before := _progress.stars(pool, level)
+	var first := _progress.record(pool, level, perfect, stars)
+	var report: SolveReport
+	if first:
+		var acorns := _economy.solve_reward(puzzle_solved.band, perfect)
+		var chapter_bonus := 0
+		if (level + 1) % CHAPTER == 0 or is_last(level):
+			chapter_bonus = _economy.chapter_complete
+		report = SolveReport.new(acorns, chapter_bonus, true)
+	else:
+		report = SolveReport.new(0, 0, false)
+		report.star_bonus = maxi(0, stars - before) * _economy.star_bonus
+	report.stars = stars
+	report.stars_before = before
+	report.seconds = maxi(0, seconds)
+	report.par = target
+	if report.total() > 0:
+		_wallet.earn_acorns(report.total())
+	return report

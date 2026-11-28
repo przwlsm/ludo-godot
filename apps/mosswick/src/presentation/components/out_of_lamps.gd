@@ -1,9 +1,11 @@
 class_name OutOfLamps
 extends PanelContainer
 ## The lamp sheet (Figma "Out of Hints"): Barnaby, how many lamps are left,
-## the free lamp each day you play, and the way to the Market. No timers.
+## the free lamp each day you play, inviting friends, and the way to the
+## Market. No timers.
 
 signal market_pressed
+signal friends_pressed
 signal done
 
 
@@ -32,6 +34,10 @@ func _init(lamps: int) -> void:
 	daily_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(daily_text)
 	column.add_child(daily)
+	var invite := CandyButton.new("Invite friends: +%d lamps each" % App.invites.rules().inviter_lamps, Tones.SKY, "friends", 92)
+	invite.font_size = Fonts.BODY
+	invite.pressed.connect(func() -> void: friends_pressed.emit())
+	column.add_child(invite)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	column.add_child(buttons)
