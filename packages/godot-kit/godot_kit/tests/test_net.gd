@@ -43,8 +43,8 @@ func test_user_records_are_checked() -> void:
 	expect_eq(SupabaseSession.user_of({"id": USER_ID, "email": "k@example.com"}), {"id": USER_ID, "email": "k@example.com"})
 	expect_eq(SupabaseSession.user_of({"id": 5}), {})
 	expect_eq(SupabaseSession.user_of("nonsense"), {})
-	expect_eq(SupabaseSession.message_of({"msg": "Invalid login credentials"}), "Invalid login credentials")
-	expect_eq(SupabaseSession.message_of(null), "Something went wrong. Please try again.")
+	expect_eq(SupabaseSession.message_of({"msg": "Invalid login credentials"}), ServerMessage.AUTH["invalid_credentials"], "known words become plain ones")
+	expect_eq(SupabaseSession.message_of(null), ServerMessage.GENERIC)
 
 
 func test_sign_in_keeps_the_session_and_sign_out_forgets_it() -> void:
@@ -116,3 +116,15 @@ func test_both_key_kinds_work() -> void:
 	expect_eq(publishable.bearer_for("player-token"), "player-token", "a signed-in player's token always goes")
 	legacy.free()
 	publishable.free()
+
+
+func test_server_text_never_reaches_the_player() -> void:
+	expect_eq(ServerMessage.of(404, {"code": "PGRST202", "message": "Could not find the function public.username_available(p_name) in the schema cache"}), ServerMessage.NOT_READY)
+	expect_eq(ServerMessage.of(409, {"code": "23505", "message": "duplicate key value violates unique constraint \"profiles_username_unique\""}), ServerMessage.DATABASE["23505"])
+	expect_eq(ServerMessage.of(400, {"error_code": "otp_expired", "msg": "Token has expired or is invalid"}), ServerMessage.AUTH["otp_expired"])
+	expect_eq(ServerMessage.of(400, {"msg": "Token has expired or is invalid"}), ServerMessage.AUTH["otp_expired"], "older replies matched by their text")
+	expect_eq(ServerMessage.of(429, {"msg": "Email rate limit exceeded"}), ServerMessage.TOO_MANY)
+	expect_eq(ServerMessage.of(400, {"code": "P0001", "message": "Could not make an invite code. Please try again."}), "Could not make an invite code. Please try again.", "the game's own words pass")
+	expect_eq(ServerMessage.of(403, {"code": "42501", "message": "permission denied for table saves"}), ServerMessage.SIGN_IN_AGAIN, "technical words never pass")
+	expect_eq(ServerMessage.of(400, {"code": "XX999", "message": "internal weirdness at line 3"}), ServerMessage.GENERIC)
+	expect_eq(ServerMessage.code_of({"code": "23505"}), "23505")

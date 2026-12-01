@@ -116,6 +116,40 @@ func with_solution(cells: PackedInt32Array) -> Puzzle:
 	return next
 
 
+## The same puzzle turned or mirrored: `turn` 0 is as it is, 1-3 turn it a
+## quarter at a time, 4-7 mirror it first. Every rule is symmetric, so it
+## keeps its one solution and its grade; it just looks new.
+func transformed(turn: int) -> Puzzle:
+	turn = posmod(turn, 8)
+	if turn == 0:
+		return self
+	var cells := PackedInt32Array()
+	cells.resize(cell_count())
+	var moved := PackedInt32Array()
+	for cell in cell_count():
+		var to := _moved(cell, turn)
+		cells[to] = regions[cell]
+	for cell in solution:
+		moved.append(_moved(cell, turn))
+	var next := Puzzle.new(size, k, cells, moved)
+	next.band = band
+	next.score = score
+	return next
+
+
+func _moved(cell: int, turn: int) -> int:
+	var r := row_of(cell)
+	var c := column_of(cell)
+	var last := size - 1
+	if turn >= 4:
+		c = last - c  # mirror first
+	for i in turn % 4:
+		var was_r := r
+		r = c
+		c = last - was_r  # a quarter turn clockwise
+	return index(r, c)
+
+
 func with_grade(p_band: int, p_score: int) -> Puzzle:
 	var next := Puzzle.new(size, k, regions, solution)
 	next.band = p_band

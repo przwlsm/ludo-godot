@@ -5,74 +5,192 @@
       "name": "Grandma's Cottage",
       "plot": "Plot 1 · Cobblestone Lane",
       "story": "Grandma's key still turns the lock. Clear the moss and the kettle can sing again.",
-      "cost": 60,
       "styles": [
-        {"id": "thatch", "name": "Thatched Moss"},
-        {"id": "terracotta", "name": "Terracotta Tile", "cost": 80},
-        {"id": "timber", "name": "Timber Shingle", "cost": 150}
-      ]
+        {
+          "id": "thatch",
+          "name": "Thatched Moss"
+        },
+        {
+          "id": "terracotta",
+          "name": "Terracotta Tile",
+          "cost": 80
+        },
+        {
+          "id": "timber",
+          "name": "Timber Shingle",
+          "cost": 150
+        }
+      ],
+      "gift": {
+        "acorns": 60
+      },
+      "perk": {
+        "id": "daily_acorns",
+        "amount": 20,
+        "title": "Grandma's tea",
+        "text": "+20 acorns every day you play"
+      }
     },
     {
       "id": "well",
       "name": "Courtyard Well",
       "plot": "Plot 2 · Village Square",
       "story": "Fresh water brings the square back to life, and the pigeons with it.",
-      "cost": 200,
       "styles": [
-        {"id": "stone", "name": "Mossy Stone"},
-        {"id": "brick", "name": "Red Brick", "cost": 100},
-        {"id": "flower", "name": "Flower Crown", "cost": 180}
-      ]
+        {
+          "id": "stone",
+          "name": "Mossy Stone"
+        },
+        {
+          "id": "brick",
+          "name": "Red Brick",
+          "cost": 100
+        },
+        {
+          "id": "flower",
+          "name": "Flower Crown",
+          "cost": 180
+        }
+      ],
+      "gift": {
+        "acorns": 100
+      },
+      "perk": {
+        "id": "acorn_bonus",
+        "amount": 10,
+        "title": "Wishing well",
+        "text": "+10% acorns from every puzzle"
+      }
     },
     {
       "id": "bakery",
       "name": "The Old Bakery",
       "plot": "Plot 3 · Bramble Hearth",
       "story": "Restore the bakery and Baker Bramble opens the shutters with fresh honey tarts.",
-      "cost": 350,
       "styles": [
-        {"id": "thatch", "name": "Thatched Moss"},
-        {"id": "terracotta", "name": "Terracotta Tile", "cost": 120},
-        {"id": "timber", "name": "Timber Shingle", "cost": 220}
-      ]
+        {
+          "id": "thatch",
+          "name": "Thatched Moss"
+        },
+        {
+          "id": "terracotta",
+          "name": "Terracotta Tile",
+          "cost": 120
+        },
+        {
+          "id": "timber",
+          "name": "Timber Shingle",
+          "cost": 220
+        }
+      ],
+      "gift": {
+        "acorns": 100
+      },
+      "perk": {
+        "id": "weekly_freeze",
+        "amount": 1,
+        "title": "Honey tarts",
+        "text": "A free streak freeze every week"
+      }
     },
     {
       "id": "mill",
       "name": "Flora's Mill",
       "plot": "Plot 4 · Millstone Brook",
       "story": "The water wheel creaks, then turns. Flora waves from the window.",
-      "cost": 600,
       "styles": [
-        {"id": "oak", "name": "Old Oak"},
-        {"id": "painted", "name": "Painted Blue", "cost": 160},
-        {"id": "ivy", "name": "Ivy Trellis", "cost": 260}
-      ]
+        {
+          "id": "oak",
+          "name": "Old Oak"
+        },
+        {
+          "id": "painted",
+          "name": "Painted Blue",
+          "cost": 160
+        },
+        {
+          "id": "ivy",
+          "name": "Ivy Trellis",
+          "cost": 260
+        }
+      ],
+      "gift": {
+        "acorns": 150
+      },
+      "perk": {
+        "id": "daily_double",
+        "amount": 1,
+        "title": "Mill sacks",
+        "text": "The Daily puzzle pays double acorns"
+      }
     },
     {
       "id": "telescope",
       "name": "The Old Telescope",
       "plot": "Plot 5 · Hilltop Path",
       "story": "Polish the brass lens and the path to Observatory Hill opens under the stars.",
-      "cost": 900,
       "opens": "observatory",
       "styles": [
-        {"id": "brass", "name": "Polished Brass"},
-        {"id": "copper", "name": "Copper Dome", "cost": 200},
-        {"id": "starry", "name": "Starry Canopy", "cost": 320}
-      ]
+        {
+          "id": "brass",
+          "name": "Polished Brass"
+        },
+        {
+          "id": "copper",
+          "name": "Copper Dome",
+          "cost": 200
+        },
+        {
+          "id": "starry",
+          "name": "Starry Canopy",
+          "cost": 320
+        }
+      ],
+      "gift": {
+        "acorns": 100
+      },
+      "perk": {
+        "id": "star_bonus",
+        "amount": 1,
+        "title": "Star gazing",
+        "text": "+1 bonus acorn for every star you earn"
+      }
     },
     {
       "id": "workshop",
       "name": "Lantern Workshop",
       "plot": "Plot 6 · Garden Gate",
       "story": "Paper, glue and a little candle light. The Lantern Garden gate swings open.",
-      "cost": 1200,
       "opens": "lantern_garden",
       "styles": [
-        {"id": "paper", "name": "Paper Lanterns"},
-        {"id": "glass", "name": "Glass Lanterns", "cost": 240},
-        {"id": "festival", "name": "Festival Lights", "cost": 400}
-      ]
+        {
+          "id": "paper",
+          "name": "Paper Lanterns"
+        },
+        {
+          "id": "glass",
+          "name": "Glass Lanterns",
+          "cost": 240
+        },
+        {
+          "id": "festival",
+          "name": "Festival Lights",
+          "cost": 400
+        }
+      ],
+      "gift": {
+        "acorns": 150
+      },
+      "perk": {
+        "id": "perfect_bonus",
+        "amount": 10,
+        "title": "Lantern light",
+        "text": "+10 acorns for every perfect first solve"
+      }
     }
-  ]
+  ],
+  "complete": {
+    "acorns": 300,
+    "title": "Village Keeper"
+  }
 }

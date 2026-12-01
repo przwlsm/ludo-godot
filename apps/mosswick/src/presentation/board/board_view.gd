@@ -18,6 +18,8 @@ signal stroke_finished
 const MAX_CELL := 104.0
 ## A leaf mark's length, as a share of a tile (small and neat).
 const LEAF_LENGTH := 0.32
+## Seconds between sheens across a gem board.
+const SHEEN_EVERY := 6.0
 
 var puzzle: Puzzle
 var state: BoardState
@@ -231,6 +233,10 @@ func _draw() -> void:
 		return
 	if puzzle.is_shaped():
 		_draw_shaped_tray()
+	elif _painted_frame() != null:
+		_draw_painted_frame()
+	elif board_theme.is_ornate():
+		OrnateFrame.draw(self, _tray, _pool, board_theme, _time)
 	else:
 		_draw_tray()
 	if board_theme.joined:
@@ -241,6 +247,8 @@ func _draw() -> void:
 	for cell in puzzle.cell_count():
 		if puzzle.is_on(cell):
 			_draw_tile(cell)
+	if board_theme.is_gem():
+		_draw_gem_borders()
 
 
 func _draw_tray() -> void:
@@ -279,6 +287,65 @@ func _draw_shaped_tray() -> void:
 				Smooth.rounded_rect(self, Rect2(at, Vector2(_cell, _cell)).grow(layer[0]), radius, layer[1])
 
 
+## Painted Skin: the painted frame around the board, its empty middle filled
+## with the deep pool the tiles sit in.
+func _painted_frame() -> Texture2D:
+	return board_theme.skin_texture("frame") if not puzzle.is_shaped() else null
+
+
+## It lives: the painted runes, jewels and crystals breathe, crystals glint
+## now and then, and two sparks of light run around the gold rim.
+func _draw_painted_frame() -> void:
+	Smooth.rounded_rect(self, _pool.grow(_cell * 0.06), _cell * 0.18, board_theme.pool)
+	draw_texture_rect(_painted_frame(), _tray, false)
+	PaintedLife.glows(self, _tray, board_theme.lights["frame"], _time)
+	PaintedLife.glints(self, _tray, board_theme.glints["frame"], _time, _tray.size.x * 0.022)
+	if not UiFeedback.reduced_motion():
+		var hole := Rect2(_tray.position + board_theme.frame_hole.position * _tray.size, board_theme.frame_hole.size * _tray.size)
+		PaintedLife.shimmer(self, hole.grow(-_tray.size.x * 0.006), _tray.size.x * 0.035, board_theme.trim, _time, _tray.size.x * 0.015)
+
+
+## A glass jewel tile: the painted tile coloured for its region (Painted
+## Skin), or JewelTile drawn in code; a slow sheen crosses the board every
+## few seconds.
+func _draw_gem(cell: int, face: Rect2, radius: float, colour: Color, dimmed: bool) -> void:
+	colour = colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell])
+	var painted := board_theme.skin_texture("tile")
+	if painted != null:
+		draw_texture_rect(painted, face, false, Color(colour.lightened(0.12), 0.55 if dimmed else 1.0))
+		# The painting's white shine, put back over the colour, and slow
+		# ripples of light moving through the glass.
+		Smooth.ellipse(self, face.position + face.size * Vector2(0.4, 0.24), face.size * Vector2(0.24, 0.08), Color(1, 1, 1, 0.1 if dimmed else 0.22))
+		JewelTile.ripples(self, face.grow(-face.size.x * 0.12), face.size.x, 0.45 if dimmed else 1.0, _time, cell)
+	else:
+		JewelTile.draw(self, face, radius, colour, dimmed, _time, cell)
+	var inner := face.grow(-face.size.x * 0.06)
+	if not UiFeedback.reduced_motion():
+		# The sheen: a soft light passing corner to corner, every SHEEN_EVERY s.
+		var along := float(puzzle.row_of(cell) + puzzle.column_of(cell)) / maxf(1.0, puzzle.size * 2.0 - 2.0)
+		var phase := fmod(_time, SHEEN_EVERY) / 1.6 - 0.2
+		var light := clampf(1.0 - absf(along - phase) * 5.0, 0.0, 1.0)
+		if light > 0.0:
+			Smooth.rounded_rect(self, inner, radius * 0.8, Color(1, 1, 1, 0.22 * light))
+
+
+## Gem style: thin gold lines along the region borders, in the gaps.
+func _draw_gem_borders() -> void:
+	var n := puzzle.size
+	var w := maxf(2.0, _cell * board_theme.line_width)
+	var colour := Color(board_theme.trim, 0.95)
+	for cell in puzzle.cell_count():
+		if not puzzle.is_on(cell):
+			continue
+		var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
+		var right := cell + 1 if puzzle.column_of(cell) < n - 1 else -1
+		var below := cell + n if puzzle.row_of(cell) < n - 1 else -1
+		if puzzle.is_on(right) and puzzle.region_of(right) != puzzle.region_of(cell):
+			draw_rect(Rect2(at.x + _cell - w / 2.0, at.y - w / 2.0, w, _cell + w), colour)
+		if puzzle.is_on(below) and puzzle.region_of(below) != puzzle.region_of(cell):
+			draw_rect(Rect2(at.x - w / 2.0, at.y + _cell - w / 2.0, _cell + w, w), colour)
+
+
 func _draw_badge() -> void:
 	if board_theme.label == "" or not board_theme.show_label:
 		return
@@ -308,7 +375,10 @@ func _draw_tile(cell: int) -> void:
 		Smooth.rounded_rect(self, lip_rect, radius, colour.darkened(board_theme.lip_shade))
 		if _targets.get(cell) == TARGET_PLACE:
 			Smooth.glow(self, face, radius, Color(Palette.GLOW, 0.55 + 0.35 * _pulse(4.0)), _cell * 0.14)
-		Smooth.rounded_rect(self, face, radius, colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell]))
+		if board_theme.is_gem():
+			_draw_gem(cell, face, radius, colour, dimmed)
+		else:
+			Smooth.rounded_rect(self, face, radius, colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell]))
 	if board_theme.shine > 0.0 and not board_theme.joined:
 		var shine := Rect2(face.position + Vector2(face.size.x * 0.16, face.size.y * 0.08), Vector2(face.size.x * 0.68, face.size.y * 0.2))
 		Smooth.rounded_rect(self, shine, shine.size.y / 2.0, Color(1, 1, 1, board_theme.shine if not dimmed else board_theme.shine * 0.4))
@@ -328,6 +398,10 @@ func _draw_tile(cell: int) -> void:
 			leaf_colour = Color(leaf_colour, leaf_colour.a * 0.55)
 		if dimmed:
 			leaf_colour = Color(leaf_colour, leaf_colour.a * 0.6)
+		if board_theme.is_gem():
+			# Engraved in the glass: a light edge below the dark leaf.
+			Smooth.circle(self, face.get_center(), _cell * 0.2 * leaf, Color(1, 1, 1, 0.1))
+			_draw_leaf(face.get_center() + Vector2(0, maxf(1.0, _cell * 0.018)), leaf * leaf_size, Color(colour.lightened(0.55), 0.5 * leaf_colour.a), leaf)
 		_draw_leaf(face.get_center(), leaf * leaf_size, leaf_colour, leaf)
 	match _targets.get(cell, 0):
 		TARGET_MARK:
@@ -469,14 +543,29 @@ func _layout() -> void:
 	var top := _badge_h * 0.6 if board_theme.show_label else 4.0
 	var feet := size.x * 0.05 if board_theme.feet else size.x * 0.03
 	# Small grids keep calm, mid-sized tiles instead of filling the screen.
-	var side := minf(minf(size.x, size.y - top - feet), puzzle.size * MAX_CELL / 0.86)
+	var ornate_cap := 0.8 if board_theme.is_ornate() else 0.86
+	if board_theme.skin.has("frame"):
+		ornate_cap = board_theme.frame_hole.size.x * 0.98
+	var side := minf(minf(size.x, size.y - top - feet), puzzle.size * MAX_CELL / ornate_cap)
+	var ornate := board_theme.is_ornate() and not puzzle.is_shaped()
+	var painted := ornate and _painted_frame() != null
+	if painted:
+		# The painted frame's own moss and ferns may reach into the page margin.
+		side = minf(minf(size.x * 1.08, size.y - top), puzzle.size * MAX_CELL / ornate_cap)
+	elif ornate:
+		side = minf(side, size.x * 0.93)  # room for the ferns and moss that grow past the frame
 	if side <= 0.0:
 		return
 	# Centred in the space left, so a smaller board doesn't leave a gap below.
 	var y := top + maxf(0.0, (size.y - top - feet - side) / 2.0)
 	_tray = Rect2(Vector2((size.x - side) / 2.0, y), Vector2(side, side))
-	_pool = _tray.grow(-side * 0.045)
-	_grid = _pool.grow(-side * 0.025)
+	_pool = _tray.grow(-side * (OrnateFrame.BAND / 100.0 if ornate else 0.045))
+	if painted:
+		# The board is square: the largest square centred in the painted hole.
+		var hole := board_theme.frame_hole
+		var inner := minf(hole.size.x, hole.size.y) * side
+		_pool = Rect2(_tray.position + (hole.get_center()) * side - Vector2(inner, inner) / 2.0, Vector2(inner, inner))
+	_grid = _pool.grow(-side * (0.012 if painted else 0.018 if ornate else 0.025))
 	_cell = _grid.size.x / puzzle.size
 	for cell: int in _piece_views:
 		_place_piece(cell)
@@ -518,6 +607,9 @@ func _add_piece(cell: int, animate: bool) -> void:
 	_place_piece(cell)
 	if animate:
 		view.appear()
+		if board_theme.is_gem() and feedback and not UiFeedback.reduced_motion():
+			# A jewel board: a little burst of gold sparks as the piece lands.
+			Sparkle.burst(self, cell_center(cell), Palette.GLOW, 14, _cell * 0.6)
 
 
 func _remove_piece(cell: int) -> void:
@@ -664,7 +756,8 @@ func _set_value(value: float, channel: int, cell: int) -> void:
 
 
 func _update_processing() -> void:
-	set_process(not UiFeedback.reduced_motion() and (_hinting or not _conflicts.is_empty()))
+	var gem := board_theme != null and board_theme.is_gem()
+	set_process(not UiFeedback.reduced_motion() and (_hinting or not _conflicts.is_empty() or gem))
 
 
 func _process(delta: float) -> void:

@@ -22,6 +22,7 @@ func _init(p_info: ProductInfo, icon: String, price_tone := Tones.HONEY, compact
 	disc.focus_mode = Control.FOCUS_NONE
 	disc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	disc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	disc.icon_scale = 1.3  # the shelf's icons are the product: make them read
 	holder.add_child(disc)
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL

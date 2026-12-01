@@ -79,7 +79,14 @@ func load_profile() -> NetReply:
 	return _offline()
 
 
-func store_profile(_name: String, _avatar: String) -> NetReply:
+## Whether a username is free: data {"available": bool}. Works before
+## signing in (the sign-up form asks).
+func username_available(_name: String) -> NetReply:
+	return _offline()
+
+
+## `title`: a title id the player has earned (Account.TITLES), or "".
+func store_profile(_name: String, _avatar: String, _title := "") -> NetReply:
 	return _offline()
 
 

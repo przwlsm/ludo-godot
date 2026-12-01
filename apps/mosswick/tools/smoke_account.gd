@@ -32,7 +32,8 @@ func _run() -> void:
 	var email := "mosswick-smoke-%d@example.com" % (Time.get_unix_time_from_system() * 1000.0)
 	print("smoke: %s (%s)" % [settings.url, email])
 
-	var reply: NetReply = await account.create_account(email, "Smoke Test")
+	var username := "smoke_%d" % (int(Time.get_unix_time_from_system()) % 1_000_000_000)
+	var reply: NetReply = await account.create_account(email, username)
 	_expect(reply.ok(), "sign up with an email alone: " + reply.message)
 	_expect(account.signed_in(), "signed in at once, no email to confirm")
 	if not account.signed_in():
@@ -45,7 +46,7 @@ func _run() -> void:
 	var progress: Variant = cloud.data.save.keys.get("progress") if cloud.ok() and cloud.data is Dictionary else null
 	_expect(JSON.stringify(progress) == JSON.stringify({"village": [1.0, 1.0, 1.0]}), "the village was backed up: %s" % JSON.stringify(progress))
 	var profile: NetReply = await gateway.load_profile()
-	_expect(profile.ok() and profile.data is Dictionary and profile.data.name == "Smoke Test", "the profile was stored")
+	_expect(profile.ok() and profile.data is Dictionary and profile.data.name == username, "the profile was stored")
 
 	var confirm: NetReply = await gateway.confirm_email()
 	_expect(confirm.ok() and confirm.data.verified == false, "a sign-up login can't verify the email")

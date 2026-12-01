@@ -223,7 +223,11 @@ func _begin() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	App.router.go(App.VILLAGE if App.preferences.flag("onboarded") else App.STORY)
+	var next := App.VILLAGE if App.preferences.flag("onboarded") else App.STORY
+	if App.needs_welcome():
+		App.router.go(App.WELCOME, {"then": next})
+	else:
+		App.router.go(next)
 
 
 func _spacer() -> Control:

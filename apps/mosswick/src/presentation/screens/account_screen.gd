@@ -73,6 +73,7 @@ func _rebuild() -> void:
 		body.add_child(_choice_card())
 	elif App.account.signed_in():
 		body.add_child(_profile_card())
+		body.add_child(_trophies())
 		body.add_child(_backup_card())
 	else:
 		body.add_child(_intro_card())
@@ -124,7 +125,7 @@ func _form() -> PanelContainer:
 	_email = TextField.new("Email", TextField.Kind.EMAIL, "you@example.com", 254)
 	match _mode:
 		Mode.CREATE:
-			_name = TextField.new("Keeper name", TextField.Kind.TEXT, "Shown on your profile", Account.MAX_NAME)
+			_name = TextField.new("Username", TextField.Kind.TEXT, "letters, numbers or _", Account.MAX_NAME)
 			_name.text = App.account.profile_name()
 			column.add_child(_name)
 			_email.submitted.connect(func(_t: String) -> void: _create())
@@ -192,12 +193,19 @@ func _profile_card() -> PanelContainer:
 		_avatars.append(button)
 		row.add_child(button)
 	column.add_child(row)
-	_name = TextField.new("Keeper name", TextField.Kind.TEXT, "", Account.MAX_NAME)
+	_name = TextField.new("Username", TextField.Kind.TEXT, "letters, numbers or _", Account.MAX_NAME)
 	_name.text = App.account.profile_name()
 	_name.submitted.connect(func(_t: String) -> void: _save_profile())
 	column.add_child(_name)
 	column.add_child(_action("Save profile", Tones.LEAF, "check", _save_profile))
 	return card
+
+
+## Your badge collection, one tap from the profile.
+func _trophies() -> TrophyShelf:
+	var shelf := TrophyShelf.new()
+	shelf.open.connect(func() -> void: App.router.go(App.TROPHIES))
+	return shelf
 
 
 ## Not verified yet: send a code to the email, then type it in.
@@ -289,7 +297,7 @@ func _set_mode(mode: Mode) -> void:
 
 
 func _create() -> void:
-	var reply: NetReply = await _run(App.account.create_account.bind(_email.text, _name.text), "Account made and your village is backed up. Verify your email in your profile any time.")
+	var reply: NetReply = await _run(App.account.create_account.bind(_email.text, _name.text, _avatar), "Account made and your village is backed up. Verify your email in your profile any time.")
 	if reply != null and reply.message == Account.EMAIL_TAKEN and is_inside_tree():
 		_set_mode(Mode.SIGN_IN)  # keeps the email typed
 		_say(Account.EMAIL_TAKEN)
@@ -381,8 +389,8 @@ func _run(action: Callable, done_text: String) -> NetReply:
 			UiFeedback.reward()
 	else:
 		_set_busy(false)
-		_say(reply.message)
-		UiFeedback.play("oops", -8.0)
+		_say("")
+		App.report(reply)
 	return reply
 
 

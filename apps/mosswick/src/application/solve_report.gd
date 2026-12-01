@@ -26,6 +26,18 @@ var gift_count := 0
 var gift_every := 0
 ## True once an ad has doubled this solve's acorns.
 var doubled := false
+## Extra acorns from the village's perks, and which perks paid them.
+var perk_bonus := 0
+var perk_name := ""
+## True when the puzzle was solved without a mistake or hint.
+var perfect := false
+## The area this solve finished (its last unsolved level), or "", and the
+## lamps that paid.
+var area_done := ""
+var area_lamps := 0
+## Lamps for a daily streak milestone (15, 30... days), and the streak.
+var streak_lamps := 0
+var streak_days := 0
 
 
 func _init(p_acorns: int, p_chapter_bonus: int, p_first_time: bool) -> void:
@@ -35,4 +47,4 @@ func _init(p_acorns: int, p_chapter_bonus: int, p_first_time: bool) -> void:
 
 
 func total() -> int:
-	return acorns + chapter_bonus + star_bonus
+	return acorns + chapter_bonus + star_bonus + perk_bonus

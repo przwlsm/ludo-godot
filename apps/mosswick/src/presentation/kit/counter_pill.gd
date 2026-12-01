@@ -9,6 +9,11 @@ var icon_color: Color
 var show_plus: bool
 ## What a screen reader says, with %d for the number ("Hint lamps: %d").
 var spoken := "%d"
+## The night look: dark glass in a gold edge, cream number.
+var night := false:
+	set(value):
+		night = value
+		queue_redraw()
 
 var _value := 0
 var _shown := 0.0
@@ -55,13 +60,16 @@ func set_value(value: int) -> void:
 
 func _draw() -> void:
 	var h := size.y
-	Smooth.rounded_rect(self, Rect2(Vector2(0, 5), size), h / 2.0, Color(0.45, 0.22, 0.1, 0.08))
-	Smooth.rounded_rect(self, Rect2(Vector2.ZERO, size), h / 2.0, Palette.CARD, 2.0, Palette.CARD_LINE)
+	Smooth.rounded_rect(self, Rect2(Vector2(0, 5), size), h / 2.0, Color(0.45, 0.22, 0.1, 0.08) if not night else Color(0, 0, 0, 0.3))
+	if night:
+		Smooth.rounded_rect(self, Rect2(Vector2.ZERO, size), h / 2.0, Palette.GLASS, 3.0, Palette.GOLD_TRIM)
+	else:
+		Smooth.rounded_rect(self, Rect2(Vector2.ZERO, size), h / 2.0, Palette.CARD, 2.0, Palette.CARD_LINE)
 	var icon := h * 0.46
 	Glyph.draw(self, icon_name, Rect2(Vector2(h * 0.3, (h - icon) / 2.0), Vector2(icon, icon)), icon_color)
 	var font := Fonts.body(800)
 	var fs := int(h * 0.38)
-	draw_string(font, Vector2(h * 0.3 + icon + h * 0.14, h / 2.0 + fs * 0.36), _format(roundi(_shown)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
+	draw_string(font, Vector2(h * 0.3 + icon + h * 0.14, h / 2.0 + fs * 0.36), _format(roundi(_shown)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.NIGHT_INK if night else Palette.INK)
 	if show_plus:
 		var c := Vector2(size.x - h / 2.0, h / 2.0)
 		Smooth.circle(self, c + Vector2(0, 3), h * 0.3, Palette.FOREST_DARK)

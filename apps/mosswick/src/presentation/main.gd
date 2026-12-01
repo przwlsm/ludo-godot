@@ -1,11 +1,13 @@
 extends Control
 ## Root node: the warm cream page with drifting motes, the screen host inside
-## the phone's safe area, and the Android back button.
+## the phone's safe area, the Android back button, and the problem popup
+## (App.problem) shown above every screen.
 
 ## The widest a screen gets, in design px (the phone layout is 720 wide).
 const MAX_WIDTH := 860.0
 
 var _host: Control
+var _problem: Sheet
 
 
 func _ready() -> void:
@@ -28,13 +30,29 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_safe_area)
 	_fit_safe_area()
 	App.router.attach(_host)
+	App.problem.connect(_show_problem)
 	if App.SCREENS.has(App.START):
 		App.router.go(App.START)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _problem != null and is_instance_valid(_problem):
+			_problem.dismiss()  # back closes the problem popup first
+			return
 		App.router.back()
+
+
+## One popup at a time: a newer problem replaces the one showing.
+func _show_problem(title: String, text: String) -> void:
+	if _problem != null and is_instance_valid(_problem):
+		_problem.queue_free()
+	UiFeedback.play("oops", -8.0)
+	var popup := ProblemPopup.new(title, text)
+	_problem = Sheet.new(popup)
+	popup.done.connect(_problem.dismiss)
+	_problem.closed.connect(func() -> void: _problem = null)
+	add_child(_problem)
 
 
 ## A soft warm light from the top of the page.

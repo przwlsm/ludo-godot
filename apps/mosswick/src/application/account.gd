@@ -28,6 +28,14 @@ const MAX_NAME := 20
 const AVATARS := ["village", "observatory", "lantern_garden", "woods", "dragon_roost"]
 ## The refusal when signing up with an email that already has an account.
 const EMAIL_TAKEN := "This email already has an account. Sign in with a code instead."
+## Usernames are unique (ignoring case): 3 to 20 letters, numbers or _.
+const NAME_MIN := 3
+const NAME_TAKEN := "That username is taken. Try another one."
+const NAME_RULE := "Use 3 to 20 letters, numbers or _ (no spaces)."
+## The server is reachable but doesn't have the usernames step yet.
+const SERVER_NOT_READY := "Sign-up isn't open yet: the game's server needs an update. You can start offline for now."
+## Titles a player can earn, by id: shown by their name on friends' boards.
+const TITLES := {"village_keeper": "Village Keeper"}
 
 ## When signing in finds progress both on the phone and in the cloud, the
 ## player chooses which to keep: `pending` holds both summaries until then.
@@ -52,7 +60,7 @@ func _init(gateway: AccountGateway, store: KeyValueStore, clock: Clock, keys: Pa
 	_keys = keys
 	_summary = summary
 	var saved := store.load_dict(PROFILE_KEY)
-	_profile = {"name": clean_name(SafeRead.text(saved, "name", "", 64)), "avatar": SafeRead.one_of(saved, "avatar", AVATARS, AVATARS[0])}
+	_profile = {"name": clean_name(SafeRead.text(saved, "name", "", 64)), "avatar": SafeRead.one_of(saved, "avatar", AVATARS, AVATARS[0]), "title": SafeRead.one_of(saved, "title", [""] + TITLES.keys(), "")}
 	var state := store.load_dict(STATE_KEY)
 	_state = {"last_backup": SafeRead.int_in(state, "last_backup", 0, 0, 1 << 40), "last_hash": SafeRead.text(state, "last_hash", "", 64), "verified": SafeRead.bool_of(state, "verified", false)}
 	# A method, not a lambda: a lambda would hold this object and leak the pair.
@@ -108,19 +116,41 @@ func start() -> void:
 
 ## Makes an account from an email and a keeper name, then backs this
 ## phone's progress up to it. The email is verified later.
-func create_account(email_address: String, name: String) -> NetReply:
+## The username is checked first, so no account is made with a taken one.
+## If someone takes it in the same moment, the account is made but the
+## reply is NAME_TAKEN: the player picks another and `set_profile` saves it.
+func create_account(email_address: String, name: String, avatar_id := "") -> NetReply:
 	var cleaned := clean_name(name)
-	if cleaned == "":
-		return NetReply.refused("Pick a name for your village keeper.")
+	var problem := username_problem(cleaned)
+	if problem != "":
+		return NetReply.refused(problem)
 	busy = true
-	_set_profile(cleaned, _profile.avatar)
+	var free := await check_username(cleaned)
+	if not free.ok() or not free.data.available:
+		busy = false
+		return free if not free.ok() else NetReply.refused(NAME_TAKEN)
+	_set_profile(cleaned, avatar_id if avatar_id != "" else _profile.avatar)
 	var reply := await _gateway.sign_up(email_address, cleaned)
 	if reply.ok() and signed_in():
 		_set_verified(false)
-		await _gateway.store_profile(cleaned, _profile.avatar)
+		var stored := await _gateway.store_profile(cleaned, _profile.avatar, _profile.title)
+		if not stored.ok():
+			reply = stored
 		await back_up()
 	busy = false
 	changed.emit()
+	return reply
+
+
+## Whether `name` can be a username: data {"available": bool}. A name that
+## breaks the rule is refused without asking the server.
+func check_username(name: String) -> NetReply:
+	var problem := username_problem(clean_name(name))
+	if problem != "":
+		return NetReply.refused(problem)
+	var reply := await _gateway.username_available(clean_name(name))
+	if reply.ok() and not (reply.data is Dictionary and reply.data.get("available") is bool):
+		return NetReply.unavailable()
 	return reply
 
 
@@ -213,7 +243,7 @@ func _after_sign_in() -> NetReply:
 		_set_profile(clean_name(remote.data.get("name", "")), remote.data.get("avatar", ""))
 	elif remote.ok() and _profile.name != "":
 		# The account has no profile yet: give it this phone's.
-		await _gateway.store_profile(_profile.name, _profile.avatar)
+		await _gateway.store_profile(_profile.name, _profile.avatar, _profile.title)
 	var cloud := await _gateway.load_save()
 	if not cloud.ok():
 		return cloud
@@ -316,20 +346,56 @@ static func summary_of(save: Dictionary) -> Dictionary:
 
 # ---------- profile ----------
 
+## Signed in, the server must accept the name (unique, the rule) before the
+## phone keeps it.
 func set_profile(name: String, avatar_id: String) -> NetReply:
 	var cleaned := clean_name(name)
-	if cleaned == "":
-		return NetReply.refused("Pick a name for your village keeper.")
+	var problem := username_problem(cleaned)
+	if problem != "":
+		return NetReply.refused(problem)
+	if signed_in():
+		var reply := await _gateway.store_profile(cleaned, avatar_id if AVATARS.has(avatar_id) else _profile.avatar, _profile.title)
+		if not reply.ok():
+			return reply
 	_set_profile(cleaned, avatar_id)
 	changed.emit()
-	if not signed_in():
-		return NetReply.success()
-	return await _gateway.store_profile(_profile.name, _profile.avatar)
+	return NetReply.success()
+
+
+## The title id the player has earned, or "".
+func title() -> String:
+	return _profile.title
+
+
+## Earns a title (an id in TITLES): kept on the phone, and sent with the
+## profile when signed in (quietly; a failure is retried with the next
+## profile save).
+func earn_title(title_id: String) -> void:
+	if not TITLES.has(title_id) or _profile.title == title_id:
+		return
+	_profile.title = title_id
+	_store.save_dict(PROFILE_KEY, _profile)
+	changed.emit()
+	if signed_in() and _profile.name != "":
+		await _gateway.store_profile(_profile.name, _profile.avatar, _profile.title)
 
 
 func _set_profile(name: String, avatar_id: String) -> void:
-	_profile = {"name": name if name != "" else _profile.name, "avatar": avatar_id if AVATARS.has(avatar_id) else _profile.avatar}
+	_profile = {"name": name if name != "" else _profile.name, "avatar": avatar_id if AVATARS.has(avatar_id) else _profile.avatar, "title": _profile.get("title", "")}
 	_store.save_dict(PROFILE_KEY, _profile)
+
+
+## What's wrong with `name` as a username, or "" when it's fine: 3 to 20
+## letters, numbers or underscores (the server checks the same).
+static func username_problem(name: String) -> String:
+	if name.length() < NAME_MIN or name.length() > MAX_NAME:
+		return NAME_RULE
+	for i in name.length():
+		var c := name.unicode_at(i)
+		var ok := (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+		if not ok:
+			return NAME_RULE
+	return ""
 
 
 ## A display name: trimmed, at most MAX_NAME, without the characters the

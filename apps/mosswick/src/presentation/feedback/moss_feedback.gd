@@ -86,5 +86,7 @@ func on_vibrate(ms: int, amplitude: float) -> void:
 
 
 ## The player's setting, or the phone's own "remove animations" setting.
+## The phone's answer is 1 (yes), 0 (no) or -1 (it can't tell, as on
+## Android): only a clear yes counts, or every phone would sit still.
 func is_motion_reduced() -> bool:
-	return _preferences.flag("reduced_motion") or DisplayServer.accessibility_should_reduce_animation()
+	return _preferences.flag("reduced_motion") or DisplayServer.accessibility_should_reduce_animation() == 1

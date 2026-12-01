@@ -9,6 +9,12 @@ var _blink := 0.0
 var _next_blink := 2.0
 var _talk := 0.0
 var _rng := RandomNumberGenerator.new()  # idle timing only
+## A painted portrait (Painted Skin) shown instead of the owl drawn in code;
+## it still bobs and bounces when he talks.
+var portrait: Texture2D:
+	set(value):
+		portrait = value
+		queue_redraw()
 
 
 func _init(diameter := 132.0) -> void:
@@ -43,6 +49,11 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var bob := sin(_time * 2.0) * s * 0.015 - _talk * s * 0.06
+	if portrait != null:
+		var picture := Vector2(portrait.get_size())
+		var shown := picture * minf(size.x / picture.x, size.y / picture.y) * (1.0 + _talk * 0.05)
+		draw_texture_rect(portrait, Rect2(Vector2((size.x - shown.x) / 2.0, size.y - shown.y + bob), shown), false)
+		return
 	var c := Vector2(size.x / 2.0, size.y * 0.54 + bob)
 	var body := Color("#9A6A45")
 	var belly := Color("#F1DDBF")

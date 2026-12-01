@@ -24,7 +24,8 @@ each service re-reads its key through `SafeRead` when the app reloads.
 1. Create a free project at supabase.com for Mosswick (separate from Ludo's).
 2. `npx supabase login` (in your own terminal), then from `apps/mosswick`:
    `npx supabase link --project-ref <ref>` and `npx supabase db push --remote` to run every file
-   in `supabase/migrations` in order (accounts, invites, friends, email verify). Or paste them
+   in `supabase/migrations` in order (accounts, invites, friends, email verify, security,
+   league, usernames). Or paste them
    into the SQL Editor in that order.
 3. Auth settings live in `supabase/config.jsonc`: **email confirmation off** (players verify
    later in the app), **6-digit codes** (`otp_length`), and the code email
@@ -35,6 +36,17 @@ each service re-reads its key through `SafeRead` when the app reloads.
    **anon / publishable** key from Project Settings → API. Never the service_role key.
 6. Deploy the deletion function: `npx supabase functions deploy delete-account --use-api`.
 7. `npm run android --workspace mosswick` and try it.
+
+## First launch: the welcome
+
+A new player (not signed in, accounts set up in the build) meets the welcome after
+"Tap to begin": pick a panda avatar, a **username** and an email, then play. Usernames are
+unique ignoring case and are 3 to 20 letters, numbers or `_` (no spaces or look-alike
+characters). The app asks `username_available` as the player types (it works before signing
+in, and only says whether a name is in use), checks again before making the account, and the
+unique index settles a race (the player picks another name; the account is kept). The email is
+verified later from the profile. With no connection the player can start offline; the welcome
+comes back next launch. Returning players use "Already have an account? Sign in".
 
 ## Verifying the email
 

@@ -199,15 +199,12 @@ static func user_of(record: Variant) -> Dictionary:
 static func _failure(answer: Dictionary) -> NetReply:
 	var status: int = answer.get("status", 0)
 	if status >= 400 and status < 500:
-		return NetReply.refused(message_of(answer.get("body")))
+		var reply := NetReply.refused(ServerMessage.of(status, answer.get("body")))
+		reply.code = ServerMessage.code_of(answer.get("body"))
+		return reply
 	return NetReply.unavailable()
 
 
-## The server's explanation, kept short; a generic line when there is none.
+## Plain words for an error reply (ServerMessage); never the server's text.
 static func message_of(body: Variant) -> String:
-	if body is Dictionary:
-		for key in ["msg", "error_description", "message", "error"]:
-			var text: Variant = body.get(key, "")
-			if text is String and text != "":
-				return text.left(200)
-	return "Something went wrong. Please try again."
+	return ServerMessage.of(400, body)

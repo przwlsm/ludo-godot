@@ -1,9 +1,10 @@
 class_name NextGoals
 extends VBoxContainer
-## What the next puzzles lead to, under a result: how many acorns the next
-## building still needs (a bar), and the mystery gift (pips filling towards
-## it, or the gift that just opened, which an ad can double). Data in; the
-## ad offer goes out as a signal.
+## What the next puzzles lead to, under a result: the building whose moss
+## they clear (a bar of its chapter, or "restored!" when this solve finished
+## it), and the mystery gift (pips filling towards it, or the gift that just
+## opened, which an ad can double). Data in; the ad offer goes out as a
+## signal.
 
 signal double_gift_pressed
 
@@ -15,24 +16,16 @@ var _gift_button: CandyButton
 var _gift := {}
 
 
-## `goal`: Restoration.goal(); `puzzles`: about how many solves the rest
-## takes. `report`: the solve, for the gift. `can_double_gift`: offer the ad.
-func _init(goal: Dictionary, puzzles: int, report: SolveReport, can_double_gift: bool) -> void:
+## `goal`: {"name", "solved", "needed"} (Restoration.goal()), plus
+## "restored": true when this solve restored it. `report`: the solve, for the
+## gift. `can_double_gift`: offer the ad.
+func _init(goal: Dictionary, report: SolveReport, can_double_gift: bool) -> void:
 	add_theme_constant_override("separation", 14)
 	_goal = goal
 	if not goal.is_empty():
-		add_child(_goal_card(puzzles))
+		add_child(_goal_card())
 	if report.gift_every > 0:
 		add_child(_gift_card(report, can_double_gift))
-
-
-## The wallet changed (an ad doubled the acorns): move the bar.
-func update_goal(have: int, puzzles: int) -> void:
-	if _meter == null:
-		return
-	_goal.have = have
-	_meter.set_ratio(_ratio())
-	_goal_text.text = _goal_line(puzzles)
 
 
 ## An ad doubled the gift: show the new amount.
@@ -49,7 +42,7 @@ func gift_ad_failed() -> void:
 		_gift_button.disabled = false
 
 
-func _goal_card(puzzles: int) -> PanelContainer:
+func _goal_card() -> PanelContainer:
 	var card := Card.panel(Card.warm(18))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
@@ -58,7 +51,7 @@ func _goal_card(puzzles: int) -> PanelContainer:
 	row.add_theme_constant_override("separation", 12)
 	column.add_child(row)
 	row.add_child(IconView.new("sprout", Palette.FOREST, 40))
-	_goal_text = UiTheme.label(_goal_line(puzzles), Fonts.SMALL, Palette.INK, false, 700)
+	_goal_text = UiTheme.label(_goal_line(), Fonts.SMALL, Palette.INK, false, 700)
 	_goal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_goal_text)
@@ -115,15 +108,14 @@ func _bounce(node: Control) -> void:
 
 
 func _ratio() -> float:
-	return clampf(float(_goal.get("have", 0)) / maxf(1.0, float(_goal.get("cost", 1))), 0.0, 1.0)
+	return clampf(float(_goal.get("solved", 0)) / maxf(1.0, float(_goal.get("needed", 1))), 0.0, 1.0)
 
 
-func _goal_line(puzzles: int) -> String:
-	var need := int(_goal.cost) - int(_goal.have)
-	if need <= 0:
-		return "You can restore %s! Tap Home." % _goal.name
-	var about := "" if puzzles <= 0 else ", about %d puzzle%s" % [puzzles, "" if puzzles == 1 else "s"]
-	return "%d more acorns to restore %s%s" % [need, _goal.name, about]
+func _goal_line() -> String:
+	if _goal.get("restored", false):
+		return "%s is restored! See it in the village." % _goal.name
+	var left := int(_goal.get("needed", 0)) - int(_goal.get("solved", 0))
+	return "Clearing the moss on %s: %d more puzzle%s to restore it." % [_goal.name, left, "" if left == 1 else "s"]
 
 
 static func _amount_text(kind: String, amount: int) -> String:

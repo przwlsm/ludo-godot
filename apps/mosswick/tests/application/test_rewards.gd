@@ -181,14 +181,14 @@ func test_day_seven_comes_round_again() -> void:
 	for i in 8:
 		WeekGifts.new(store, FixedClock.new(86400 * (20000 + i)), wallet, economy).claim()
 	expect_eq(WeekGifts.new(store, FixedClock.new(86400 * 20008), wallet, economy).step(), 1, "after day 7, day 1 again")
-	expect_eq(wallet.acorns, 20 + 30 + 50 + 120 + 20)
-	expect_eq(wallet.lamps, 1 + 1 + 2)
+	expect_eq(wallet.acorns, 20 + 40 + 30 + 40 + 50 + 80 + 120 + 20)
+	expect_eq(wallet.lamps, 0, "the calendar gives acorns, never lamps")
 
 
 func test_week_gift_tables_from_data_are_checked() -> void:
 	expect_eq(EconomyRules.from_dict({"week_gifts": [["acorns", 5]]}).week_gifts.size(), 7, "a short table keeps the default")
 	var bad := [["acorns", 1], ["lamps", 1], ["acorns", 1], ["lamps", 99], ["acorns", 1], ["lamps", 1], ["acorns", 1]]
-	expect_eq(EconomyRules.from_dict({"week_gifts": bad}).week_gifts[3], ["lamps", 1], "an out-of-range entry refuses the table")
+	expect_eq(EconomyRules.from_dict({"week_gifts": bad}).week_gifts[3], ["acorns", 40], "an out-of-range entry refuses the table")
 
 
 func test_reminder_words() -> void:

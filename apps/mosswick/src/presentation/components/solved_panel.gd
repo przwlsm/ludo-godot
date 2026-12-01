@@ -125,6 +125,8 @@ func _reward_tile(report: SolveReport, perfect: bool) -> PanelContainer:
 		extra.append("+%d %s" % [report.chapter_bonus, report.bonus_name.to_lower()])
 	if report.star_bonus > 0:
 		extra.append("+%d for new stars" % report.star_bonus)
+	if report.perk_bonus > 0:
+		extra.append("+%d %s" % [report.perk_bonus, report.perk_name.to_lower() if report.perk_name != "" else "village perks"])
 	texts.add_child(UiTheme.label(", ".join(extra) if not extra.is_empty() else "for the village", Fonts.TINY, Palette.FOREST, false, 700))
 	row.add_child(texts)
 	_acorns = CounterPill.new("acorn", Palette.WOOD, 0, false)

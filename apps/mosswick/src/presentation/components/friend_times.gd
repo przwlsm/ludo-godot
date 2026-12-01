@@ -60,9 +60,14 @@ func _row(rank: int, row: Dictionary) -> PanelContainer:
 	avatar.focus_mode = Control.FOCUS_NONE
 	line.add_child(avatar)
 	var name_label := UiTheme.label("You" if row.me else (row.name if row.name != "" else "A friend"), Fonts.BODY, Palette.INK, false, 800)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	line.add_child(name_label)
+	var who := VBoxContainer.new()
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.add_theme_constant_override("separation", 0)
+	who.add_child(name_label)
+	if row.get("title", "") != "":
+		who.add_child(Chip.new(Account.TITLES[row.title], "star", StarRow.GOLD_DARK, Palette.INK_ON_DARK, Fonts.TINY - 4, true))
+	line.add_child(who)
 	line.add_child(UiTheme.label(Challenge.time_text(row.seconds), Fonts.BODY + 2, Palette.FOREST, true, 700))
 	card.accessibility_name = "%d. %s, %s" % [rank, name_label.text, Challenge.time_text(row.seconds)]
 	return card

@@ -28,7 +28,8 @@
         16,
         18,
         19
-      ]
+      ],
+      "hint": "The bottom row's {piece} goes on the glowing tile. Tap it twice: first a leaf, then a {piece}."
     },
     {
       "title": "No touching",
@@ -59,7 +60,8 @@
         22,
         23,
         24
-      ]
+      ],
+      "hint": "The glowing tile is the open spot that doesn't touch a {piece}. Tap it twice to place one."
     },
     {
       "title": "Leaves are your notes",
@@ -67,7 +69,8 @@
       "done": "A whole garden, solved by you. Time for the real thing!",
       "puzzle": "5|1|1|13|ccaaaccbdacccddcedddeeedd|4,7,10,18,21",
       "pieces": [],
-      "marks": []
+      "marks": [],
+      "hint": "Here's a start: a {piece} fits on the glowing tile. Tap it twice, then see which tiles its leaves rule out."
     }
   ]
 }

@@ -91,6 +91,30 @@ func test_district_list_skips_junk_and_caps_size() -> void:
 	expect_eq(DistrictInfo.list_from({"districts": "nope"}).size(), 0)
 
 
+func test_district_map_fields_are_read_safely() -> void:
+	var long := "x".repeat(200)
+	var info := DistrictInfo.from_dict({
+		"id": "ok", "name": "Ok", "tagline": "Hill", "summit": "Top", "sky_top": "#112233", "sky_bottom": "not a colour",
+		"focus": 7.0, "chapters": ["One", 5, long, "Four"], "lines": ["First line"],
+	})
+	expect_eq(info.summit, "Top")
+	expect_eq(info.map_style, "sky", "no map style: the sky")
+	expect_eq(DistrictInfo.from_dict({"id": "ok", "name": "Ok", "map": "road"}).map_style, "road")
+	expect_eq(DistrictInfo.from_dict({"id": "ok", "name": "Ok", "map": "lava"}).map_style, "sky", "unknown styles fall back")
+	expect_eq(info.sky_top, Color("#112233"))
+	expect_eq(info.sky_bottom, DistrictInfo.new().sky_bottom, "a bad colour keeps the default")
+	expect_eq(info.focus, 1.0, "focus is clamped")
+	expect_eq(info.chapter_name(0), "One")
+	expect_eq(info.chapter_name(1), "", "a number is not a name")
+	expect_eq(info.chapter_name(2), "", "a name that's too long is dropped")
+	expect_eq(info.chapter_name(3), "Four", "later chapters keep their places")
+	expect_eq(info.chapter_name(9), "")
+	expect_eq(info.chapter_line(4), "First line", "lines repeat")
+	var plain := DistrictInfo.from_dict({"id": "ok", "name": "Ok", "tagline": "Hill", "chapters": "nope"})
+	expect_eq(plain.chapter_name(0), "")
+	expect_eq(plain.chapter_line(0), "Hill", "no lines: the tagline")
+
+
 func test_shipped_districts_load_with_art() -> void:
 	var list := DistrictInfo.list_from(Catalog.read_json("res://data/districts.json"))
 	expect_true(list.size() >= 1)
@@ -153,3 +177,16 @@ func test_haptics_are_quiet_off_the_phone() -> void:
 	Haptics.play(Haptics.Kind.DOUBLE)
 	Haptics.pulse(99999)
 	expect_true(true, "nothing breaks on a desktop or in a test run")
+
+
+func test_painted_skin_loads_and_refuses_paths_outside_its_folder() -> void:
+	var forest := BoardTheme.from_dict(Catalog.read_json("res://data/board_themes/firefly_forest.json"))
+	expect_true(forest != null and forest.is_night() and forest.is_gem(), "Firefly Forest is a night gem theme")
+	for part: String in BoardTheme.SKIN_PARTS:
+		expect_true(forest.skin_texture(part) != null, "Firefly Forest paints its %s" % part)
+	var data := Catalog.read_json("res://data/board_themes/firefly_forest.json")
+	data["skin"] = {"tile": "res://src/config/app.gd", "frame": "res://assets/theme/../../project.godot", "button": "user://x.png", "owl": 7, "frameHole": [0.9, 0.9, 0.5, 0.5]}
+	var bad := BoardTheme.from_dict(data)
+	expect_true(bad.skin.is_empty(), "only pictures inside the theme art folder")
+	expect_eq(bad.frame_hole, Rect2(0.14, 0.16, 0.72, 0.72), "an impossible frame hole falls back")
+	expect_true(bad.skin_texture("tile") == null, "no picture, no texture")

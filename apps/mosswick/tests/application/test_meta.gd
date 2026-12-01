@@ -34,8 +34,7 @@ func _daily(store: KeyValueStore, clock: FixedClock, wallet: Wallet) -> DailyPuz
 
 func test_building_data_is_checked() -> void:
 	expect_null(Building.from_dict({"id": "x y", "name": "Bad", "cost": 10}))
-	expect_null(Building.from_dict({"id": "ok", "name": "Ok"}), "a cost is required")
-	expect_eq(Building.from_dict({"id": "ok", "name": "Ok", "cost": -5}).cost, 0, "numbers are clamped")
+	expect_null(Building.from_dict({"id": "ok"}), "a name is required")
 	var odd := Building.from_dict({"id": "ok", "name": "Ok", "cost": 10, "opens": "../x", "styles": [{"id": "a", "name": "A", "cost": 999}, {"id": "a", "name": "Dup"}, "junk", {"id": "b", "name": "B", "cost": -1}]})
 	expect_eq(odd.opens, "")
 	expect_eq(odd.styles.size(), 2, "duplicates and junk are dropped")
@@ -53,34 +52,49 @@ func test_shipped_buildings_load() -> void:
 
 # ---------- restoration ----------
 
-func test_restoration_goes_in_order_and_spends_acorns() -> void:
+## A village whose chapters are solved as `solved` says (index -> count).
+func _village(store: KeyValueStore, wallet: Wallet, solved: Dictionary) -> Restoration:
+	var village := Restoration.new(store, wallet, _buildings())
+	village.solved_in = func(index: int) -> int: return solved.get(index, 0)
+	return village
+
+
+func test_every_puzzle_clears_the_moss() -> void:
 	var store := MemoryStore.new()
 	var wallet := Wallet.new(store, 0)
-	var village := Restoration.new(store, wallet, _buildings())
-	expect_false(village.restore("cottage"), "no acorns yet")
-	wallet.earn_acorns(1000)
-	expect_false(village.restore("tower"), "the cottage comes first")
-	expect_true(village.restore("cottage"))
-	expect_false(village.restore("cottage"), "only once")
-	expect_eq(wallet.acorns, 900)
-	expect_false(village.opens_district("observatory"))
-	expect_true(village.restore("tower"))
+	var solved := {}
+	var village := _village(store, wallet, solved)
+	expect_eq(village.goal().name, "Cottage")
+	expect_eq(village.moss_of("cottage"), 1.0, "all moss before any puzzle")
+	solved[0] = 7
+	expect_eq(village.goal().solved, 7)
+	expect_true(is_equal_approx(village.moss_of("cottage"), 0.3), "each solve clears some")
+	expect_true(village.sync().is_empty(), "not yet: 3 more")
+	solved[1] = 10
+	expect_true(village.sync().is_empty(), "in order: the tower waits for the cottage")
+	solved[0] = 10
+	var fresh := village.sync()
+	expect_eq(fresh.size(), 2, "the cottage, then the tower already solved")
 	expect_true(village.opens_district("observatory"))
+	expect_true(village.sync().is_empty(), "only once")
 	expect_null(village.next_building())
+	expect_eq(wallet.acorns, 0, "restoring costs nothing")
 
 
 func test_styles_are_bought_once_and_saved() -> void:
 	var store := MemoryStore.new()
 	var wallet := Wallet.new(store, 0)
 	wallet.earn_acorns(200)
-	var village := Restoration.new(store, wallet, _buildings())
+	var solved := {}
+	var village := _village(store, wallet, solved)
 	expect_false(village.choose_style("cottage", "b"), "not restored yet")
-	village.restore("cottage")
-	expect_true(village.choose_style("cottage", "b"))
-	expect_eq(wallet.acorns, 50)
+	solved[0] = Restoration.PUZZLES_EACH
+	village.sync()
+	expect_true(village.choose_style("cottage", "b"), "a style still costs acorns (restoring is free)")
+	expect_eq(wallet.acorns, 150)
 	expect_true(village.choose_style("cottage", "a"))
 	expect_true(village.choose_style("cottage", "b"), "owned: free to wear again")
-	expect_eq(wallet.acorns, 50)
+	expect_eq(wallet.acorns, 150)
 	var again := Restoration.new(store, wallet, _buildings())
 	expect_true(again.is_restored("cottage"))
 	expect_eq(again.chosen_style("cottage"), "b")

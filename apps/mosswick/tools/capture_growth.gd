@@ -17,10 +17,13 @@ func _ready() -> void:
 	for flag in ["guide_seen", "tutorial_done", "onboarded", "guide_k2_seen"]:
 		App.preferences.set_value(flag, true)
 	App.wallet.earn_acorns(20000)
-	for building: Building in App.restoration.buildings:
-		App.restoration.restore(building.id)
+	# Every Village chapter solved restores every building.
+	for level in range(7, App.restoration.buildings.size() * Restoration.PUZZLES_EACH):
+		App.progress.record(App.POOL, level, true, 3)
 	for level in 7:
 		App.campaign.complete(level, level % 3 != 1, 20 if level % 2 == 0 else 900)
+	App.restoration.sync()
+	App.restored_waiting.clear()
 	_learn_a_technique()
 	var main: Control = load("res://src/presentation/main.tscn").instantiate()
 	add_child(main)

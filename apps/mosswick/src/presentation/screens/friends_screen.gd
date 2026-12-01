@@ -181,8 +181,8 @@ func _use_code() -> void:
 		return
 	_rebuild()
 	if not reply.ok():
-		_say(reply.message)
-		UiFeedback.play("oops", -8.0)
+		_say("")
+		App.report(reply, "That code didn't work" if reply.status == NetReply.REFUSED else "")
 	elif reply.data.get("pending", false):
 		_say("Saved! Make a free account to use it.")
 	elif reply.data.has("friend"):

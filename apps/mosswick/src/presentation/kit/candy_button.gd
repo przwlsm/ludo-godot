@@ -60,14 +60,17 @@ func _draw() -> void:
 	var drop := lip * _press
 	var face := Tones.face(tone)
 	var lip_color := Tones.lip(tone)
-	if disabled:
+	if disabled and not Tones.ringed(tone):
 		face = face.lerp(Palette.CARD_LINE, 0.65)
 		lip_color = lip_color.lerp(Palette.CREAM_DARK, 0.65)
 	# Soft contact shadow, then the lip, then the face with a faint top light.
 	Smooth.rounded_rect(self, Rect2(Vector2(6, lip + 8), Vector2(size.x - 12, face_h)), radius, Color(0.3, 0.15, 0.05, 0.10))
 	Smooth.rounded_rect(self, Rect2(Vector2(0, lip), Vector2(size.x, face_h)), radius, lip_color)
 	var face_rect := Rect2(Vector2(0, drop), Vector2(size.x, face_h))
-	Smooth.rounded_rect(self, face_rect, radius, face)
+	if Tones.ringed(tone):
+		Smooth.rounded_rect(self, face_rect, radius, face, maxf(3.0, face_h * 0.045), Palette.GOLD_TRIM)
+	else:
+		Smooth.rounded_rect(self, face_rect, radius, face)
 	var shine := Rect2(face_rect.position + Vector2(radius * 0.6, face_h * 0.08), Vector2(size.x - radius * 1.2, face_h * 0.22))
 	Smooth.rounded_rect(self, shine, shine.size.y / 2.0, Color(1, 1, 1, 0.13))
 	if _shine >= 0.0:

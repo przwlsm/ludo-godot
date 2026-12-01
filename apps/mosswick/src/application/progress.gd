@@ -108,6 +108,17 @@ func record(pool: String, level: int, perfect: bool, star_count := 0) -> bool:
 	return first
 
 
+## Forgets these pools' levels (solved, perfect, stars, best times), for a
+## new journey through them. Other pools are untouched.
+func reset_pools(pools: PackedStringArray) -> void:
+	for pool in pools:
+		_solved.erase(pool)
+		_perfect.erase(pool)
+		_stars.erase(pool)
+		_best.erase(pool)
+	_save()
+
+
 func _save() -> void:
 	var stars_out := _write_levels(_stars)
 	_store.save_dict(KEY, {"solved": _write_sets(_solved), "perfect": _write_sets(_perfect), "stars": stars_out, "best": _write_levels(_best)})

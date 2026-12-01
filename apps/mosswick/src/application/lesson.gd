@@ -10,6 +10,8 @@ const MAX_TEXT := 300
 var title: String
 var intro: String
 var done: String
+## What Barnaby says when the player has been quiet a while ({piece} words).
+var hint: String
 var puzzle: Puzzle
 var pieces: PackedInt32Array
 var marks: PackedInt32Array
@@ -37,6 +39,7 @@ static func from_dict(data: Dictionary) -> Lesson:
 	lesson.title = SafeRead.text(data, "title", "", MAX_TEXT)
 	lesson.intro = SafeRead.text(data, "intro", "", MAX_TEXT)
 	lesson.done = SafeRead.text(data, "done", "", MAX_TEXT)
+	lesson.hint = SafeRead.text(data, "hint", "Try the glowing tile: tap it twice for a {piece}.", MAX_TEXT)
 	var last := puzzle.cell_count() - 1
 	lesson.pieces = SafeRead.int_list(data, "pieces", 0, last, puzzle.cell_count())
 	lesson.marks = SafeRead.int_list(data, "marks", 0, last, puzzle.cell_count())
@@ -50,6 +53,19 @@ static func from_dict(data: Dictionary) -> Lesson:
 
 
 ## The board the lesson starts from.
+## A nudge after a quiet moment: {"remove": cell} for a piece that isn't
+## part of the answer, else {"place": cell} for the next piece still missing,
+## or {} when the board is solved.
+func nudge(state: BoardState) -> Dictionary:
+	for cell in state.pieces():
+		if not puzzle.is_solution_cell(cell):
+			return {"remove": cell}
+	for cell in puzzle.solution:
+		if not state.is_piece(cell):
+			return {"place": cell}
+	return {}
+
+
 func start_state() -> BoardState:
 	var changes := {}
 	for cell in marks:

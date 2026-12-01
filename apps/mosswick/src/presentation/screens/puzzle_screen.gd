@@ -11,6 +11,7 @@ const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 var _level := 0
+
 var _pool := App.POOL
 ## A Weekend Garden puzzle (a shaped board from WeekendEvent.POOL).
 var _weekend := false
@@ -38,6 +39,8 @@ var _zen: Puzzle
 var _zen_size := 7
 var _zen_band := 1
 var _gift := 0
+## The building this solve restored (its chapter's last puzzle), or null.
+var _restored_by_solve: Building
 
 
 func setup(params: Dictionary) -> void:
@@ -91,6 +94,9 @@ func _ready() -> void:
 		_puzzle = App.challenge_puzzle(_challenge)
 	else:
 		_puzzle = App.daily.puzzle_for(_day) if _daily else _campaign.puzzle(_level)
+	var night := App.board_theme().is_night()
+	if night:
+		add_child(Scenes.for_theme(App.board_theme()))  # the living backdrop, behind everything
 	var page := MarginContainer.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -118,6 +124,18 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	column.add_child(_status)
+	if night:
+		var button_skin := App.board_theme().skin_texture("button")
+		_top.use_night(button_skin)
+		_status.add_theme_color_override("font_color", Palette.NIGHT_INK)
+		_status.add_theme_constant_override("outline_size", 6)
+		_status.add_theme_color_override("font_outline_color", Color(0.0, 0.05, 0.06, 0.75))
+		for tool: RoundButton in [_undo, _mark, _hint, _restart, _help]:
+			tool.tone = Tones.GLASS
+			tool.skin = button_skin
+			tool.caption_color = Palette.NIGHT_INK
+		_mark.icon_color = Color("#8FE07A")
+		_hint.icon_color = Palette.GLOW
 	_overlay = Control.new()
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -277,7 +295,10 @@ func _on_solved(perfect: bool) -> void:
 		if is_inside_tree():
 			_show_challenge_result(taken)
 		return
+	var restored_before := App.restoration.restored_count()
 	var report := App.daily.complete(_day, perfect) if _daily else _campaign.complete(_level, perfect, taken)
+	App.note_solve(taken, _session.puzzle, _daily)
+	_restored_by_solve = App.restoration.buildings[restored_before] if App.restoration.restored_count() > restored_before else null
 	if _daily:
 		App.daily_friends.post(_day, taken)
 	await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
@@ -285,7 +306,11 @@ func _on_solved(perfect: bool) -> void:
 		return
 	var panel: SolvedPanel
 	if _daily:
-		panel = SolvedPanel.new(report, perfect, "Daily cleared!", _subtitle(), "CALENDAR")
+		var daily_note := _subtitle()
+		if report.streak_lamps > 0:
+			daily_note = "%d-day streak! +%d hint lamp%s" % [report.streak_days, report.streak_lamps, "" if report.streak_lamps == 1 else "s"]
+			UiFeedback.win()
+		panel = SolvedPanel.new(report, perfect, "Daily cleared!", daily_note, "CALENDAR")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.DAILY))
 	elif _weekend:
 		var next_level := App.weekend.next_level()
@@ -296,20 +321,33 @@ func _on_solved(perfect: bool) -> void:
 				App.router.go(App.PUZZLE, {"weekend": true, "level": next_level})
 			else:
 				App.router.go(App.VILLAGE))
+	elif report.area_done != "":
+		# The whole area is done: celebrate it and point to the next one.
+		var next_pool := App.main_pool()
+		var next_info := App.district_of_pool(next_pool)
+		var moves_on := next_pool != _pool and next_info != null and not App.journeys.all_solved()
+		var finale := App.journeys.can_finish()
+		panel = SolvedPanel.new(report, perfect, "%s complete!" % report.area_done, _area_note(report, next_info if moves_on else null), "SEE YOUR BADGE" if finale else (("NEXT: %s" % next_info.name.to_upper()) if moves_on else ""))
+		panel.next_pressed.connect(func() -> void:
+			if finale:
+				App.router.go(App.JOURNEY)
+			else:
+				App.router.go(App.DISTRICT, {"district": next_info.id}))
+		UiFeedback.win()
 	else:
 		var has_next := not _campaign.is_last(_level)
 		panel = SolvedPanel.new(report, perfect, "Level %d cleared!" % (_level + 1), _subtitle(), "NEXT LEVEL" if has_next else "")
 		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1, "pool": _pool}))
 	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
 	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
-	var goals := NextGoals.new(App.restoration.goal(), _puzzles_to_goal(), report, App.ad_rewards.can_double_gift(report.gift))
+	var goals := NextGoals.new(_village_goal(), report, App.ad_rewards.can_double_gift(report.gift))
 	goals.double_gift_pressed.connect(func() -> void:
 		var extra: int = await App.ad_rewards.watch_to_double_gift(report.gift)
 		if extra > 0:
 			goals.gift_doubled(extra)
-			goals.update_goal(App.wallet.acorns, _puzzles_to_goal())
 		else:
-			goals.gift_ad_failed())
+			goals.gift_ad_failed()
+			App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
 	panel.add_extra(goals)
 	if App.ad_rewards.can_double(report):
 		panel.offer_double()
@@ -317,18 +355,18 @@ func _on_solved(perfect: bool) -> void:
 			var extra: int = await App.ad_rewards.watch_to_double(report)
 			if extra > 0:
 				panel.show_doubled(extra)
-				goals.update_goal(App.wallet.acorns, _puzzles_to_goal())
 			else:
-				panel.double_failed())
+				panel.double_failed()
+				App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
 	_open_sheet(panel, false)
 
 
-## About how many solves at this puzzle's band the next building still needs.
-func _puzzles_to_goal() -> int:
-	var goal := App.restoration.goal()
-	if goal.is_empty() or _puzzle == null:
-		return 0
-	return App.economy.puzzles_for(int(goal.cost) - int(goal.have), _puzzle.band)
+## The building this solve worked on: the one it just restored, or the one
+## whose moss the Village puzzles are clearing now.
+func _village_goal() -> Dictionary:
+	if _restored_by_solve != null:
+		return {"name": _restored_by_solve.name, "solved": Restoration.PUZZLES_EACH, "needed": Restoration.PUZZLES_EACH, "restored": true}
+	return App.restoration.goal()
 
 
 func _show_zen_result(taken: int, perfect: bool) -> void:
@@ -454,7 +492,8 @@ func _show_out_of_lamps() -> void:
 			_status.text = "+%d lamp! Tap the lamp for your hint." % given
 			UiFeedback.reward()
 		else:
-			panel.ad_failed())
+			panel.ad_failed()
+			App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
 	panel.market_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	panel.friends_pressed.connect(func() -> void: App.router.go(App.FRIENDS))
 	_open_sheet(panel, true)
@@ -541,3 +580,12 @@ func _subtitle() -> String:
 	var district := App.district_of_pool(_pool)
 	var place := district.name.trim_prefix("Mosswick ") if district != null else "Village"
 	return "%s · Ch. %d · %s" % [place, _campaign.chapter_of(_level), grid]
+
+
+
+## Under an area's "complete!": the lamps it paid and where to go next.
+func _area_note(report: SolveReport, next_info: DistrictInfo) -> String:
+	var paid := "+%d hint lamps for finishing it" % report.area_lamps if report.area_lamps > 0 else "Every level solved"
+	if App.journeys.can_finish():
+		return "%s. That's every area: your journey is complete!" % paid
+	return "%s. Next: %s is open!" % [paid, next_info.name] if next_info != null else "%s. You've finished every area!" % paid

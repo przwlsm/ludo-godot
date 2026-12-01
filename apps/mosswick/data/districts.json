@@ -5,14 +5,52 @@
       "name": "Mosswick Village",
       "tagline": "Cottages along the cobblestones",
       "art": "res://assets/bg3.png",
-      "pool": "village"
+      "pool": "village",
+      "map": "road",
+      "summit": "Village Chest",
+      "sky_top": "#2E4A34",
+      "sky_bottom": "#EFE2CC",
+      "focus": 0.55,
+      "chapters": [
+        "The Mossy Lane",
+        "Sunlit Glade",
+        "The Old Mill",
+        "Bakery Row",
+        "Willow Bridge",
+        "Lantern Eve"
+      ],
+      "lines": [
+        "The lane is waking up. Settle the Mosscaps under the oaks, one to a row, and the cottages will open their shutters.",
+        "Sunbeams pool in the glade. Give every Mosscap its own patch of light, and none may touch.",
+        "The mill wheel creaks again. Line the Mosscaps up the way the water runs, and the stones will turn."
+      ]
     },
     {
       "id": "observatory",
       "name": "Observatory Hill",
       "tagline": "Constellations over the hill",
       "art": "res://assets/bg1.png",
-      "pool": "observatory"
+      "pool": "observatory",
+      "map": "sky",
+      "summit": "Observatory Summit",
+      "sky_top": "#2C2A5A",
+      "sky_bottom": "#EBD3CB",
+      "focus": 0.5,
+      "chapters": [
+        "The First Stars",
+        "The Little Bear",
+        "Comet Trail",
+        "The Hunter's Belt",
+        "Moonrise",
+        "Northern Crown",
+        "The Swan",
+        "Morning Star"
+      ],
+      "lines": [
+        "The great brass telescope is pointed at the polar sky. Line up the Mosscaps like stars to wake the slumbering Bear.",
+        "Each patch of sky keeps its own star. Place them so no two ever touch, and the constellation lights up.",
+        "A comet streaks over the dome. Follow its trail row by row before the dawn washes it away."
+      ]
     },
     {
       "id": "lantern_garden",
@@ -20,7 +58,24 @@
       "tagline": "Festival lights by the pond",
       "art": "res://assets/bg2.png",
       "pool": "lantern_garden",
-      "twist": "stones"
+      "map": "road",
+      "twist": "stones",
+      "summit": "Lantern Chest",
+      "sky_top": "#2B3A4F",
+      "sky_bottom": "#F1DACB",
+      "focus": 0.55,
+      "chapters": [
+        "Stepping Stones",
+        "Paper Lanterns",
+        "Lantern Walk",
+        "Lily Pond",
+        "Festival Night",
+        "Moon Bridge"
+      ],
+      "lines": [
+        "Stepping stones cross the pond, and no Mosscap can sit on one. Hang a lantern in every row instead.",
+        "The paper lanterns sway in the breeze. Give each its own corner of the garden and the festival can begin."
+      ]
     }
   ]
 }

@@ -14,6 +14,8 @@ class FakeGateway:
 	var profile: Variant = null
 	var uploads := 0
 	var locked := 0
+	## Usernames other players hold (lower case).
+	var names := {}
 
 	func configured() -> bool:
 		return true
@@ -65,9 +67,14 @@ class FakeGateway:
 	func load_profile() -> NetReply:
 		return NetReply.success(profile)
 
-	func store_profile(name: String, avatar: String) -> NetReply:
+	func store_profile(name: String, avatar: String, _title := "") -> NetReply:
+		if names.has(name.to_lower()):
+			return NetReply.refused(Account.NAME_TAKEN)
 		profile = {"name": name, "avatar": avatar}
 		return NetReply.success()
+
+	func username_available(name: String) -> NetReply:
+		return NetReply.success({"available": not names.has(name.to_lower())})
 
 
 const KEYS := ["progress", "wallet", "profile"]
@@ -207,3 +214,43 @@ func test_offline_build_has_no_accounts() -> void:
 	var account := Account.new(AccountGateway.new(), MemoryStore.new(), FixedClock.new(0), PackedStringArray(KEYS), func() -> Dictionary: return {})
 	expect_false(account.configured())
 	expect_eq((await account.verify_code("keeper@example.com", FakeGateway.CODE)).status, NetReply.UNAVAILABLE)
+
+
+func test_usernames_follow_one_rule() -> void:
+	for good: String in ["Maple", "moss_keeper", "Fern42", "abc", "A23456789_123456789B".left(20)]:
+		expect_eq(Account.username_problem(good), "", "%s is fine" % good)
+	for bad: String in ["", "ab", "Moss Keeper", "maple!", "émile", "a".repeat(21), "dot.name"]:
+		expect_eq(Account.username_problem(bad), Account.NAME_RULE, "%s is refused" % bad)
+
+
+func test_a_taken_username_makes_no_account() -> void:
+	var gateway := FakeGateway.new()
+	gateway.names["maple"] = true
+	var account := _account(gateway, MemoryStore.new())
+	var reply: NetReply = await account.create_account("keeper@example.com", "MAPLE")
+	expect_eq(reply.message, Account.NAME_TAKEN, "names are unique ignoring case")
+	expect_false(account.signed_in(), "the name is checked before the account is made")
+	var bad: NetReply = await account.create_account("keeper@example.com", "Moss Keeper")
+	expect_eq(bad.message, Account.NAME_RULE)
+	var fine: NetReply = await account.create_account("keeper@example.com", "Fern", "woods")
+	expect_true(fine.ok())
+	expect_eq(gateway.profile, {"name": "Fern", "avatar": "woods"}, "the chosen avatar goes up with the name")
+
+
+func test_a_taken_name_never_replaces_the_one_you_have() -> void:
+	var gateway := FakeGateway.new()
+	var account := _account(gateway, MemoryStore.new())
+	await account.create_account("keeper@example.com", "Fern")
+	gateway.names["maple"] = true
+	var reply: NetReply = await account.set_profile("Maple", "woods")
+	expect_eq(reply.message, Account.NAME_TAKEN)
+	expect_eq(account.profile_name(), "Fern", "the phone keeps the name the server accepted")
+
+
+func test_checking_a_name_needs_the_server() -> void:
+	var account := _account(FakeGateway.new(), MemoryStore.new())
+	var free: NetReply = await account.check_username("Fern")
+	expect_true(free.ok() and free.data.available)
+	var offline := Account.new(AccountGateway.new(), MemoryStore.new(), FixedClock.new(0), PackedStringArray(KEYS), func() -> Dictionary: return _local)
+	var reply: NetReply = await offline.check_username("Fern")
+	expect_false(reply.ok(), "no server, no answer")

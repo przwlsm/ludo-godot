@@ -66,6 +66,8 @@ func _row(rank: int, row: Dictionary) -> PanelContainer:
 	var name_label := UiTheme.label("You" if row.me else (row.name if row.name != "" else "A friend"), Fonts.BODY, Palette.INK, false, 800)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	texts.add_child(name_label)
+	if row.get("title", "") != "":
+		texts.add_child(Chip.new(Account.TITLES[row.title], "star", StarRow.GOLD_DARK, Palette.INK_ON_DARK, Fonts.TINY - 4, true))
 	texts.add_child(UiTheme.label("%s in all" % Challenge.time_text(row.seconds), Fonts.TINY, Palette.INK_SOFT, false, 700))
 	var days := UiTheme.label("%d/7" % row.days, Fonts.BODY + 2, Palette.FOREST, true, 700)
 	line.add_child(days)

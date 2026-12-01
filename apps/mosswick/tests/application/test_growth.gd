@@ -141,6 +141,66 @@ func test_counters_kept_here_unlock_too() -> void:
 	expect_eq(achievements.progress_of(achievements.list()[2]), 2)
 
 
+func _badges(store: MemoryStore) -> Achievements:
+	var entries := Achievements.list_from({"achievements": [
+		{"id": "fast", "name": "Fast", "metric": "fast", "goal": 2, "tier": "gold", "category": "mastery", "icon": "bolt", "unit": "fast"},
+		{"id": "breath", "name": "Breath", "metric": "one_breath", "goal": 1},
+		{"id": "autumn", "name": "Autumn", "metric": "autumn", "goal": 1, "tier": "shiny", "category": "nope", "icon": "no spaces"},
+		{"id": "winter", "name": "Winter", "metric": "winter", "goal": 1},
+		{"id": "daily", "name": "Daily", "metric": "dailies", "goal": 1},
+		{"id": "two", "name": "Two badges", "metric": "badges", "goal": 2, "wide": true},
+	]})
+	return Achievements.new(entries, store, FixedClock.new(500), AchievementSync.new(), func() -> Dictionary: return {})
+
+
+func test_badge_fields_are_read_with_safe_defaults() -> void:
+	var badges := _badges(MemoryStore.new())
+	var fast: Dictionary = badges.list()[0]
+	expect_eq(fast.tier, "gold")
+	expect_eq(fast.category, "mastery")
+	expect_eq(fast.icon, "bolt")
+	expect_eq(fast.unit, "fast")
+	var odd: Dictionary = badges.list()[2]
+	expect_eq(odd.tier, "bronze", "unknown tiers fall back")
+	expect_eq(odd.category, "puzzles", "unknown categories fall back")
+	expect_eq(odd.icon, "star", "a bad icon name falls back")
+	expect_true(badges.list()[5].wide)
+
+
+func test_solves_feed_the_how_counters() -> void:
+	var store := MemoryStore.new()
+	var badges := _badges(store)
+	badges.record_solve(90, 120, 10, false)  # under par, autumn
+	expect_false(badges.is_unlocked("fast"), "one fast solve of two")
+	expect_true(badges.is_unlocked("autumn"))
+	expect_false(badges.is_unlocked("breath"), "90 seconds is not one breath")
+	expect_false(badges.is_unlocked("winter"))
+	badges.record_solve(45, 30, 1, true)  # over par, one breath, winter, daily
+	expect_false(badges.is_unlocked("fast"), "over par doesn't count")
+	expect_true(badges.is_unlocked("breath"))
+	expect_true(badges.is_unlocked("winter"))
+	expect_true(badges.is_unlocked("daily"))
+	expect_eq(badges.unlocked_at("winter"), 500, "earned time is kept")
+	expect_eq(badges.unlocked_at("fast"), 0)
+	badges.record_solve(0, 120, 6, false)  # time not kept: not fast
+	expect_false(badges.is_unlocked("fast"))
+	badges.record_solve(100, 120, 6, false)
+	expect_true(badges.is_unlocked("fast"))
+	badges.check()
+	expect_true(badges.is_unlocked("two"), "earning badges counts toward badges")
+	var reloaded := _badges(store)
+	expect_eq(reloaded.unlocked_at("winter"), 500, "earned times are saved")
+
+
+func test_closest_badges_come_first() -> void:
+	var badges := _badges(MemoryStore.new())
+	badges.record_solve(100, 120, 6, false)  # fast 1 of 2: halfway
+	var near := badges.closest(1)
+	expect_eq(near.size(), 1)
+	expect_eq(near[0].id, "fast")
+	expect_eq(badges.closest(0).size(), 0)
+
+
 # ---------- Barnaby's book ----------
 
 func test_a_hint_writes_its_page_once() -> void:

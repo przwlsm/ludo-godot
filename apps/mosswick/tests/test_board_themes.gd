@@ -5,7 +5,7 @@ extends TestSuite
 const DIR := "res://data/board_themes"
 const COLOURS := ["tray", "trayDark", "pool", "badge", "badgeText", "mark"]
 const FRACTIONS := ["round", "gap", "depth"]
-const DEFAULT := "Storybook Paper"
+const DEFAULT := "Firefly Forest"
 
 
 func test_every_theme_is_complete() -> void:

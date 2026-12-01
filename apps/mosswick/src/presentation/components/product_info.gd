@@ -3,7 +3,7 @@ extends RefCounted
 ## One Market product from data/store.json: what the shelf shows. Prices here
 ## are only labels for the shelf; the real price always comes from the store.
 
-const SECTIONS := ["featured", "lamps", "decor"]
+const SECTIONS := ["featured", "themes", "lamps", "decor"]
 const MAX_PRODUCTS := 24
 
 var id := ""

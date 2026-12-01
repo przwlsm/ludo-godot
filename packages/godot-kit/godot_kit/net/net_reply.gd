@@ -9,8 +9,12 @@ const REFUSED := "refused"
 const UNAVAILABLE := "unavailable"
 
 var status := OK
-## A message for the player when the call did not work.
+## A message for the player when the call did not work (always plain words:
+## see ServerMessage).
 var message := ""
+## The server's error code when it refused ("23505", "otp_expired"), for
+## code that needs to tell refusals apart; never shown.
+var code := ""
 var data: Variant
 
 

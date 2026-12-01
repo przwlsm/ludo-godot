@@ -49,6 +49,14 @@ const WARN := Color("#E8A33D")
 const BAD := Color("#E0473F")
 const GLOW := Color("#FFD27A")
 
+# The enchanted night look (Firefly Forest): dark glass with gold trim and
+# cream words over a living backdrop.
+const GLASS := Color("#0D2429")
+const GLASS_DARK := Color("#040E11")
+const GOLD_TRIM := Color("#E2B65A")
+const NIGHT_INK := Color("#F4ECD8")
+const NIGHT_SOFT := Color("#AEC2BC")
+
 # Shape (px at the 720-wide design size)
 const RADIUS := 44.0
 const RADIUS_SMALL := 26.0

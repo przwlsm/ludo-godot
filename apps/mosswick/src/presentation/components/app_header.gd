@@ -13,17 +13,22 @@ var _acorns: CounterPill
 var _lamps: CounterPill
 
 
-func _init(title: String, with_back := false) -> void:
+## With a `kicker` ("DISTRICT"), the title sits under it in a peach pill and
+## the back button is wood (the Figma district map).
+func _init(title: String, with_back := false, kicker := "") -> void:
 	add_theme_constant_override("separation", 14)
 	if with_back:
-		var back := RoundButton.new("back", Tones.CREAM, 80, "", "Back")
+		var back := RoundButton.new("back", Tones.WOOD if kicker != "" else Tones.CREAM, 80, "", "Back")
 		back.pressed.connect(func() -> void: back_pressed.emit())
 		add_child(back)
-	var heading := UiTheme.label(title, Fonts.TITLE, Palette.INK, true, 700)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(heading)
+	if kicker != "":
+		add_child(_title_pill(title, kicker))
+	else:
+		var heading := UiTheme.label(title, Fonts.TITLE, Palette.INK, true, 700)
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(heading)
 	_acorns = CounterPill.new("acorn", Palette.WOOD, App.wallet.acorns, false)
 	_acorns.custom_minimum_size.x = 140
 	_acorns.spoken = "Acorns: %d"
@@ -42,6 +47,30 @@ func _init(title: String, with_back := false) -> void:
 	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gear.pressed.connect(func() -> void: settings_pressed.emit())
 	add_child(gear)
+
+
+## Shows only the lamps (the currency with a +), for a header with a pill.
+func hide_acorns() -> void:
+	_acorns.visible = false
+
+
+func _title_pill(title: String, kicker: String) -> Control:
+	var holder := HBoxContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pill := Card.panel(Card.pill(Palette.CARD_PEACH, 28, 6))
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", -4)
+	pill.add_child(column)
+	var small := UiTheme.label(kicker.to_upper(), Fonts.TINY - 4, Palette.ACCENT, false, 800)
+	small.add_theme_font_override("font", Fonts.caps(800, 2))
+	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(small)
+	var heading := UiTheme.label(title, Fonts.BODY + 4, Palette.INK, true, 700)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(heading)
+	holder.add_child(pill)
+	return holder
 
 
 func _ready() -> void:

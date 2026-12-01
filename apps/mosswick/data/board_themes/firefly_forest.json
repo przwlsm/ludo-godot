@@ -1,0 +1,282 @@
+{
+  "name": "Firefly Forest",
+  "label": "FIREFLY FOREST",
+  "style": "gem",
+  "scene": "forest",
+  "frame": "ornate",
+  "tray": "#1A2D31",
+  "trayDark": "#0B171A",
+  "pool": "#061114",
+  "trim": "#E2B65A",
+  "line": "#E2B65A",
+  "badge": "#0B171A",
+  "badgeText": "#E2B65A",
+  "mark": "#FFFFFF",
+  "regions": [
+    "#FF4F8F",
+    "#FFA62B",
+    "#2F6BFF",
+    "#3DCF5A",
+    "#8B5CFF",
+    "#FF6B3D",
+    "#22C6DE",
+    "#F2D23A",
+    "#D64CFF",
+    "#9BDB3A"
+  ],
+  "round": 0.12,
+  "gap": 0.06,
+  "depth": 0.0,
+  "autoDarkMark": false,
+  "showLabel": false,
+  "feet": false,
+  "shine": 0.0,
+  "flat": true,
+  "joined": false,
+  "lineWidth": 0.045,
+  "thinAlpha": 0.0,
+  "regionAlpha": 1.0,
+  "skin": {
+    "background": "res://assets/theme/forest/background.png",
+    "frame": "res://assets/theme/forest/frame.png",
+    "frameHole": [
+      0.1422,
+      0.1573,
+      0.7216,
+      0.7201
+    ],
+    "tile": "res://assets/theme/forest/tile.png",
+    "button": "res://assets/theme/forest/button.png",
+    "panel": "res://assets/theme/forest/panel.png",
+    "owl": "res://assets/theme/forest/owl.png",
+    "lights": {
+      "frame": [
+        [
+          0.504,
+          0.1,
+          0.05,
+          "#FFC867"
+        ],
+        [
+          0.515,
+          0.915,
+          0.05,
+          "#FFC867"
+        ],
+        [
+          0.1,
+          0.12,
+          0.035,
+          "#FFC867"
+        ],
+        [
+          0.91,
+          0.11,
+          0.035,
+          "#FFC867"
+        ],
+        [
+          0.096,
+          0.924,
+          0.035,
+          "#FFC867"
+        ],
+        [
+          0.906,
+          0.923,
+          0.035,
+          "#FFC867"
+        ],
+        [
+          0.099,
+          0.236,
+          0.025,
+          "#FFC867"
+        ],
+        [
+          0.912,
+          0.226,
+          0.025,
+          "#FFC867"
+        ],
+        [
+          0.094,
+          0.835,
+          0.025,
+          "#FFC867"
+        ],
+        [
+          0.908,
+          0.845,
+          0.025,
+          "#FFC867"
+        ],
+        [
+          0.297,
+          0.077,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.076,
+          0.374,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.086,
+          0.694,
+          0.045,
+          "#8FEFFF"
+        ],
+        [
+          0.92,
+          0.528,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.198,
+          0.96,
+          0.04,
+          "#8FEFFF"
+        ],
+        [
+          0.969,
+          0.223,
+          0.04,
+          "#6FF2DC"
+        ],
+        [
+          0.966,
+          0.787,
+          0.04,
+          "#6FF2DC"
+        ]
+      ],
+      "background": [
+        [
+          0.193,
+          0.79,
+          0.14,
+          "#6FF2DC"
+        ],
+        [
+          0.106,
+          0.73,
+          0.07,
+          "#6FF2DC"
+        ],
+        [
+          0.227,
+          0.868,
+          0.06,
+          "#6FF2DC"
+        ],
+        [
+          0.053,
+          0.713,
+          0.05,
+          "#6FF2DC"
+        ],
+        [
+          0.685,
+          0.865,
+          0.07,
+          "#8FEFFF"
+        ],
+        [
+          0.813,
+          0.785,
+          0.06,
+          "#8FEFFF"
+        ],
+        [
+          0.895,
+          0.78,
+          0.06,
+          "#8FEFFF"
+        ],
+        [
+          0.874,
+          0.891,
+          0.06,
+          "#8FEFFF"
+        ],
+        [
+          0.852,
+          0.935,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.972,
+          0.859,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.933,
+          0.717,
+          0.05,
+          "#8FEFFF"
+        ],
+        [
+          0.416,
+          0.822,
+          0.05,
+          "#A6F07A"
+        ],
+        [
+          0.232,
+          0.936,
+          0.05,
+          "#A6F07A"
+        ]
+      ]
+    },
+    "glints": {
+      "frame": [
+        [
+          0.297,
+          0.06
+        ],
+        [
+          0.076,
+          0.36
+        ],
+        [
+          0.086,
+          0.68
+        ],
+        [
+          0.92,
+          0.515
+        ],
+        [
+          0.198,
+          0.95
+        ],
+        [
+          0.506,
+          0.062
+        ]
+      ],
+      "background": [
+        [
+          0.638,
+          0.86
+        ],
+        [
+          0.729,
+          0.842
+        ],
+        [
+          0.685,
+          0.85
+        ]
+      ]
+    }
+  },
+  "detail": "A painted night forest: glass jewel tiles in a carved rune frame, fireflies, glowing mushrooms and drifting spores."
+}

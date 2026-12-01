@@ -16,9 +16,10 @@ func _ready() -> void:
 	var products := App.products()
 	for product in products:
 		if product.section == "featured":
-			var card := ProductCard.new(product, "lamp" if product.id == "supporter_bundle" else "leaf", Tones.HONEY)
+			var card := ProductCard.new(product, "chest" if product.id == "supporter_bundle" else "sprout", Tones.HONEY)
 			card.buy.connect(_buy.bind(product))
 			frame.body.add_child(card)
+	_add_themes()
 	frame.body.add_child(SectionTitle.new("lamp", "Lantern Stash", "Instant hints", Palette.HONEY_DARK))
 	var lamps := HBoxContainer.new()
 	lamps.add_theme_constant_override("separation", 14)
@@ -38,6 +39,15 @@ func _ready() -> void:
 			frame.body.add_child(card)
 	frame.body.add_child(_footer())
 	frame.rise_in()
+
+
+## Board themes have their own screen (the shelf keeps growing); here, a
+## banner that opens it.
+func _add_themes() -> void:
+	_frame.body.add_child(SectionTitle.new("leaf", "Board Themes", "Owned and new", Palette.FOREST))
+	var banner := ThemesBanner.new()
+	banner.open.connect(func() -> void: App.router.go(App.THEMES, {"back": App.MARKET}))
+	_frame.body.add_child(banner)
 
 
 func go_back() -> void:
@@ -133,19 +143,4 @@ func _restore() -> void:
 
 
 func _closed_notice() -> void:
-	var card := Card.panel(Card.cream(34))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
-	card.add_child(column)
-	column.add_child(Ribbon.new("Market closed", Tones.WOOD, 92, Fonts.TITLE - 6))
-	var text := "Pip is still stocking the shelves. Purchases open with the Play Store release; nothing has been charged."
-	var label := UiTheme.label(text, Fonts.BODY, Palette.INK, false, 600)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(label)
-	var ok := CandyButton.new("OK", Tones.FOREST, "check", 96)
-	ok.pressed.connect(func() -> void: _sheet.dismiss())
-	column.add_child(ok)
-	_sheet = Sheet.new(card)
-	_sheet.closed.connect(func() -> void: _sheet = null)
-	add_child(_sheet)
+	_sheet = MarketClosed.show(self)

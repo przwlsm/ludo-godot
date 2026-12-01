@@ -39,7 +39,7 @@ func restore() -> NetReply:
 ## they sign back in with an emailed code.
 func sign_up(email: String, name: String) -> NetReply:
 	var reply := await _session.sign_up(email, _hidden_password(), {"display_name": name.strip_edges().left(MAX_NAME)})
-	if reply.status == NetReply.REFUSED and reply.message.to_lower().contains("already"):
+	if reply.status == NetReply.REFUSED and (reply.code in ["user_already_exists", "email_exists"] or reply.message == ServerMessage.AUTH["user_already_exists"]):
 		return NetReply.refused(Account.EMAIL_TAKEN)
 	return reply
 
@@ -100,7 +100,7 @@ func store_save(save: Dictionary, solved: int) -> NetReply:
 
 
 func load_profile() -> NetReply:
-	var row := await _own_row("profiles", "display_name,avatar")
+	var row := await _own_row("profiles", "display_name,avatar")  # the title comes from this phone's village
 	if not row.ok() or row.data == null:
 		return row
 	var name: Variant = row.data.get("display_name", "")
@@ -108,8 +108,32 @@ func load_profile() -> NetReply:
 	return NetReply.success({"name": name if name is String else "", "avatar": avatar if avatar is String else ""})
 
 
-func store_profile(name: String, avatar: String) -> NetReply:
-	return await _upsert("profiles", {"display_name": name.strip_edges().left(MAX_NAME), "avatar": avatar})
+## A taken name (the unique index) or one the server's rule refuses comes
+## back as the same plain refusals the app shows.
+func store_profile(name: String, avatar: String, title := "") -> NetReply:
+	var row := {"display_name": name.strip_edges().left(MAX_NAME), "avatar": avatar}
+	if Account.TITLES.has(title):
+		row["title"] = title  # only sent once earned: older servers lack the column
+	var reply := await _upsert("profiles", row)
+	if reply.status == NetReply.REFUSED and reply.code == "23505":
+		return NetReply.refused(Account.NAME_TAKEN)
+	if reply.status == NetReply.REFUSED and reply.code == "23514":
+		return NetReply.refused(Account.NAME_RULE)
+	return reply
+
+
+## Asked before signing in too: sent with only the public key when there is
+## no session.
+func username_available(name: String) -> NetReply:
+	var token: String = await _session.access_token()
+	var answer: Dictionary = await _client.send(HTTPClient.METHOD_POST, "/rest/v1/rpc/username_available", {"p_name": name.left(MAX_NAME)}, token)
+	if answer.get("status", 0) == 404:
+		return NetReply.refused(Account.SERVER_NOT_READY)  # the usernames migration isn't on the server yet
+	if answer.get("status", 0) != 200:
+		return _failure(answer)
+	var body: Variant = answer.get("body")
+	var available: Variant = body.get("available") if body is Dictionary else null
+	return NetReply.success({"available": available is bool and available})
 
 
 func my_invite() -> NetReply:
@@ -189,5 +213,8 @@ func _failure(answer: Dictionary) -> NetReply:
 	if status == 401:
 		return NetReply.refused("Please sign in again.")
 	if status >= 400 and status < 500:
-		return NetReply.refused(SupabaseSession.message_of(answer.get("body")))
+		# Plain words only (ServerMessage); the code tells refusals apart.
+		var reply := NetReply.refused(ServerMessage.of(status, answer.get("body")))
+		reply.code = ServerMessage.code_of(answer.get("body"))
+		return reply
 	return NetReply.unavailable()

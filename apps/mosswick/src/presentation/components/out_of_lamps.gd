@@ -33,7 +33,7 @@ func _init(lamps: int, ad_lamps := 0) -> void:
 	row.add_theme_constant_override("separation", 14)
 	daily.add_child(row)
 	row.add_child(IconView.new("lamp", Palette.HONEY_DARK, 48))
-	var daily_text := UiTheme.label("A fresh lamp waits each new day you play.", Fonts.SMALL, Palette.INK_SOFT, false, 700)
+	var daily_text := UiTheme.label("Lamps come from short videos, lamp packs, finishing an area (+2), the Weekend Garden (+2) and every 15-day daily streak (+1).", Fonts.SMALL, Palette.INK_SOFT, false, 700)
 	daily_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	daily_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(daily_text)

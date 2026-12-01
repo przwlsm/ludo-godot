@@ -28,6 +28,9 @@ var _solved := {}  # day -> true
 var _frozen := {}  # day -> true (missed, covered by a freeze)
 var _claimed := {}  # "month:days" -> true
 var _freezes := 0
+var _freeze_week := -1  # the last week a free freeze was given
+## The restored village's perks (set by the composition root), or null.
+var perks: VillagePerks
 
 
 func _init(store: KeyValueStore, clock: Clock, wallet: Wallet, economy: EconomyRules, bank: PuzzleBank, p_pool := "daily", utc_offset_minutes := 0) -> void:
@@ -44,6 +47,7 @@ func _init(store: KeyValueStore, clock: Clock, wallet: Wallet, economy: EconomyR
 	for day in SafeRead.int_list(saved, "frozen", 0, MAX_DAY, KEEP_DAYS):
 		_frozen[day] = true
 	_freezes = SafeRead.int_in(saved, "freezes", 0, 0, MAX_FREEZES)
+	_freeze_week = SafeRead.int_in(saved, "freeze_week", -1, -1, 1_000_000)
 	var claimed: Variant = saved.get("claimed")
 	if claimed is Array:
 		for entry: Variant in claimed.slice(0, 200):
@@ -145,6 +149,21 @@ func buy_freeze() -> bool:
 	return true
 
 
+## The village's weekly freeze: one free streak freeze per week (Monday to
+## Sunday), while there is room for it. The latest week given is never
+## lowered, so moving the clock back can't give more. True when one was given.
+func grant_weekly_freeze() -> bool:
+	if perks == null or not perks.has("weekly_freeze"):
+		return false
+	var week := (today() + 3) / 7  # day 0 was a Thursday: weeks start on Mondays
+	if week <= _freeze_week or _freezes >= MAX_FREEZES:
+		return false
+	_freeze_week = week
+	_freezes = mini(MAX_FREEZES, _freezes + perks.amount("weekly_freeze"))
+	_save()
+	return true
+
+
 ## Records today's solve and pays it. Any other day, or a replay, pays nothing.
 func complete(day: int, perfect: bool) -> SolveReport:
 	if day != today() or _solved.has(day) or puzzle_for(day) == null:
@@ -161,10 +180,20 @@ func complete(day: int, perfect: bool) -> SolveReport:
 		if count >= milestone[0] and not _claimed.has(key):
 			_claimed[key] = true
 			bonus += milestone[1]
-	_wallet.earn_acorns(pay + bonus)
+	var doubled := pay if perks != null and perks.has("daily_double") else 0
+	_wallet.earn_acorns(pay + bonus + doubled)
 	_save()
 	var report := SolveReport.new(pay, bonus, true)
 	report.bonus_name = "Monthly milestone"
+	report.perk_bonus = doubled
+	report.perk_name = "Mill sacks" if doubled > 0 else ""
+	# Every streak_lamp_every days in a row: a hint lamp. Only today's first
+	# solve gets here, so each milestone pays once.
+	report.streak_days = streak()
+	var every := _economy.streak_lamp_every
+	if every > 0 and _economy.streak_lamps > 0 and report.streak_days > 0 and report.streak_days % every == 0:
+		report.streak_lamps = _economy.streak_lamps
+		_wallet.earn_lamps(report.streak_lamps)
 	GiftBox.count_into(gift_box, report)
 	return report
 
@@ -181,5 +210,5 @@ func _save() -> void:
 	var frozen := _frozen.keys().filter(func(d: int) -> bool: return d > floor_day)
 	solved.sort()
 	frozen.sort()
-	_store.save_dict(KEY, {"solved": solved, "frozen": frozen, "freezes": _freezes, "claimed": _claimed.keys().slice(-200)})
+	_store.save_dict(KEY, {"solved": solved, "frozen": frozen, "freezes": _freezes, "freeze_week": _freeze_week, "claimed": _claimed.keys().slice(-200)})
 	changed.emit()

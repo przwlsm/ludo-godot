@@ -25,6 +25,7 @@ func _ready() -> void:
 		["s7-journal", App.JOURNAL, {}],
 		["s11-friends", App.FRIENDS, {}],
 		["s12-account", App.ACCOUNT, {}],
+		["s13-trophies", App.TROPHIES, {}],
 	]:
 		App.router.go(entry[1], entry[2])
 		await _wait(1.3)
@@ -33,6 +34,14 @@ func _ready() -> void:
 	App.router.go(App.VILLAGE)
 	await _wait(1.2)
 	var village: Control = App.router._current
+	await _close_news()
+	for child: Control in village._frame.body.get_children():
+		if child is PanelContainer and child.get_child(0) is VBoxContainer and child.get_child(0).get_child(0) is SectionTitle:
+			village._frame.scroll.scroll_vertical = int(child.position.y - 40)
+			break
+	await _wait(0.6)
+	await _shot("s2b-restore-section")
+	village._frame.scroll.scroll_vertical = 0
 	village._open_building(App.restoration.buildings[0])
 	await _wait(1.2)
 	await _shot("s8-restore")

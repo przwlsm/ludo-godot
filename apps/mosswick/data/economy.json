@@ -17,9 +17,9 @@
   "star_bonus": 5,
   "tutorial_gift": 40,
   "start_lamps": 5,
-  "lamps_per_day": 1,
+  "lamps_per_day": 0,
   "lamps_per_ad": 1,
-  "ad_lamps_per_day": 10,
+  "ad_lamps_per_day": 5,
   "daily_reward": 30,
   "daily_streak_step": 5,
   "daily_streak_cap": 50,
@@ -56,13 +56,13 @@
     ],
     [
       20,
-      "lamps",
-      1
+      "acorns",
+      80
     ],
     [
       5,
-      "lamps",
-      3
+      "acorns",
+      150
     ]
   ],
   "ad_doubles_per_day": 10,
@@ -72,24 +72,24 @@
       20
     ],
     [
-      "lamps",
-      1
+      "acorns",
+      40
     ],
     [
       "acorns",
       30
     ],
     [
-      "lamps",
-      1
+      "acorns",
+      40
     ],
     [
       "acorns",
       50
     ],
     [
-      "lamps",
-      2
+      "acorns",
+      80
     ],
     [
       "acorns",
@@ -97,5 +97,9 @@
     ]
   ],
   "weekend_acorns": 100,
-  "weekend_lamps": 2
+  "weekend_lamps": 2,
+  "area_lamps": 2,
+  "streak_lamp_every": 15,
+  "streak_lamps": 1,
+  "journey_acorns": 500
 }

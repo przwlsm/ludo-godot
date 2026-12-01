@@ -19,6 +19,8 @@ func _ready() -> void:
 	await _wait(1.6)
 	var screen: Control = App.router._current
 	await _shot("tutorial-1-intro")
+	await _wait(10.0 + 0.8)
+	await _shot("tutorial-1b-nudge")  # quiet for 10 s: Barnaby lights the tile
 	var session: PuzzleSession = screen._session
 	session.tap_places = true
 	session.tap(21)  # wrong: shares a column with a given panda

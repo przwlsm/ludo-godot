@@ -2,7 +2,8 @@ class_name Tones
 ## Colour sets for buttons and ribbons: face, lip (the darker 3D edge), text,
 ## text outline. One table, so every widget in a tone matches.
 
-enum { LEAF, FOREST, HONEY, TERRACOTTA, SKY, WOOD, CREAM, BERRY, PEACH, WHITE }
+## GLASS is the night look: dark glass in a gold ring, cream icon and words.
+enum { LEAF, FOREST, HONEY, TERRACOTTA, SKY, WOOD, CREAM, BERRY, PEACH, WHITE, GLASS }
 
 const SETS := {
 	LEAF: [Palette.LEAF, Palette.LEAF_DARK, Palette.INK_ON_DARK, Palette.LEAF_DARK],
@@ -15,6 +16,7 @@ const SETS := {
 	BERRY: [Palette.BERRY, Palette.BERRY_DARK, Palette.INK_ON_DARK, Palette.BERRY_DARK],
 	PEACH: [Palette.CARD_PEACH, Palette.CREAM_DARK, Palette.FOREST, Color(0, 0, 0, 0)],
 	WHITE: [Palette.CARD, Palette.CARD_LINE, Palette.WOOD, Color(0, 0, 0, 0)],
+	GLASS: [Palette.GLASS, Palette.GLASS_DARK, Palette.NIGHT_INK, Color(0, 0, 0, 0)],
 }
 
 
@@ -32,3 +34,8 @@ static func text(tone: int) -> Color:
 
 static func outline(tone: int) -> Color:
 	return SETS.get(tone, SETS[LEAF])[3]
+
+
+## Whether the tone wears a gold ring (the night look).
+static func ringed(tone: int) -> bool:
+	return tone == GLASS

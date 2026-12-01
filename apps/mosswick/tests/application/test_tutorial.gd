@@ -44,3 +44,29 @@ func test_a_lesson_whose_givens_contradict_its_solution_is_dropped() -> void:
 
 func test_words_fill_in_the_piece_names() -> void:
 	expect_eq(Lesson.words("{Pieces} love {piece} hats, {pieces}!", "panda", "pandas"), "Pandas love panda hats, pandas!")
+
+
+func test_following_the_nudges_solves_every_lesson() -> void:
+	for lesson in _lessons():
+		expect_true(lesson.hint != "", "%s has its own hint words" % lesson.title)
+		var session := PuzzleSession.new(lesson.puzzle, lesson.start_state(), lesson.pieces)
+		session.tap_places = true
+		for step in lesson.puzzle.cell_count():
+			var nudge := lesson.nudge(session.state)
+			if nudge.is_empty():
+				break
+			expect_true(nudge.has("place"), "%s: a clean board only ever asks to place" % lesson.title)
+			session.tap(nudge.place)
+		expect_true(session.is_solved, "%s: doing what the glowing tiles say solves it" % lesson.title)
+		expect_eq(lesson.nudge(session.state), {}, "%s: nothing to nudge once solved" % lesson.title)
+
+
+func test_a_wrong_piece_is_nudged_away_first() -> void:
+	var lesson := _lessons()[2]
+	var wrong := -1
+	for cell in lesson.puzzle.cell_count():
+		if not lesson.puzzle.is_solution_cell(cell):
+			wrong = cell
+			break
+	var state := lesson.start_state().with_cell(wrong, CellState.PIECE)
+	expect_eq(lesson.nudge(state), {"remove": wrong}, "clear the wrong piece before placing the next")

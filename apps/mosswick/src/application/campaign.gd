@@ -30,8 +30,11 @@ func current_level() -> int:
 	return _progress.next_level(pool, level_count())
 
 
+## The level as this journey shows it (turned or mirrored on later journeys).
 func puzzle(level: int) -> Puzzle:
-	return _bank.puzzle(pool, level)
+	var found := _bank.puzzle(pool, level)
+	var turn := int(journey_turn.call()) if journey_turn.is_valid() else 0
+	return found.transformed(turn) if found != null and turn != 0 else found
 
 
 func chapter_of(level: int) -> int:
@@ -51,6 +54,17 @@ func par(level: int) -> int:
 ## Records a solve and pays it, with its stars. A replay pays only for stars
 ## it earns for the first time, so a level can't be farmed. `seconds` is how
 ## long the solve took (0 when not kept: no time star).
+## The restored village's perks (set by the composition root), or null.
+var perks: VillagePerks
+## How this journey turns the boards: Callable() -> 0..7 (Puzzle.transformed),
+## set for the areas; unset, levels look as made.
+var journey_turn := Callable()
+## Lamps for the first time every level of this area is solved (0 for pools
+## that aren't areas, like the Weekend Garden), and the area's name.
+var area_lamps := 0
+var area_name := ""
+
+
 func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 	var puzzle_solved := puzzle(level)
 	if puzzle_solved == null:
@@ -72,6 +86,14 @@ func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 		report.star_bonus = maxi(0, stars - before) * _economy.star_bonus
 	report.stars = stars
 	report.stars_before = before
+	report.perfect = perfect
+	_add_perks(report, maxi(0, stars - before))
+	if first and _progress.solved_count(pool) == level_count():
+		# The whole area is done, this very solve: once, never on a replay.
+		report.area_done = area_name
+		report.area_lamps = area_lamps
+		if area_lamps > 0:
+			_wallet.earn_lamps(area_lamps)
 	report.seconds = maxi(0, seconds)
 	report.par = target
 	report.best_before = best_before
@@ -80,3 +102,25 @@ func complete(level: int, perfect: bool, seconds := 0) -> SolveReport:
 		_wallet.earn_acorns(report.total())
 	GiftBox.count_into(gift_box, report)
 	return report
+
+
+## The village's perks on a solve: a share more of the acorns it paid, and
+## acorns for each star newly earned.
+func _add_perks(report: SolveReport, new_stars: int) -> void:
+	if perks == null:
+		return
+	var names: PackedStringArray = []
+	var percent := perks.amount("acorn_bonus")
+	var paid := report.acorns + report.chapter_bonus + report.star_bonus
+	if percent > 0 and paid > 0:
+		report.perk_bonus += maxi(1, roundi(paid * percent / 100.0))
+		names.append("Wishing well")
+	var per_star := perks.amount("star_bonus")
+	if per_star > 0 and new_stars > 0:
+		report.perk_bonus += per_star * new_stars
+		names.append("Star gazing")
+	var perfect := perks.amount("perfect_bonus")
+	if perfect > 0 and report.first_time and report.perfect:
+		report.perk_bonus += perfect
+		names.append("Lantern light")
+	report.perk_name = " + ".join(names)

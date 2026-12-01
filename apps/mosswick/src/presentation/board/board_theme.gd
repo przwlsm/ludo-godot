@@ -40,6 +40,39 @@ var line := Color("#6B4A35")
 var line_width := 0.065
 var thin_alpha := 0.16
 var region_alpha := 1.0
+## Premium look: "gem" draws glossy jewel tiles with gold borders between
+## regions and glowing leaves; "" is the usual tile or joined style.
+var style := ""
+## The living backdrop behind the puzzle ("forest"), or "" for none.
+var scene := ""
+## A gem board's frame: "" is the plain stone frame, "ornate" the carved
+## Firefly Forest frame with runes, moss and ferns.
+var frame := ""
+## A line about the theme for the Market shelf.
+var detail := ""
+## The purchase that unlocks this theme, or "" when it is free.
+var product := ""
+## The gold of a gem board's frame and region borders.
+var trim := Color("#E2B65A")
+## Painted Skin: pictures that dress the theme (see SKIN_PARTS), each a
+## res://assets/theme/ path, and where the board sits in the painted frame.
+var skin := {}
+## The painted frame's empty middle, as fractions of the frame picture.
+var frame_hole := Rect2(0.14, 0.16, 0.72, 0.72)
+
+## The pictures a Painted Skin may bring: the backdrop, the board frame, one
+## white glass tile (coloured per region), a round button, a card panel and
+## the owl's portrait.
+const SKIN_PARTS := ["background", "frame", "tile", "button", "panel", "owl"]
+const SKIN_FOLDER := "res://assets/theme/"
+## Where the painting has lights, so they can breathe and glint: per picture
+## ("frame", "background"), [[Vector2 spot, radius, Color]] and glint spots,
+## all fractions of that picture.
+const LIT_PICTURES := ["frame", "background"]
+const MAX_SPOTS := 40
+var lights := {"frame": [], "background": []}
+var glints := {"frame": PackedVector2Array(), "background": PackedVector2Array()}
+var _skin_cache := {}
 
 
 ## Ocean Splash built into the code, used when no theme file loads.
@@ -75,6 +108,13 @@ static func from_dict(data: Dictionary) -> BoardTheme:
 	theme.line_width = SafeRead.float_in(data, "lineWidth", theme.line_width, 0.01, 0.2)
 	theme.thin_alpha = SafeRead.float_in(data, "thinAlpha", theme.thin_alpha, 0.0, 1.0)
 	theme.region_alpha = SafeRead.float_in(data, "regionAlpha", theme.region_alpha, 0.3, 1.0)
+	theme.style = SafeRead.one_of(data, "style", ["", "gem"], "")
+	theme.scene = SafeRead.one_of(data, "scene", ["", "forest"], "")
+	theme.detail = SafeRead.text(data, "detail", "", 160)
+	theme.frame = SafeRead.one_of(data, "frame", ["", "ornate"], "")
+	theme.product = SafeRead.text(data, "product", "", 40)
+	theme.trim = SafeRead.color(data, "trim", theme.trim)
+	theme._read_skin(data.get("skin"))
 	var list: Variant = data.get("regions")
 	if list is Array:
 		for value: Variant in list.slice(0, REGION_COUNT):
@@ -85,8 +125,82 @@ static func from_dict(data: Dictionary) -> BoardTheme:
 	return theme
 
 
-## The leaf colour on a tile: a darker shade of light tiles when asked.
+## Only listed parts, only pictures inside the theme art folder.
+func _read_skin(value: Variant) -> void:
+	if not value is Dictionary:
+		return
+	for part: String in SKIN_PARTS:
+		var path := SafeRead.text(value, part, "", 120)
+		if path.begins_with(SKIN_FOLDER) and path.ends_with(".png") and not path.contains(".."):
+			skin[part] = path
+	var lit: Variant = value.get("lights")
+	var flashes: Variant = value.get("glints")
+	for picture: String in LIT_PICTURES:
+		if lit is Dictionary and lit.get(picture) is Array:
+			lights[picture] = _read_lights(lit[picture])
+		if flashes is Dictionary and flashes.get(picture) is Array:
+			glints[picture] = _read_spots(flashes[picture])
+	var hole: Variant = value.get("frameHole")
+	if hole is Array and hole.size() == 4 and hole.all(func(v: Variant) -> bool: return (v is float or v is int) and v >= 0.0 and v <= 1.0):
+		if hole[0] + hole[2] <= 1.0 and hole[1] + hole[3] <= 1.0 and hole[2] > 0.3 and hole[3] > 0.3:
+			frame_hole = Rect2(hole[0], hole[1], hole[2], hole[3])
+
+
+## [[x, y, radius, "#colour"], ...]: spots inside the picture, a small radius.
+static func _read_lights(list: Array) -> Array:
+	var out := []
+	for entry: Variant in list.slice(0, MAX_SPOTS):
+		if not (entry is Array and entry.size() == 4):
+			continue
+		var radius: Variant = entry[2]
+		var colour: Variant = entry[3]
+		if _is_fraction(entry[0]) and _is_fraction(entry[1]) and _is_fraction(radius) and radius > 0.0 and radius <= 0.3 \
+				and colour is String and Color.html_is_valid(colour):
+			out.append([Vector2(entry[0], entry[1]), float(radius), Color.html(colour)])
+	return out
+
+
+static func _read_spots(list: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for entry: Variant in list.slice(0, MAX_SPOTS):
+		if entry is Array and entry.size() == 2 and _is_fraction(entry[0]) and _is_fraction(entry[1]):
+			out.append(Vector2(entry[0], entry[1]))
+	return out
+
+
+static func _is_fraction(value: Variant) -> bool:
+	return (value is float or value is int) and value >= 0.0 and value <= 1.0
+
+
+## A painted part, or null when the theme has none (or it won't load).
+func skin_texture(part: String) -> Texture2D:
+	if not skin.has(part):
+		return null
+	if not _skin_cache.has(part):
+		var loaded: Variant = load(skin[part]) if ResourceLoader.exists(skin[part]) else null
+		_skin_cache[part] = loaded if loaded is Texture2D else null
+	return _skin_cache[part]
+
+
+## True for the glossy jewel look.
+func is_gem() -> bool:
+	return style == "gem"
+
+
+## True when the theme brings its own dark living backdrop (the night look).
+func is_night() -> bool:
+	return scene != ""
+
+
+func is_ornate() -> bool:
+	return is_gem() and frame == "ornate"
+
+
+## The leaf colour on a tile: a darker shade of light tiles when asked. On
+## gem tiles a leaf is a deep shade of its own jewel (it glows from behind).
 func mark_on(tile: Color) -> Color:
+	if is_gem():
+		return Color(tile.darkened(0.45), 0.95)
 	if auto_dark_mark and tile.get_luminance() > 0.72:
 		return tile.darkened(0.42)
 	return mark

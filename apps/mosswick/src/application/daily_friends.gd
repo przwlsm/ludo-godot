@@ -70,6 +70,7 @@ func board(day: int) -> NetReply:
 						"avatar": SafeRead.one_of(row, "avatar", Account.AVATARS, Account.AVATARS[0]),
 						"seconds": seconds,
 						"me": SafeRead.bool_of(row, "me", false),
+						"title": SafeRead.one_of(row, "title", [""] + Account.TITLES.keys(), ""),
 					})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.seconds < b.seconds)
 	return NetReply.success({"friends": SafeRead.int_in(reply.data, "friends", 0, 0, 10_000), "times": rows})
@@ -100,6 +101,7 @@ func week_board(day: int) -> NetReply:
 						"days": days,
 						"seconds": SafeRead.int_in(row, "seconds", 0, 0, MAX_SECONDS * 7),
 						"me": SafeRead.bool_of(row, "me", false),
+						"title": SafeRead.one_of(row, "title", [""] + Account.TITLES.keys(), ""),
 					})
 	rows.sort_custom(rank_before)
 	return NetReply.success({"friends": SafeRead.int_in(reply.data, "friends", 0, 0, 10_000), "rows": rows})

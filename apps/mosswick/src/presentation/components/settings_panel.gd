@@ -62,7 +62,14 @@ func _init() -> void:
 	var current := App.board_theme().name
 	for board_theme: BoardTheme in App.board_themes():
 		var swatch := ThemeSwatch.new(board_theme, board_theme.name == current)
-		swatch.pressed.connect(_choose_theme.bind(board_theme.name))
+		if not App.can_use_theme(board_theme):
+			swatch.locked_price = App.price_of(board_theme.product)
+			swatch.accessibility_description = "Locked. Buy it in the Market for %s" % swatch.locked_price
+			swatch.pressed.connect(func() -> void:
+				done.emit()
+				App.router.go(App.MARKET))
+		else:
+			swatch.pressed.connect(_choose_theme.bind(board_theme.name))
 		_swatches.append(swatch)
 		flow.add_child(swatch)
 	var people := HBoxContainer.new()

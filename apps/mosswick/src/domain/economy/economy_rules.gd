@@ -12,9 +12,9 @@ var solve_by_band: PackedInt32Array = [0, 10, 15, 25, 40]
 var perfect_bonus := 0.5
 var chapter_complete := 100
 var start_lamps := 5
-var lamps_per_day := 1
+var lamps_per_day := 0
 var lamps_per_ad := 1
-var ad_lamps_per_day := 10
+var ad_lamps_per_day := 5
 ## Daily puzzle (spec §6, §7): base pay, +step per streak day up to cap.
 var daily_reward := 30
 var daily_streak_step := 5
@@ -33,14 +33,21 @@ var tutorial_gift := 40
 ## The mystery gift: one opens every `gift_every` new solves. Each entry of
 ## `gift_table` is [weight, "acorns" | "lamps", amount].
 var gift_every := 5
-var gift_table: Array = [[50, "acorns", 30], [25, "acorns", 60], [20, "lamps", 1], [5, "lamps", 3]]
+var gift_table: Array = [[50, "acorns", 30], [25, "acorns", 60], [20, "acorns", 80], [5, "acorns", 150]]
 ## Rewarded ads a player may watch per day to double a solve's acorns or a gift.
 var ad_doubles_per_day := 10
 ## Weekend Garden: the bonus for solving all three of a weekend's puzzles.
 var weekend_acorns := 100
 var weekend_lamps := 2
+## Lamps for finishing every level of an area (Village, Observatory Hill...).
+var area_lamps := 2
+## Lamps each time the daily streak reaches a multiple of this many days.
+var streak_lamp_every := 15
+var streak_lamps := 1
+## Acorns for finishing a whole journey (every level of every area).
+var journey_acorns := 500
 ## The 7-day gift calendar: one [kind, amount] per day, the last the biggest.
-var week_gifts: Array = [["acorns", 20], ["lamps", 1], ["acorns", 30], ["lamps", 1], ["acorns", 50], ["lamps", 2], ["acorns", 120]]
+var week_gifts: Array = [["acorns", 20], ["acorns", 40], ["acorns", 30], ["acorns", 40], ["acorns", 50], ["acorns", 80], ["acorns", 120]]
 
 
 static func from_dict(data: Dictionary) -> EconomyRules:
@@ -72,6 +79,10 @@ static func from_dict(data: Dictionary) -> EconomyRules:
 		rules.gift_table = table
 	rules.weekend_acorns = SafeRead.int_in(data, "weekend_acorns", rules.weekend_acorns, 0, 1000)
 	rules.weekend_lamps = SafeRead.int_in(data, "weekend_lamps", rules.weekend_lamps, 0, 20)
+	rules.area_lamps = SafeRead.int_in(data, "area_lamps", rules.area_lamps, 0, 20)
+	rules.streak_lamp_every = SafeRead.int_in(data, "streak_lamp_every", rules.streak_lamp_every, 0, 365)
+	rules.streak_lamps = SafeRead.int_in(data, "streak_lamps", rules.streak_lamps, 0, 10)
+	rules.journey_acorns = SafeRead.int_in(data, "journey_acorns", rules.journey_acorns, 0, 100_000)
 	var week := _week_gifts(data.get("week_gifts"))
 	if week.size() == 7:
 		rules.week_gifts = week

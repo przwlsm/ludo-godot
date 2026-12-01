@@ -1,21 +1,32 @@
 class_name Achievements
 extends RefCounted
-## Milestones (data/achievements.json): each watches one number about the
-## player ("solved", "streak"...) and unlocks once it reaches its goal. Some
-## dress the pandas in a new outfit. Unlocks are saved and mirrored through
-## the AchievementSync port (Google Play Games later).
+## Badges (data/achievements.json, the Trophy Cabinet): each watches one
+## number about the player ("solved", "streak"...) and unlocks once it reaches
+## its goal. Each has a tier (bronze to celestial), a category, an icon and a
+## unit for its count; some dress the Mosscaps in a new outfit. Unlocks are
+## saved with their time and mirrored through the AchievementSync port
+## (Google Play Games later).
 ##
 ## The numbers come from the `metrics` callable the composition root gives,
-## plus two counters kept here (challenge wins, Zen solves). The data file
-## and the save are both checked: unknown metrics and odd values are dropped.
+## plus counters kept here (challenge wins, Zen solves, and what
+## `record_solve` notes: fast solves, seasons, dailies) and "badges", the
+## number already earned. The data file and the save are both checked:
+## unknown metrics and odd values are dropped.
 
 ## Newly unlocked: [{"id", "name", "detail", "outfit"}].
 signal unlocked(entries: Array)
 
 const KEY := "achievements"
-const METRICS := ["solved", "perfect", "three_star", "streak", "restored", "techniques", "friends", "challenge_wins", "zen"]
+const METRICS := [
+	"solved", "perfect", "three_star", "streak", "restored", "techniques", "friends", "lantern_garden", "districts", "outfits",
+	"challenge_wins", "zen", "fast", "one_breath", "autumn", "winter", "dailies", "badges",
+]
 ## The counters this class keeps itself.
-const COUNTERS := ["challenge_wins", "zen"]
+const COUNTERS := ["challenge_wins", "zen", "fast", "one_breath", "autumn", "winter", "dailies"]
+const TIERS := ["bronze", "silver", "gold", "celestial"]
+const CATEGORIES := ["streaks", "puzzles", "mastery", "village", "seasons"]
+## A solve this quick (seconds) counts for "one_breath".
+const ONE_BREATH := 60
 const MAX_ACHIEVEMENTS := 64
 const MAX_GOAL := 100_000
 ## The outfit everyone starts with.
@@ -73,10 +84,17 @@ static func list_from(data: Dictionary) -> Array[Dictionary]:
 		var metric := SafeRead.one_of(entry, "metric", METRICS, "")
 		var goal := SafeRead.int_in(entry, "goal", 0, 0, MAX_GOAL)
 		var outfit := SafeRead.text(entry, "outfit", "", 32)
+		var icon := SafeRead.text(entry, "icon", "star", 24)
 		if not id.is_valid_identifier() or seen.has(id) or metric == "" or goal < 1 or (outfit != "" and not outfit.is_valid_identifier()):
 			continue
 		seen[id] = true
-		out.append({"id": id, "name": SafeRead.text(entry, "name", id, 40), "detail": SafeRead.text(entry, "detail", "", 120), "metric": metric, "goal": goal, "outfit": outfit})
+		out.append({
+			"id": id, "name": SafeRead.text(entry, "name", id, 40), "detail": SafeRead.text(entry, "detail", "", 120),
+			"metric": metric, "goal": goal, "outfit": outfit,
+			"unit": SafeRead.text(entry, "unit", "", 16), "tier": SafeRead.one_of(entry, "tier", TIERS, "bronze"),
+			"category": SafeRead.one_of(entry, "category", CATEGORIES, "puzzles"),
+			"icon": icon if icon.is_valid_identifier() else "star", "wide": SafeRead.bool_of(entry, "wide", false),
+		})
 	return out
 
 
@@ -90,6 +108,44 @@ func is_unlocked(id: String) -> bool:
 
 func unlocked_count() -> int:
 	return _unlocked.size()
+
+
+## When a badge was earned (unix seconds), or 0.
+func unlocked_at(id: String) -> int:
+	return int(_unlocked.get(id, 0))
+
+
+## Badges not yet earned, nearest to done first (by share of the goal).
+func closest(count: int) -> Array[Dictionary]:
+	var numbers := _numbers()
+	var open: Array[Dictionary] = []
+	for entry in _list:
+		if not _unlocked.has(entry.id):
+			open.append(entry)
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(_value(numbers, a.metric)) / a.goal > float(_value(numbers, b.metric)) / b.goal)
+	return open.slice(0, maxi(0, count))
+
+
+## Notes one finished puzzle for the counters that watch how it was solved:
+## under par, in one breath, the season (`month` 1-12, local), a daily one.
+func record_solve(seconds: int, par: int, month: int, daily: bool) -> void:
+	if seconds > 0 and par > 0 and seconds <= par:
+		_add("fast")
+	if seconds > 0 and seconds < ONE_BREATH:
+		_add("one_breath")
+	if month >= 9 and month <= 11:
+		_add("autumn")
+	elif month == 12 or month == 1 or month == 2:
+		_add("winter")
+	if daily:
+		_add("dailies")
+	_save()
+	check()
+
+
+func _add(counter: String) -> void:
+	_counters[counter] = mini(int(_counters[counter]) + 1, MAX_GOAL)
 
 
 ## How far along an achievement is (capped at its goal).
@@ -118,7 +174,7 @@ func unlocker_of(outfit: String) -> Dictionary:
 func bump(counter: String) -> void:
 	if not COUNTERS.has(counter):
 		return
-	_counters[counter] = mini(int(_counters[counter]) + 1, MAX_GOAL)
+	_add(counter)
 	_save()
 	check()
 
@@ -156,6 +212,7 @@ func _numbers() -> Dictionary:
 	var out: Dictionary = numbers.duplicate() if numbers is Dictionary else {}
 	for counter: String in COUNTERS:
 		out[counter] = _counters[counter]
+	out["badges"] = _unlocked.size()
 	return out
 
 

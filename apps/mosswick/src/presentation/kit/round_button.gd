@@ -6,6 +6,15 @@ extends Button
 var tone: int
 var icon_name: String
 var caption := ""
+## The caption's colour (lighter over a dark backdrop).
+var caption_color := Palette.INK_SOFT
+## The icon's colour, when it shouldn't follow the tone (a gold lamp on glass).
+var icon_color := Color(0, 0, 0, 0)
+## A painted button face (Painted Skin) drawn instead of the disc and ring.
+var skin: Texture2D:
+	set(value):
+		skin = value
+		queue_redraw()
 
 var active := false:
 	set(value):
@@ -19,6 +28,9 @@ var badge := 0:
 		if grew and is_inside_tree():
 			_bump()
 
+## The icon's size against the disc's radius. Glyphs with a lot of air in
+## their box (the Market's) look better a little larger.
+var icon_scale := 0.9
 var _press := 0.0
 var _tween: Tween
 var _diameter: float
@@ -47,7 +59,11 @@ func _draw() -> void:
 	var center := Vector2(size.x / 2.0, r)
 	var face := Tones.face(tone)
 	var lip_color := Tones.lip(tone)
-	if disabled:
+	var ringed := Tones.ringed(tone)
+	var ink := icon_color if icon_color.a > 0.0 else Tones.text(tone)
+	if disabled and ringed:
+		ink = Color(ink, 0.35)
+	elif disabled:
 		face = face.lerp(Palette.CARD_LINE, 0.6)
 		lip_color = lip_color.lerp(Palette.CREAM_DARK, 0.6)
 	if active:
@@ -56,9 +72,18 @@ func _draw() -> void:
 	Smooth.circle(self, center + Vector2(0, lip), r, lip_color)
 	var top := center + Vector2(0, lip * _press)
 	Smooth.circle(self, top, r, face)
-	Smooth.ellipse(self, top + Vector2(0, -r * 0.5), Vector2(r * 0.5, r * 0.18), Color(1, 1, 1, 0.12))
-	var icon := r * 0.9
-	Glyph.draw(self, icon_name, Rect2(top - Vector2(icon, icon) / 2.0, Vector2(icon, icon)), Tones.text(tone))
+	if skin != null:
+		var disc := Rect2(top - Vector2(r, r), Vector2(r, r) * 2.0)
+		draw_texture_rect(skin, disc, false, Color(1, 1, 1, 0.55) if disabled else Color.WHITE)
+	elif ringed:
+		# Dark glass in a gold ring, with a faint inner line and a soft gloss.
+		var gold := Color(Palette.GOLD_TRIM, 0.45 if disabled else 1.0)
+		Smooth.ring(self, top, r - 2.0, maxf(3.0, r * 0.07), gold)
+		Smooth.ring(self, top, r - r * 0.17, 1.2, Color(gold, gold.a * 0.35))
+	if skin == null:
+		Smooth.ellipse(self, top + Vector2(0, -r * 0.5), Vector2(r * 0.5, r * 0.18), Color(1, 1, 1, 0.12))
+	var icon := r * icon_scale
+	Glyph.draw(self, icon_name, Rect2(top - Vector2(icon, icon) / 2.0, Vector2(icon, icon)), ink)
 	if badge > 0:
 		var at := center + Vector2(r * 0.72, -r * 0.72)
 		Smooth.circle(self, at, r * 0.36, Color.WHITE)
@@ -71,7 +96,11 @@ func _draw() -> void:
 	if caption != "":
 		var font := Fonts.body(700)
 		var w := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, Fonts.SMALL).x
-		draw_string(font, Vector2((size.x - w) / 2.0, _diameter + Fonts.SMALL * 1.05), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, Fonts.SMALL, Palette.INK_SOFT)
+		var at := Vector2((size.x - w) / 2.0, _diameter + Fonts.SMALL * 1.05)
+		if Tones.ringed(tone):
+			# Over a busy painted backdrop: a soft dark shadow keeps it readable.
+			draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, Fonts.SMALL, 6, Color(0.0, 0.05, 0.06, 0.75))
+		draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, Fonts.SMALL, caption_color)
 
 
 func _animate(target: float, seconds: float, trans: int) -> void:
