@@ -36,3 +36,39 @@ func test_fixed_clock() -> void:
 	expect_eq(clock.now_unix(), 1_700_000_000)
 	clock.unix += 60
 	expect_eq(clock.now_unix(), 1_700_000_060)
+
+
+func test_file_store_round_trips_and_refuses_bad_keys() -> void:
+	var folder := "user://test_file_store_%d" % Time.get_ticks_usec()
+	var store := FileStore.new(folder)
+	store.save_dict("profile", {"lamps": 3})
+	store.save_dict("profile", {"lamps": 4})
+	expect_eq(store.load_dict("profile"), {"lamps": 4.0}, "JSON numbers come back as floats")
+	store.save_dict("../escape", {"x": 1})
+	expect_false(FileAccess.file_exists(folder + "/../escape.json"), "a key never leaves the folder")
+	_remove(folder)
+
+
+func test_file_store_recovers_a_damaged_save() -> void:
+	var folder := "user://test_file_store_%d" % Time.get_ticks_usec()
+	var store := FileStore.new(folder)
+	store.save_dict("wallet", {"lamps": 5})
+	store.save_dict("wallet", {"lamps": 6})
+	# A power cut left the main file cut short: the previous copy is used.
+	var file := FileAccess.open(folder + "/wallet.json", FileAccess.WRITE)
+	file.store_string("{\"lamps\": ")
+	file.close()
+	expect_eq(store.load_dict("wallet"), {"lamps": 5.0}, "falls back to the backup")
+	# Killed between the renames: the finished temporary file is newest.
+	DirAccess.remove_absolute(folder + "/wallet.json")
+	var temp := FileAccess.open(folder + "/wallet.json.tmp", FileAccess.WRITE)
+	temp.store_string("{\"lamps\": 7}")
+	temp.close()
+	expect_eq(store.load_dict("wallet"), {"lamps": 7.0}, "the finished temporary file first")
+	_remove(folder)
+
+
+func _remove(folder: String) -> void:
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder + "/" + file)
+	DirAccess.remove_absolute(folder)

@@ -1,8 +1,9 @@
 class_name FileStore
 extends KeyValueStore
 ## Saves each key as a JSON file in the app's private storage (user://).
-## Writes go to a temporary file first, so a crash mid-save never leaves a
-## half-written profile behind.
+## Writes go to a temporary file first, and the previous file is kept as a
+## backup, so a crash or a power cut mid-save never loses a profile: a file
+## that can't be read falls back to the finished temporary file, then the backup.
 
 ## Keys become file names, so only short lowercase names are allowed: a key
 ## like "../x" must never reach outside the save folder.
@@ -23,10 +24,21 @@ func load_dict(key: String) -> Dictionary:
 		push_error("Refused save key: %s" % key)
 		return {}
 	var path := _path(key)
+	for candidate in [path, path + ".tmp", path + ".bak"]:
+		var parsed := _read(candidate)
+		if parsed != null:
+			if candidate != path:
+				push_warning("Save %s was unreadable; recovered it from %s" % [key, candidate.get_extension()])
+			return parsed
+	return {}
+
+
+## The dictionary in a file, or null when it is missing or not valid JSON.
+static func _read(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
-		return {}
+		return null
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed if parsed is Dictionary else {}
+	return parsed if parsed is Dictionary else null
 
 
 func save_dict(key: String, value: Dictionary) -> void:
@@ -39,8 +51,19 @@ func save_dict(key: String, value: Dictionary) -> void:
 		push_error("Could not save %s: %s" % [key, error_string(FileAccess.get_open_error())])
 		return
 	file.store_string(JSON.stringify(value))
+	file.flush()
+	var write_error := file.get_error()
 	file.close()
-	DirAccess.rename_absolute(temp, _path(key))
+	if write_error != OK:
+		push_error("Could not save %s: %s" % [key, error_string(write_error)])
+		return
+	var path := _path(key)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
+	var moved := DirAccess.rename_absolute(temp, path)
+	if moved != OK:
+		push_error("Could not save %s: %s" % [key, error_string(moved)])
 
 
 static func is_valid_key(key: String) -> bool:

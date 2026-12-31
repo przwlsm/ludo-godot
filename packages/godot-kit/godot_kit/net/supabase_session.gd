@@ -8,6 +8,7 @@ extends RefCounted
 ## refreshed shortly before it expires. Every call returns a NetReply.
 
 signal user_changed(user: Dictionary)
+signal _refresh_done
 
 const KEY := "session"
 ## Refresh when the token has less than this many seconds left.
@@ -20,6 +21,7 @@ var _store: KeyValueStore
 var _clock: Clock
 ## {access_token, refresh_token, expires_at, user: {id, email}}.
 var _session := {}
+var _refreshing := false
 
 
 func _init(client: SupabaseClient, store: KeyValueStore, clock: Clock) -> void:
@@ -120,12 +122,20 @@ func sign_out() -> NetReply:
 	return NetReply.success()
 
 
-## A valid access token for server calls ("" when signed out).
+## A valid access token for server calls ("" when signed out). Only one
+## refresh runs at a time and other callers wait for it: two refreshes with
+## the same refresh token can make the server end the login.
 func access_token() -> String:
 	if _session.is_empty():
 		return ""
 	if _expiring():
-		await _refresh()
+		if _refreshing:
+			await _refresh_done
+		else:
+			_refreshing = true
+			await _refresh()
+			_refreshing = false
+			_refresh_done.emit()
 	return _session.get("access_token", "")
 
 

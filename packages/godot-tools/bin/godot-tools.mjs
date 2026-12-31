@@ -10,23 +10,60 @@
 //   godot-tools android [output]  export a debug APK, install it on the USB phone, launch it
 //
 // Every command syncs first, so a game always builds against the current shared code.
-// Godot is found from the GODOT environment variable, then `godot` / `godot4` on PATH.
+// Godot is found from the GODOT environment variable, then `godot` / `godot4` on PATH, then
+// %LOCALAPPDATA%\Programs\Godot. One older than the project's config/features version is skipped.
 // adb is found from ANDROID_HOME, then the default Android Studio SDK, then PATH.
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 
+// The Godot version the project was made with ("4.7"), from project.godot's
+// config/features. An older Godot misreads newer APIs as script errors.
+function projectVersion() {
+  const text = existsSync('project.godot') ? readFileSync('project.godot', 'utf8') : '';
+  const match = text.match(/config\/features=PackedStringArray\("(\d+)\.(\d+)"/);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+// Console builds installed in the usual Windows folder, newest first
+// (%LOCALAPPDATA%\Programs\Godot and one folder below it).
+function installedGodots() {
+  const root = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs', 'Godot') : '';
+  if (!root || !existsSync(root)) return [];
+  const found = [];
+  const scan = (dir, depth) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory() && depth < 1) scan(path, depth + 1);
+      else if (/^Godot_v4[\w.-]*_console\.exe$/i.test(entry.name)) found.push(path);
+    }
+  };
+  scan(root, 0);
+  return found.sort().reverse();
+}
+
 function findGodot() {
-  const candidates = [process.env.GODOT, 'godot', 'godot4'].filter(Boolean);
+  const wanted = projectVersion();
+  const candidates = [process.env.GODOT, 'godot', 'godot4', ...installedGodots()].filter(Boolean);
+  const tooOld = [];
   for (const candidate of candidates) {
     const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
-    if (probe.status === 0) return candidate;
+    if (probe.status !== 0) continue;
+    const [major, minor] = (probe.stdout.match(/^(\d+)\.(\d+)/) ?? []).slice(1).map(Number);
+    if (wanted && (major < wanted[0] || (major === wanted[0] && minor < wanted[1]))) {
+      tooOld.push(`${candidate} (${probe.stdout.trim()})`);
+      continue;
+    }
+    if (tooOld.length) console.warn(`Skipped an older Godot: ${tooOld.join(', ')}`);
+    return candidate;
   }
+  const need = wanted ? `Godot ${wanted.join('.')} or newer` : 'Godot 4';
   console.error(
-    'Godot 4 was not found. Put it on PATH as "godot" or set the GODOT environment variable ' +
-      'to the full path of the Godot executable.',
+    `${need} was not found. Put it on PATH as "godot" or set the GODOT environment variable ` +
+      'to the full path of the Godot executable.' +
+      (tooOld.length ? `\nToo old for this project: ${tooOld.join(', ')}` : ''),
   );
   process.exit(1);
 }
@@ -45,6 +82,11 @@ function usesGradle(preset) {
   const sections = presets.split(/^\[preset\.\d+\]$/m);
   const section = sections.find((s) => s.includes(`name="${preset}"`)) ?? '';
   return /gradle_build\/use_gradle_build=true/.test(section);
+}
+
+// The Gradle template (android/build) is generated, not committed.
+function androidTemplate(preset) {
+  return usesGradle(preset) && !existsSync('android/build') ? ['--install-android-build-template'] : [];
 }
 
 const [command, ...rest] = process.argv.slice(2);
@@ -117,7 +159,7 @@ function findAdb() {
 function android(godot, output) {
   check(godot);
   mkdirSync(dirname(output), { recursive: true });
-  run(godot, ['--headless', '--path', '.', '--export-debug', 'Android', output]);
+  run(godot, ['--headless', '--path', '.', ...androidTemplate('Android'), '--export-debug', 'Android', output]);
 
   const adb = findAdb();
   const list = spawnSync(adb, ['devices'], { encoding: 'utf8' });
@@ -202,9 +244,7 @@ switch (command) {
     }
     check(godot);
     mkdirSync(dirname(output), { recursive: true });
-    // The Gradle template (android/build) is generated, not committed.
-    const template = usesGradle(preset) && !existsSync('android/build') ? ['--install-android-build-template'] : [];
-    run(godot, ['--headless', '--path', '.', ...template, '--export-release', preset, output]);
+    run(godot, ['--headless', '--path', '.', ...androidTemplate(preset), '--export-release', preset, output]);
     break;
   }
   case 'android':

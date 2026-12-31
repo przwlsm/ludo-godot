@@ -45,15 +45,7 @@ static func rounded_rect(
 	ci: CanvasItem, rect: Rect2, radius: float, color: Color,
 	border := 0.0, border_color := Color.TRANSPARENT,
 ) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(int(radius))
-	box.corner_detail = 12
-	box.anti_aliasing = true
-	if border > 0.0:
-		box.set_border_width_all(int(border))
-		box.border_color = border_color
-	ci.draw_style_box(box, rect)
+	ci.draw_style_box(_box(color, int(radius), int(border) if border > 0.0 else 0, border_color, true), rect)
 
 
 ## A soft glow around a rounded rectangle: rings that fade outwards.
@@ -61,14 +53,36 @@ static func glow(ci: CanvasItem, rect: Rect2, radius: float, color: Color, sprea
 	var rings := 6
 	for i in rings:
 		var t := float(i + 1) / rings
-		var box := StyleBoxFlat.new()
-		box.draw_center = false
-		box.set_corner_radius_all(int(radius + spread * t))
-		box.corner_detail = 12
-		box.set_border_width_all(maxi(2, int(spread / rings) + 1))
-		box.border_color = Color(color, color.a * pow(1.0 - t, 1.6) * 0.9)
-		box.anti_aliasing = true
+		var ring := Color(color, color.a * pow(1.0 - t, 1.6) * 0.9)
+		var box := _box(Color.TRANSPARENT, int(radius + spread * t), maxi(2, int(spread / rings) + 1), ring, false)
 		ci.draw_style_box(box, rect.grow(spread * t))
+
+
+## Style boxes are reused between frames: animated widgets draw the same
+## shapes every frame, and a new StyleBoxFlat each time is costly. The cache
+## starts over when it fills (animated colours make many keys).
+const _BOX_CACHE_LIMIT := 512
+static var _boxes := {}
+
+
+static func _box(color: Color, radius: int, border: int, border_color: Color, center: bool) -> StyleBoxFlat:
+	var key := [color, radius, border, border_color if border > 0 else Color.TRANSPARENT, center]
+	var box: StyleBoxFlat = _boxes.get(key)
+	if box != null:
+		return box
+	if _boxes.size() >= _BOX_CACHE_LIMIT:
+		_boxes.clear()
+	box = StyleBoxFlat.new()
+	box.draw_center = center
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.corner_detail = 12
+	box.anti_aliasing = true
+	if border > 0:
+		box.set_border_width_all(border)
+		box.border_color = border_color
+	_boxes[key] = box
+	return box
 
 
 static func star(center: Vector2, outer: float, inner_ratio := 0.45, rotation := -PI / 2) -> PackedVector2Array:
