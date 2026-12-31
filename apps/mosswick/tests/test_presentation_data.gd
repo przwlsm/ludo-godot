@@ -190,3 +190,46 @@ func test_painted_skin_loads_and_refuses_paths_outside_its_folder() -> void:
 	expect_true(bad.skin.is_empty(), "only pictures inside the theme art folder")
 	expect_eq(bad.frame_hole, Rect2(0.14, 0.16, 0.72, 0.72), "an impossible frame hole falls back")
 	expect_true(bad.skin_texture("tile") == null, "no picture, no texture")
+
+
+func test_every_building_has_its_own_picture() -> void:
+	for building in Building.list_from(Catalog.read_json("res://data/buildings.json")):
+		expect_true(BuildingArt.KINDS.has(building.id), "%s has a picture" % building.id)
+		expect_eq(BuildingArt.ACCENTS[building.id].size(), building.styles.size(), "%s: a colour per style" % building.id)
+
+
+func test_brushing_clears_all_the_moss() -> void:
+	for kind: String in BuildingArt.KINDS:
+		var art := BuildingArt.new(kind, 0, 0.0, 1.0)
+		art.size = Vector2(620, 470)
+		expect_eq(art.moss(), 1.0)
+		expect_eq(art.brush_at(Vector2(-500, -500), 20.0), 0, "a miss clears nothing")
+		for x in range(0, 640, 40):
+			for y in range(0, 480, 40):
+				art.brush_at(Vector2(x, y), RestoreMoment.BRUSH)
+		expect_eq(art.moss(), 0.0, "%s: every clump is in reach" % kind)
+		art.free()
+
+
+func test_headings_fit_the_room_they_get() -> void:
+	var label := FitLabel.new("Zen Garden", Fonts.TITLE)
+	for width: float in [500.0, 150.0, 110.0]:
+		label.size = Vector2(width, 80)
+		label._fit()
+		var fs := label.get_theme_font_size("font_size")
+		for line in label.text.split("\n"):
+			expect_true(Fonts.display(700).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= width, "%s fits %d" % [line, width])
+	label.size = Vector2(500, 80)
+	label._fit()
+	expect_eq(label.text, "Zen Garden", "one line again when there is room")
+	expect_eq(label.get_theme_font_size("font_size"), Fonts.TITLE)
+	label.free()
+
+
+func test_long_button_labels_stay_inside_the_button() -> void:
+	var button := CandyButton.new("Lamp packs", Tones.HONEY, "lamp", 100)
+	button.size = Vector2(700, 100)
+	expect_eq(button.fitted_size(Fonts.HEADING), Fonts.HEADING, "roomy: full size")
+	button.size = Vector2(230, 100)
+	expect_true(button.fitted_size(Fonts.HEADING) < Fonts.HEADING, "tight: smaller")
+	button.free()

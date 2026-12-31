@@ -36,10 +36,12 @@ listed above it.
 | `src/application/ports/` | `PuzzleBank`, `HintStrategy` |
 | `src/infrastructure/` | `FilePuzzleBank` |
 | `src/presentation/theme/`, `kit/`, `draw/` | Design kit: `Palette`, `Fonts`, `CandyButton`, `RoundButton`, `Ribbon`, `CounterPill`, `Card`, `Sheet`, `Stamp`, `Glyph`. Knows nothing about `App` or the rules |
-| `src/presentation/board/` | `BoardView`, `BoardTheme`, `PieceView`, `PieceSet` |
+| `src/presentation/board/` | `BoardView` (drawn with `BoardTray`, `BoardInk`, `TileMarks`), `BoardTheme`, `PieceView`, `PieceSet` |
+| `src/presentation/components/puzzle_modes/` | One `PuzzleMode` per way to play (level, daily, weekend, challenge, Zen); a new way is a new subclass and a line in `PuzzleModes` |
 | `src/presentation/components/` | Mosswick parts: `TopBar`, `HintCard`, `HintCopy`, `Barnaby`, `SolvedPanel` |
 | `src/presentation/screens/` | One script per screen, registered in `App.SCREENS` |
 | `src/config/app.gd` | Composition root (autoload `App`) |
+| `src/config/game_content.gd` | The shipped content: themes, piece sets, districts, products, lessons |
 | `data/` | Puzzle bank, board themes, piece sets, economy numbers. Every file is validated on load |
 | `tools/` | `generate_bank.gd` (puzzle bank), `capture.tscn` (screenshots) |
 | `tests/` | Headless tests, run by `tests/run_tests.gd` |

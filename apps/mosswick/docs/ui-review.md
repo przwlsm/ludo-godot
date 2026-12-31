@@ -150,7 +150,7 @@ Second pass (same day), every remaining frame except the Dragon Roost expert pop
 | Daily calendar | `daily_screen.gd` + `MonthCalendar` | `DailyPuzzles`: 728-day pool (`npm run bank -- daily`), streak + bonus, freezes (200 acorns, hold 2), monthly milestone chests (economy.json) |
 | Market | `market_screen.gd` + `ProductCard` | Products from `data/store.json`; real money goes through the `Billing` port (`OfflineBilling` until Play Billing is added); streak freeze for acorns works now |
 | Journal | `journal_screen.gd` | Record (solved, perfect, streak, restored), equip a piece family, board themes, district collections and how they open |
-| Restore building | `RestoreSheet` + `BuildingCard` + `CottageArt` | `Restoration`: 6 buildings from `data/buildings.json`, in order, acorn costs, 3 styles each (first free); the Telescope and Workshop open Observatory Hill and Lantern Garden |
+| Restore building | `RestoreSheet` + `BeforeAfter` + `NowRestoring` + `RestoreMoment` + `BuildingCard` + `BuildingArt` | `Restoration`: 6 buildings from `data/buildings.json`, in order, acorn costs, 3 styles each (first free); the Telescope and Workshop open Observatory Hill and Lantern Garden |
 | Level complete | `SolvedPanel` | Wood "SOLVED!" plank, PERFECT stamp, acorn tile, Home + Next (Calendar after a daily). No ad "Double" until ads exist |
 | Out of hints | `OutOfLamps` | Daily free lamp note + Lamp packs (Market). No timer |
 | Settings | `SettingsPanel` in a wood frame | Every option as an icon pill with the leaf toggle; theme picker; Replay story; Privacy / Credits / Restore |

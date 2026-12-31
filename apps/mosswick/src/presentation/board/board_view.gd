@@ -16,8 +16,6 @@ signal stroke_finished
 
 ## The largest tile, in design px: a 5×5 board stays the size of a calm card.
 const MAX_CELL := 104.0
-## A leaf mark's length, as a share of a tile (small and neat).
-const LEAF_LENGTH := 0.32
 ## Seconds between sheens across a gem board.
 const SHEEN_EVERY := 6.0
 
@@ -232,77 +230,28 @@ func _draw() -> void:
 	if puzzle == null or board_theme == null:
 		return
 	if puzzle.is_shaped():
-		_draw_shaped_tray()
+		BoardTray.draw_shaped(self, puzzle, board_theme, _grid.position, _cell)
 	elif _painted_frame() != null:
-		_draw_painted_frame()
+		BoardTray.draw_painted(self, _tray, _pool, board_theme, _cell, _time)
 	elif board_theme.is_ornate():
 		OrnateFrame.draw(self, _tray, _pool, board_theme, _time)
 	else:
-		_draw_tray()
+		BoardTray.draw(self, _tray, _pool, board_theme, _badge_h)
 	if board_theme.joined:
 		for cell in puzzle.cell_count():
 			if puzzle.is_on(cell):
 				_draw_wash(cell)
-		_draw_ink()
+		BoardInk.draw(self, puzzle, board_theme, _grid)
 	for cell in puzzle.cell_count():
 		if puzzle.is_on(cell):
 			_draw_tile(cell)
 	if board_theme.is_gem():
-		_draw_gem_borders()
+		BoardInk.draw_gem_borders(self, puzzle, board_theme, _grid)
 
 
-func _draw_tray() -> void:
-	var side := _tray.size.x
-	var radius := side * 0.075
-	if board_theme.flat:
-		Smooth.rounded_rect(self, _tray, radius, board_theme.tray, 3.0, board_theme.tray_dark)
-		Smooth.rounded_rect(self, _pool, radius * 0.7, board_theme.pool)
-		_draw_badge()
-		return
-	var lip := side * 0.022
-	Smooth.rounded_rect(self, Rect2(_tray.position + Vector2(side * 0.01, side * 0.04), _tray.size), radius, Color(0, 0, 0, 0.16))
-	for fx: float in ([0.18, 0.5, 0.82] if board_theme.feet else []):
-		var foot := Rect2(Vector2(_tray.position.x + side * fx - side * 0.06, _tray.end.y), Vector2(side * 0.12, side * 0.045))
-		Smooth.rounded_rect(self, foot, side * 0.02, board_theme.tray_dark.darkened(0.15))
-	Smooth.rounded_rect(self, Rect2(_tray.position + Vector2(0, lip), _tray.size), radius, board_theme.tray_dark)
-	Smooth.rounded_rect(self, _tray, radius, board_theme.tray)
-	Smooth.rounded_rect(self, Rect2(_tray.position + Vector2(radius, side * 0.012), Vector2(side - radius * 2.0, side * 0.018)), side * 0.01, Color(1, 1, 1, 0.22))
-	# The pool reads as recessed: a dark rim on top, the pool colour below it.
-	var pool_radius := radius * 0.7
-	Smooth.rounded_rect(self, _pool, pool_radius, board_theme.pool.darkened(0.22))
-	Smooth.rounded_rect(self, Rect2(_pool.position + Vector2(0, side * 0.012), _pool.size - Vector2(0, side * 0.012)), pool_radius, board_theme.pool)
-	_draw_badge()
-
-
-## A shaped board: the tray and the paper follow the outline. Every cell on
-## the board gets a slightly grown rounded square, so together they make a
-## soft, stepped outline of the shape.
-func _draw_shaped_tray() -> void:
-	var margin := _cell * 0.2
-	var radius := _cell * 0.18
-	for layer: Array in [[margin + 3.0, board_theme.tray_dark], [margin, board_theme.tray], [_cell * 0.04, board_theme.pool]]:
-		for cell in puzzle.cell_count():
-			if puzzle.is_on(cell):
-				var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
-				Smooth.rounded_rect(self, Rect2(at, Vector2(_cell, _cell)).grow(layer[0]), radius, layer[1])
-
-
-## Painted Skin: the painted frame around the board, its empty middle filled
-## with the deep pool the tiles sit in.
+## The Painted Skin's frame, or null when the theme or a shaped board has none.
 func _painted_frame() -> Texture2D:
 	return board_theme.skin_texture("frame") if not puzzle.is_shaped() else null
-
-
-## It lives: the painted runes, jewels and crystals breathe, crystals glint
-## now and then, and two sparks of light run around the gold rim.
-func _draw_painted_frame() -> void:
-	Smooth.rounded_rect(self, _pool.grow(_cell * 0.06), _cell * 0.18, board_theme.pool)
-	draw_texture_rect(_painted_frame(), _tray, false)
-	PaintedLife.glows(self, _tray, board_theme.lights["frame"], _time)
-	PaintedLife.glints(self, _tray, board_theme.glints["frame"], _time, _tray.size.x * 0.022)
-	if not UiFeedback.reduced_motion():
-		var hole := Rect2(_tray.position + board_theme.frame_hole.position * _tray.size, board_theme.frame_hole.size * _tray.size)
-		PaintedLife.shimmer(self, hole.grow(-_tray.size.x * 0.006), _tray.size.x * 0.035, board_theme.trim, _time, _tray.size.x * 0.015)
 
 
 ## A glass jewel tile: the painted tile coloured for its region (Painted
@@ -327,35 +276,6 @@ func _draw_gem(cell: int, face: Rect2, radius: float, colour: Color, dimmed: boo
 		var light := clampf(1.0 - absf(along - phase) * 5.0, 0.0, 1.0)
 		if light > 0.0:
 			Smooth.rounded_rect(self, inner, radius * 0.8, Color(1, 1, 1, 0.22 * light))
-
-
-## Gem style: thin gold lines along the region borders, in the gaps.
-func _draw_gem_borders() -> void:
-	var n := puzzle.size
-	var w := maxf(2.0, _cell * board_theme.line_width)
-	var colour := Color(board_theme.trim, 0.95)
-	for cell in puzzle.cell_count():
-		if not puzzle.is_on(cell):
-			continue
-		var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
-		var right := cell + 1 if puzzle.column_of(cell) < n - 1 else -1
-		var below := cell + n if puzzle.row_of(cell) < n - 1 else -1
-		if puzzle.is_on(right) and puzzle.region_of(right) != puzzle.region_of(cell):
-			draw_rect(Rect2(at.x + _cell - w / 2.0, at.y - w / 2.0, w, _cell + w), colour)
-		if puzzle.is_on(below) and puzzle.region_of(below) != puzzle.region_of(cell):
-			draw_rect(Rect2(at.x - w / 2.0, at.y + _cell - w / 2.0, _cell + w, w), colour)
-
-
-func _draw_badge() -> void:
-	if board_theme.label == "" or not board_theme.show_label:
-		return
-	var font := Fonts.display(700)
-	var fs := int(_badge_h * 0.5)
-	var w := font.get_string_size(board_theme.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + _badge_h * 1.2
-	var rect := Rect2(Vector2(_tray.get_center().x - w / 2.0, _tray.position.y - _badge_h * 0.55), Vector2(w, _badge_h))
-	Smooth.rounded_rect(self, Rect2(rect.position + Vector2(0, 5), rect.size), _badge_h / 2.0, board_theme.badge.darkened(0.3))
-	Smooth.rounded_rect(self, rect, _badge_h / 2.0, board_theme.badge, 3.0, Color(1, 1, 1, 0.35))
-	draw_string(font, Vector2(rect.position.x + _badge_h * 0.6, rect.get_center().y + fs * 0.36), board_theme.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, board_theme.badge_text)
 
 
 func _draw_tile(cell: int) -> void:
@@ -385,10 +305,10 @@ func _draw_tile(cell: int) -> void:
 	if show_patterns:
 		RegionPatterns.draw(self, puzzle.region_of(cell), face, Color(colour.darkened(0.45), 0.3 if not dimmed else 0.15))
 	if _conflicts.has(cell):
-		_ring(face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.6 + 0.4 * _pulse(7.0)))
+		BoardInk.outline(self, face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.6 + 0.4 * _pulse(7.0)))
 	var leaf := _anim[LEAF][cell]
 	if is_stone.is_valid() and is_stone.call(cell):
-		_draw_stone(face, dimmed)
+		TileMarks.stone(self, face, dimmed)
 	elif leaf > 0.01:
 		var leaf_colour := board_theme.mark_on(colour)
 		var leaf_size := 1.0
@@ -401,39 +321,16 @@ func _draw_tile(cell: int) -> void:
 		if board_theme.is_gem():
 			# Engraved in the glass: a light edge below the dark leaf.
 			Smooth.circle(self, face.get_center(), _cell * 0.2 * leaf, Color(1, 1, 1, 0.1))
-			_draw_leaf(face.get_center() + Vector2(0, maxf(1.0, _cell * 0.018)), leaf * leaf_size, Color(colour.lightened(0.55), 0.5 * leaf_colour.a), leaf)
-		_draw_leaf(face.get_center(), leaf * leaf_size, leaf_colour, leaf)
+			TileMarks.leaf(self, face.get_center() + Vector2(0, maxf(1.0, _cell * 0.018)), _cell, leaf * leaf_size, Color(colour.lightened(0.55), 0.5 * leaf_colour.a), leaf)
+		TileMarks.leaf(self, face.get_center(), _cell, leaf * leaf_size, leaf_colour, leaf)
 	match _targets.get(cell, 0):
 		TARGET_MARK:
 			# "Show me" lays a leaf here: a ghost leaf breathes in and out.
 			if state.at(cell) != CellState.MARK:
 				var ghost := board_theme.mark_on(colour)
-				_draw_leaf(face.get_center(), 1.0, Color(ghost, ghost.a * (0.35 + 0.4 * _pulse(4.0))), 1.0)
+				TileMarks.leaf(self, face.get_center(), _cell, 1.0, Color(ghost, ghost.a * (0.35 + 0.4 * _pulse(4.0))), 1.0)
 		TARGET_REMOVE:
-			_ring(face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.5 + 0.4 * _pulse(5.0)))
-
-
-## A moss leaf: a short stem, the leaf, then a soft midrib that stops short of
-## the tip. `size` scales it; `growth` (0..1) also turns it as it grows in.
-func _draw_leaf(center: Vector2, size_scale: float, colour: Color, growth: float) -> void:
-	var angle := -0.65 + (1.0 - growth) * 1.2
-	var length := _cell * LEAF_LENGTH * size_scale
-	var along := Vector2.RIGHT.rotated(angle)
-	Smooth.line(self, PackedVector2Array([center - along * length * 0.5, center - along * length * 0.64]), colour, maxf(2.0, _cell * 0.035))
-	Smooth.polygon(self, Glyph.leaf_points(center, length, angle), colour)
-	Smooth.line(self, PackedVector2Array([center - along * length * 0.34, center + along * length * 0.22]), Color(colour.darkened(0.3), colour.a * 0.7 * growth), maxf(1.2, _cell * 0.016))
-
-
-## A stepping stone: a rounded grey pebble with a soft shadow and a shine.
-func _draw_stone(face: Rect2, dimmed: bool) -> void:
-	var c := face.get_center()
-	var r := face.size.x * 0.32
-	var alpha := 0.6 if dimmed else 1.0
-	Smooth.ellipse(self, c + Vector2(0, r * 0.22), Vector2(r * 1.08, r * 0.8), Color(0.2, 0.15, 0.1, 0.22 * alpha))
-	Smooth.ellipse(self, c, Vector2(r * 1.05, r * 0.82), Color(0.56, 0.55, 0.52, alpha))
-	Smooth.ellipse(self, c - Vector2(0, r * 0.08), Vector2(r * 0.92, r * 0.66), Color(0.7, 0.69, 0.65, alpha))
-	Smooth.ellipse(self, c + Vector2(-r * 0.32, -r * 0.3), Vector2(r * 0.28, r * 0.14), Color(1, 1, 1, 0.45 * alpha))
-	Smooth.circle(self, c + Vector2(r * 0.4, r * 0.12), r * 0.09, Color(0.46, 0.45, 0.42, alpha))
+			BoardInk.outline(self, face.grow(_cell * 0.03), radius, maxf(3.0, _cell * 0.06), Color(Palette.BAD, 0.5 + 0.4 * _pulse(5.0)))
 
 
 ## A tile outside the hint's focus fades towards the paper, staying calm.
@@ -450,84 +347,6 @@ func _draw_wash(cell: int) -> void:
 	colour = colour.lerp(Color.WHITE, 0.42 * _anim[GLOW][cell])
 	var at := _grid.position + Vector2(puzzle.column_of(cell), puzzle.row_of(cell)) * _cell
 	draw_rect(Rect2(at, Vector2(_cell, _cell)).grow(0.5), Color(colour, board_theme.region_alpha))
-
-
-## Joined style: ink between regions, faint lines inside them, and an inked
-## frame whose rounded inside edge also rounds the grid's corners.
-func _draw_ink() -> void:
-	var n := puzzle.size
-	var thick := maxf(2.0, _cell * board_theme.line_width)
-	var faint := Color(board_theme.line, board_theme.thin_alpha)
-	if puzzle.is_shaped():
-		_draw_shaped_ink(thick, faint)
-		return
-	for cell in puzzle.cell_count():
-		var row := puzzle.row_of(cell)
-		var column := puzzle.column_of(cell)
-		var at := _grid.position + Vector2(column, row) * _cell
-		if column < n - 1:
-			var split := puzzle.region_of(cell) != puzzle.region_of(cell + 1)
-			var w := thick if split else 1.0
-			var grow := w / 2.0 if split else 0.0
-			draw_rect(Rect2(at.x + _cell - w / 2.0, at.y - grow, w, _cell + grow * 2.0), board_theme.line if split else faint)
-		if row < n - 1:
-			var split := puzzle.region_of(cell) != puzzle.region_of(cell + n)
-			var w := thick if split else 1.0
-			var grow := w / 2.0 if split else 0.0
-			draw_rect(Rect2(at.x - grow, at.y + _cell - w / 2.0, _cell + grow * 2.0, w), board_theme.line if split else faint)
-	var frame := thick * 1.5
-	var box := StyleBoxFlat.new()
-	box.draw_center = false
-	box.set_border_width_all(int(ceilf(frame)))
-	box.set_corner_radius_all(int(frame * 3.0))
-	box.border_color = board_theme.line
-	box.corner_detail = 10
-	box.anti_aliasing = true
-	draw_style_box(box, _grid.grow(frame - 1.0))
-
-
-## Ink on a shaped board: thin lines inside a region, thick ones between
-## regions, and a thick outline wherever the board ends.
-func _draw_shaped_ink(thick: float, faint: Color) -> void:
-	var n := puzzle.size
-	var outline := thick * 1.4
-	for cell in puzzle.cell_count():
-		if not puzzle.is_on(cell):
-			continue
-		var row := puzzle.row_of(cell)
-		var column := puzzle.column_of(cell)
-		var at := _grid.position + Vector2(column, row) * _cell
-		var right := cell + 1 if column < n - 1 else -1
-		var below := cell + n if row < n - 1 else -1
-		if puzzle.is_on(right):
-			var split := puzzle.region_of(cell) != puzzle.region_of(right)
-			var w := thick if split else 1.0
-			draw_rect(Rect2(at.x + _cell - w / 2.0, at.y, w, _cell), board_theme.line if split else faint)
-		if puzzle.is_on(below):
-			var split := puzzle.region_of(cell) != puzzle.region_of(below)
-			var w := thick if split else 1.0
-			draw_rect(Rect2(at.x, at.y + _cell - w / 2.0, _cell, w), board_theme.line if split else faint)
-		# The outline: every side that faces off the board.
-		var half := outline / 2.0
-		if not puzzle.is_on(cell - n if row > 0 else -1):
-			draw_rect(Rect2(at.x - half, at.y - half, _cell + outline, outline), board_theme.line)
-		if not puzzle.is_on(below):
-			draw_rect(Rect2(at.x - half, at.y + _cell - half, _cell + outline, outline), board_theme.line)
-		if not puzzle.is_on(cell - 1 if column > 0 else -1):
-			draw_rect(Rect2(at.x - half, at.y - half, outline, _cell + outline), board_theme.line)
-		if not puzzle.is_on(right):
-			draw_rect(Rect2(at.x + _cell - half, at.y - half, outline, _cell + outline), board_theme.line)
-
-
-func _ring(rect: Rect2, radius: float, width: float, color: Color) -> void:
-	var box := StyleBoxFlat.new()
-	box.draw_center = false
-	box.set_corner_radius_all(int(radius))
-	box.set_border_width_all(int(width))
-	box.border_color = color
-	box.corner_detail = 10
-	box.anti_aliasing = true
-	draw_style_box(box, rect)
 
 
 func _pulse(speed: float) -> float:

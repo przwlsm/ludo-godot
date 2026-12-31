@@ -103,7 +103,7 @@ func _light() -> void:
 
 
 func _grow_puzzle() -> void:
-	if _growing:
+	if _growing or App.zen.growing:
 		return
 	_growing = true
 	_grow.disabled = true
@@ -113,12 +113,10 @@ func _grow_puzzle() -> void:
 	var garden: ZenGarden = App.zen
 	var size := _size
 	var band := _band
-	var task := WorkerThreadPool.add_task(func() -> void: found.append(garden.grow(size, band)))
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	await App.run_task(func() -> void: found.append(garden.grow(size, band)))
 	_growing = false
-	if not is_inside_tree():
+	# A screen fading out is still in the tree: only the current one moves on.
+	if not is_inside_tree() or App.router.current() != self:
 		return
 	var puzzle: Puzzle = found[0] if not found.is_empty() else null
 	if puzzle == null:

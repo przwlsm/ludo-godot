@@ -128,6 +128,22 @@ func test_daily_pays_today_once_with_streak() -> void:
 	expect_eq(daily.streak(), 2)
 
 
+func test_daily_cant_be_paid_again_by_moving_the_date() -> void:
+	var store := MemoryStore.new()
+	var wallet := Wallet.new(store, 0)
+	var clock := FixedClock.new(DAY * 86400)
+	var daily := _daily(store, clock, wallet)
+	expect_true(daily.complete(DAY, false).total() > 0)
+	# Far forward (past the kept history) and solve, then back again.
+	clock.unix = (DAY + DailyPuzzles.KEEP_DAYS + 1) * 86400
+	expect_true(daily.complete(DAY + DailyPuzzles.KEEP_DAYS + 1, false).total() > 0)
+	clock.unix = DAY * 86400
+	var reloaded := _daily(store, clock, wallet)
+	expect_eq(reloaded.complete(DAY, false).total(), 0, "an old day never pays twice")
+	clock.unix = (DAY + 5) * 86400
+	expect_eq(reloaded.complete(DAY + 5, false).total(), 0, "nor any day before the latest paid")
+
+
 func test_daily_streak_breaks_unless_a_freeze_covers_it() -> void:
 	var store := MemoryStore.new()
 	var wallet := Wallet.new(store, 0)

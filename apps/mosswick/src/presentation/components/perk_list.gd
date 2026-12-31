@@ -28,7 +28,9 @@ func add_row(icon: String, title: String, text: String, colour := Palette.GOLD_T
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", 0)
-	texts.add_child(UiTheme.label(title, Fonts.SMALL, Palette.NIGHT_INK, true, 700))
+	var heading := UiTheme.label(title, Fonts.SMALL, Palette.NIGHT_INK, true, 700)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long one must not widen the page
+	texts.add_child(heading)
 	var line := UiTheme.label(text, Fonts.TINY, Palette.NIGHT_SOFT, false, 700)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texts.add_child(line)

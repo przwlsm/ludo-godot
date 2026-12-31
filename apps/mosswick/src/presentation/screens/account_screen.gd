@@ -204,7 +204,7 @@ func _profile_card() -> PanelContainer:
 ## Your badge collection, one tap from the profile.
 func _trophies() -> TrophyShelf:
 	var shelf := TrophyShelf.new()
-	shelf.open.connect(func() -> void: App.router.go(App.TROPHIES))
+	shelf.open.connect(func() -> void: App.router.go(App.TROPHIES, {"back": App.ACCOUNT}))
 	return shelf
 
 

@@ -24,11 +24,7 @@ func _init(title: String, with_back := false, kicker := "") -> void:
 	if kicker != "":
 		add_child(_title_pill(title, kicker))
 	else:
-		var heading := UiTheme.label(title, Fonts.TITLE, Palette.INK, true, 700)
-		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(heading)
+		add_child(FitLabel.new(title, Fonts.TITLE))
 	_acorns = CounterPill.new("acorn", Palette.WOOD, App.wallet.acorns, false)
 	_acorns.custom_minimum_size.x = 140
 	_acorns.spoken = "Acorns: %d"
@@ -54,11 +50,13 @@ func hide_acorns() -> void:
 	_acorns.visible = false
 
 
+## The pill is as wide as its title, but never wider than the room between the
+## buttons: the title shrinks first (small phones, a long lamp count).
 func _title_pill(title: String, kicker: String) -> Control:
-	var holder := HBoxContainer.new()
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pill := Card.panel(Card.pill(Palette.CARD_PEACH, 28, 6))
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", -4)
 	pill.add_child(column)
@@ -66,10 +64,16 @@ func _title_pill(title: String, kicker: String) -> Control:
 	small.add_theme_font_override("font", Fonts.caps(800, 2))
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(small)
-	var heading := UiTheme.label(title, Fonts.BODY + 4, Palette.INK, true, 700)
+	var heading := FitLabel.new(title, Fonts.BODY + 4)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
 	holder.add_child(pill)
+	var words := Fonts.display(700).get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, Fonts.BODY + 4).x
+	var natural := ceilf(words + 4.0 + pill.get_theme_stylebox("panel").get_minimum_size().x)
+	holder.resized.connect(func() -> void:
+		var tall := pill.get_combined_minimum_size().y
+		pill.size = Vector2(minf(natural, holder.size.x), tall)
+		pill.position.y = (holder.size.y - tall) / 2.0)
 	return holder
 
 

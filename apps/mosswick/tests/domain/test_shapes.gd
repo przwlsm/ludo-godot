@@ -128,11 +128,34 @@ func test_the_weekend_bonus_pays_once() -> void:
 	expect_false(event.can_claim(), "nothing solved yet")
 	for level in event.levels():
 		progress.record(WeekendEvent.POOL, level, true, 3)
+		event.note_solved(level)
 	expect_true(event.can_claim())
 	expect_eq(event.claim(), {"acorns": 100, "lamps": 2})
 	expect_eq(event.claim(), {}, "once per weekend")
 	expect_false(_event(20002, store, progress).can_claim(), "Sunday is the same weekend: no second bonus")
 	expect_false(_event(20008, store, progress).can_claim(), "next weekend's puzzles aren't solved yet")
+
+
+func test_the_weekend_bonus_cant_be_farmed_with_the_date() -> void:
+	var store := MemoryStore.new()
+	var progress := Progress.new(store)
+	var later := _event(20008, store, progress)
+	for level in later.levels():
+		progress.record(WeekendEvent.POOL, level, true, 3)
+		later.note_solved(level)
+	expect_eq(later.claim(), {"acorns": 100, "lamps": 2})
+	var earlier := _event(20001, store, progress)
+	for level in earlier.levels():
+		earlier.note_solved(level)
+	expect_false(earlier.can_claim(), "setting the date back never pays an older weekend")
+	# A year on, the pool repeats: old solves don't count, only this weekend's.
+	var next_year := _event(20008 + 364, store, progress)
+	expect_eq(next_year.levels(), later.levels(), "the pool came round again")
+	expect_eq(next_year.solved_count(), 0, "last year's solves don't count")
+	expect_false(next_year.can_claim())
+	expect_false(_event(20003, store, progress).active(), "Monday")
+	_event(20003, store, progress).note_solved(later.levels()[0])
+	expect_eq(_event(20008 + 364, store, progress).solved_count(), 0, "a solve off the weekend isn't noted")
 
 
 func test_every_weekend_puzzle_is_a_fair_shape() -> void:

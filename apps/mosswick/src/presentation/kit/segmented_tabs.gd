@@ -21,7 +21,18 @@ func _init(names: PackedStringArray, height := 64.0) -> void:
 		tab.pressed.connect(_choose.bind(i))
 		add_child(tab)
 		_tabs.append(tab)
+	sort_children.connect(_match_sizes)
 	_paint()
+
+
+## Every tab in the row uses the text size of the tightest one.
+func _match_sizes() -> void:
+	var fitted := Fonts.SMALL
+	for tab in _tabs:
+		fitted = mini(fitted, tab.fitted_size(Fonts.SMALL))
+	for tab in _tabs:
+		tab.font_size = fitted
+		tab.queue_redraw()
 
 
 ## Shows `counts[i]` after each tab's name ("Owned 7"); -1 hides it.
@@ -29,6 +40,7 @@ func set_counts(counts: PackedInt32Array) -> void:
 	for i in mini(counts.size(), _tabs.size()):
 		var label := _names[i] if counts[i] < 0 else "%s  %d" % [_names[i], counts[i]]
 		_tabs[i].set_label(label)
+	_match_sizes()
 
 
 func _choose(index: int) -> void:

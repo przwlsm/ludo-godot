@@ -1,7 +1,7 @@
 class_name BuildingCard
 extends Button
 ## One village building in the Village screen's restore row (night glass
-## with a gold edge): the cottage art with as much moss as is left, its name,
+## with a gold edge): its picture with as much moss as is left, its name,
 ## the perk it gives, and either "Restored", its puzzles solved ("7 / 10")
 ## while it is being cleared (it glows green), or a lock while earlier
 ## buildings wait.
@@ -12,7 +12,7 @@ var building: Building
 
 
 ## `solved`: puzzles solved in its chapter (of Restoration.PUZZLES_EACH).
-func _init(p_building: Building, restored: bool, is_next: bool, solved: int) -> void:
+func _init(p_building: Building, restored: bool, is_next: bool, solved: int, style_index := 0) -> void:
 	building = p_building
 	var needed := Restoration.PUZZLES_EACH
 	focus_mode = Control.FOCUS_ACCESSIBILITY
@@ -41,8 +41,8 @@ func _init(p_building: Building, restored: bool, is_next: bool, solved: int) -> 
 	column.add_theme_constant_override("separation", 6)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
-	var art := CottageArt.new(Color("#B5653D"), 0.0 if restored else 1.0 - float(solved) / needed)
-	art.custom_minimum_size = Vector2(0, 150)
+	var art := BuildingArt.new(building.id, style_index, 1.0 if restored else 0.3 * solved / needed, 0.0 if restored else 1.0 - float(solved) / needed)
+	art.custom_minimum_size = Vector2(0, 160)
 	if not restored and not is_next:
 		art.modulate = Color(1, 1, 1, 0.55)
 	column.add_child(art)

@@ -3,9 +3,11 @@ extends RefCounted
 ## Weekend Garden: every Saturday and Sunday, three shaped-board puzzles
 ## (Easy, Medium, Hard) in that weekend's shape, from the "shapes" pool.
 ## Weekends take the pool three puzzles at a time, so a year of weekends are
-## all new puzzles. Solving all three pays a bonus once per weekend. The
+## all new puzzles. Solving all three during the weekend pays a bonus once per
+## weekend (solves from an earlier pass through the pool don't count). The
 ## puzzles themselves pay like any campaign level (stars, first solve).
-## Days are the player's local days (DailyPuzzles.today()).
+## Days are the player's local days (DailyPuzzles.today()). The bonus only
+## moves forward: setting the phone's date back never pays a week again.
 
 signal changed
 
@@ -22,7 +24,9 @@ var _wallet: Wallet
 var _economy: EconomyRules
 var _shapes: Array[BoardShape]
 var _level_count: int
-var _claimed := -1  # the week whose bonus was paid
+var _claimed := -1  # the latest week whose bonus was paid
+var _week := -1  # the week `_done` belongs to
+var _done := PackedInt32Array()  # levels solved during `_week`
 
 
 ## `today`: the player's local day number. `level_count`: puzzles in the pool.
@@ -34,7 +38,12 @@ func _init(store: KeyValueStore, today: Callable, progress: Progress, wallet: Wa
 	_economy = economy
 	_shapes = shapes
 	_level_count = level_count
-	_claimed = SafeRead.int_in(store.load_dict(KEY), "claimed", -1, -1, 1_000_000)
+	var saved := store.load_dict(KEY)
+	_claimed = SafeRead.int_in(saved, "claimed", -1, -1, 1_000_000)
+	_week = SafeRead.int_in(saved, "week", -1, -1, 1_000_000)
+	for level in SafeRead.int_list(saved, "done", 0, maxi(0, level_count - 1), PER_WEEKEND):
+		if not _done.has(level):
+			_done.append(level)
 
 
 ## Monday-based week number of a day (day 0 was a Thursday).
@@ -76,10 +85,28 @@ func shape() -> BoardShape:
 	return _shapes[(week_of(_today.call()) % sets) % _shapes.size()]
 
 
+## Records a solve of one of this weekend's levels (call it on every solve).
+func note_solved(level: int) -> void:
+	if not active() or not levels().has(level):
+		return
+	var week := week_of(_today.call())
+	if week != _week:
+		_week = week
+		_done = PackedInt32Array()
+	if not _done.has(level):
+		_done.append(level)
+		_save()
+		changed.emit()
+
+
+func _solved_this_weekend(level: int) -> bool:
+	return _week == week_of(_today.call()) and _done.has(level)
+
+
 func solved_count() -> int:
 	var count := 0
 	for level in levels():
-		if _progress.is_solved(POOL, level):
+		if _solved_this_weekend(level):
 			count += 1
 	return count
 
@@ -87,18 +114,18 @@ func solved_count() -> int:
 ## The first of this weekend's levels not yet solved, or -1 when all are.
 func next_level() -> int:
 	for level in levels():
-		if not _progress.is_solved(POOL, level):
+		if not _solved_this_weekend(level):
 			return level
 	return -1
 
 
-## True when all three are solved and this weekend's bonus waits.
+## True when all three were solved this weekend and its bonus waits.
 func can_claim() -> bool:
-	return active() and solved_count() == PER_WEEKEND and _claimed != week_of(_today.call())
+	return active() and solved_count() == PER_WEEKEND and week_of(_today.call()) > _claimed
 
 
 func claimed() -> bool:
-	return _claimed == week_of(_today.call())
+	return _claimed >= week_of(_today.call())
 
 
 ## Pays this weekend's bonus once: {"acorns", "lamps"}, or {} when not due.
@@ -106,8 +133,12 @@ func claim() -> Dictionary:
 	if not can_claim():
 		return {}
 	_claimed = week_of(_today.call())
-	_store.save_dict(KEY, {"claimed": _claimed})
+	_save()
 	_wallet.earn_acorns(_economy.weekend_acorns)
 	_wallet.earn_lamps(_economy.weekend_lamps)
 	changed.emit()
 	return {"acorns": _economy.weekend_acorns, "lamps": _economy.weekend_lamps}
+
+
+func _save() -> void:
+	_store.save_dict(KEY, {"claimed": _claimed, "week": _week, "done": Array(_done)})

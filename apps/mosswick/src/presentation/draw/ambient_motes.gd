@@ -25,8 +25,7 @@ func _init(area: Vector2, color := Color("#FFD27A")) -> void:
 	lifetime = 9.0
 	preprocess = 9.0
 	emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	emission_rect_extents = area / 2.0
-	position = area / 2.0
+	cover(area)
 	direction = Vector2(0, -1)
 	spread = 25.0
 	gravity = Vector2.ZERO
@@ -38,6 +37,12 @@ func _init(area: Vector2, color := Color("#FFD27A")) -> void:
 	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
 	fade.colors = PackedColorArray([Color(color, 0.0), Color(color, 0.55), Color(color, 0.4), Color(color, 0.0)])
 	color_ramp = fade
+
+
+## Spreads the motes over an area of this size (the window changed).
+func cover(area: Vector2) -> void:
+	emission_rect_extents = area / 2.0
+	position = area / 2.0
 
 
 func _ready() -> void:

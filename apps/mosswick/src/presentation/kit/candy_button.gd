@@ -78,11 +78,20 @@ func _draw() -> void:
 	_draw_content(face_rect)
 
 
+## The text size used when `wanted` is asked for: a long label shrinks a
+## little rather than touching the button's round ends.
+func fitted_size(wanted: int) -> int:
+	var full := Fonts.display(700).get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, wanted).x + (wanted * 1.4 if icon_name != "" else 0.0)
+	var room := size.x - size.y * (1.0 - LIP_RATIO) * 0.7
+	return clampi(floori(wanted * room / maxf(1.0, full)), mini(16, wanted), wanted)
+
+
 func _draw_content(face_rect: Rect2) -> void:
 	var font := Fonts.display(700)
-	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var icon_size := font_size * 1.05 if icon_name != "" else 0.0
-	var gap := font_size * 0.35 if icon_name != "" and label != "" else 0.0
+	var fs := fitted_size(font_size)
+	var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var icon_size := fs * 1.05 if icon_name != "" else 0.0
+	var gap := fs * 0.35 if icon_name != "" and label != "" else 0.0
 	var total := icon_size + gap + text_size.x
 	var x := face_rect.position.x + (face_rect.size.x - total) / 2.0
 	var mid := face_rect.get_center().y
@@ -91,11 +100,11 @@ func _draw_content(face_rect: Rect2) -> void:
 		Glyph.draw(self, icon_name, Rect2(Vector2(x, mid - icon_size / 2.0), Vector2(icon_size, icon_size)), text_color)
 	if label == "":
 		return
-	var base := Vector2(x + icon_size + gap, mid + font.get_ascent(font_size) * 0.36)
+	var base := Vector2(x + icon_size + gap, mid + font.get_ascent(fs) * 0.36)
 	var shadow := Tones.outline(tone)
 	if shadow.a > 0.0:
-		draw_string(font, base + Vector2(0, 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(shadow, 0.35))
-	draw_string(font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
+		draw_string(font, base + Vector2(0, 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(shadow, 0.35))
+	draw_string(font, base, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, text_color)
 
 
 func _on_down() -> void:

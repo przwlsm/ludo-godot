@@ -112,22 +112,23 @@ var daily_friends: DailyFriends
 ## Mirrors achievements to Google Play Games once that is set up.
 var achievement_sync := AchievementSync.new()
 
-## The save keys an account backs up (never the session itself).
 ## Testing: premium board themes are free in debug builds (never in release).
 const FREE_THEMES_IN_DEBUG := true
 
+## The save keys an account backs up (never the session itself).
 const BACKUP_KEYS := ["progress", "wallet", "restoration", "daily", "daily_lamp", "preferences", "profile", "achievements", "techniques", "gift_box", "week_gifts", "weekend", "journeys"]
 
-var _board_themes: Array = []
-var _piece_sets: Array = []
-var _districts: Array[DistrictInfo] = []
-var _products: Array[ProductInfo] = []
-var _lessons: Array[Lesson] = []
+## The player chose to start offline this session (no connection): the
+## welcome asks again on the next launch.
+var welcome_later := false
+
+var _content := GameContent.new()
 var _achievement_list: Array[Dictionary] = []
 var _bank: PuzzleBank
 var _campaigns := {}  # pool -> Campaign
 
-
+const BACKUP_EVERY_MS := 60_000
+var _last_backup_try := -1
 var _server: SupabaseClient
 var _gateway: AccountGateway
 
@@ -155,16 +156,9 @@ func _init() -> void:
 	_build_services()
 	account = Account.new(_gateway, store, clock, PackedStringArray(BACKUP_KEYS), _summary)
 	_earn_keeper_title()
-	_board_themes = Catalog.load_folder("res://data/board_themes", BoardTheme.from_dict)
-	# The default theme leads the Settings picker; the rest stay alphabetical.
-	_board_themes.sort_custom(func(a: BoardTheme, b: BoardTheme) -> bool:
-		return a.name == Preferences.DEFAULTS["board_theme"] and b.name != a.name)
-	_piece_sets = Catalog.load_folder("res://data/piece_sets", PieceSet.from_dict)
-	_districts = DistrictInfo.list_from(Catalog.read_json("res://data/districts.json"))
+	_content.load_all()
 	campaign.area_name = _area_name(POOL)  # the districts weren't read when it was made
 	journeys.set_areas(_journey_areas())
-	_products = ProductInfo.list_from(Catalog.read_json("res://data/store.json"))
-	_lessons = Lesson.list_from(Catalog.read_json("res://data/tutorial.json"))
 	sounds = SoundBoard.new(MossSounds.build_all, func() -> bool: return preferences.flag("sound"))
 	music = MusicLoop.new(MUSIC, func() -> bool: return preferences.flag("music"), MUSIC_DB)
 	UiFeedback.use(MossFeedback.new(preferences, sounds))
@@ -183,11 +177,7 @@ func _build_services() -> void:
 	if entitlements != null:
 		entitlements.detach()
 	entitlements = Entitlements.new(store, wallet, billing, Entitlements.catalogue_from(Catalog.read_json("res://data/store.json")))
-	campaign = Campaign.new(POOL, _bank, progress, wallet, economy)
-	campaign.gift_box = gift_box
-	campaign.area_lamps = economy.area_lamps
-	campaign.area_name = _area_name(POOL)
-	campaign.journey_turn = journeys.turn
+	campaign = _make_area(POOL, _area_name(POOL))
 	_campaigns = {POOL: campaign}
 	daily = DailyPuzzles.new(store, clock, wallet, economy, _bank, DAILY_POOL, int(Time.get_time_zone_from_system().get("bias", 0)))
 	daily.gift_box = gift_box
@@ -237,13 +227,35 @@ func _ready() -> void:
 		add_child(_server)
 	router.screen_changed.connect(func(screen_name: String) -> void:
 		music.set_level(MUSIC_PUZZLE_DB if screen_name == PUZZLE else MUSIC_DB)
-		account.back_up_if_changed())
+		_back_up_soon())
 	account.restored.connect(_on_restored)
 	# After every sign-in and backup: use a waiting friend code, collect lamps.
 	account.changed.connect(func() -> void:
 		invites.on_account()
 		daily_friends.send_waiting())
 	account.start()
+
+
+## Runs `work` on a worker thread; `await App.run_task(work)` resumes when it
+## is done. The wait lives here (App is never freed), so a task is always
+## waited on even if the screen that asked for it closes meanwhile. `work`
+## must not touch nodes. `urgent` work (a hint the player is waiting for) goes
+## ahead of background work such as growing a Zen puzzle.
+func run_task(work: Callable, urgent := false) -> void:
+	var task := WorkerThreadPool.add_task(work, urgent)
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+
+
+## Backs up after play, at most once a minute: building the snapshot reads
+## and hashes the whole save, too much to do on every screen change.
+func _back_up_soon() -> void:
+	var now := Time.get_ticks_msec()
+	if _last_backup_try >= 0 and now - _last_backup_try < BACKUP_EVERY_MS:
+		return
+	_last_backup_try = now
+	account.back_up_if_changed()
 
 
 func _notification(what: int) -> void:
@@ -283,6 +295,10 @@ func report_text(title: String, text: String) -> void:
 	problem.emit(title, text)
 
 
+func report_ad_failed() -> void:
+	report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment.")
+
+
 ## A purchase that didn't go through. Cancelling it yourself isn't a problem.
 func _on_purchase_failed(_product_id: String, reason: String) -> void:
 	if reason.to_lower().contains("cancel"):
@@ -294,7 +310,7 @@ func _on_purchase_failed(_product_id: String, reason: String) -> void:
 ## still has a level to solve (the Village, then Observatory Hill, then
 ## Lantern Garden). When every area is done, the Village again.
 func main_pool() -> String:
-	for info in _districts:
+	for info in _content.districts:
 		if is_district_open(info) and progress.solved_count(info.pool) < campaign_for(info.pool).level_count():
 			return info.pool
 	return POOL
@@ -303,7 +319,7 @@ func main_pool() -> String:
 ## The areas a journey goes through, in map order.
 func journey_pools() -> PackedStringArray:
 	var pools := PackedStringArray()
-	for info in _districts:
+	for info in _content.districts:
 		if info.pool != "":
 			pools.append(info.pool)
 	return pools
@@ -359,7 +375,7 @@ func _metrics() -> Dictionary:
 		"techniques": techniques.learned_count(),
 		"friends": int(invites.info.get("friends", 0)),
 		"lantern_garden": progress.solved_count("lantern_garden"),
-		"districts": _districts.filter(func(info: DistrictInfo) -> bool: return info.pool != "" and progress.solved_count(info.pool) > 0).size(),
+		"districts": _content.districts.filter(func(info: DistrictInfo) -> bool: return info.pool != "" and progress.solved_count(info.pool) > 0).size(),
 		"outfits": achievements.outfits().size() if achievements != null else 0,
 	}
 
@@ -388,13 +404,12 @@ func _summary() -> Dictionary:
 
 func _pools() -> Array[String]:
 	var pools: Array[String] = [POOL]
-	for info in _districts:
+	for info in _content.districts:
 		if info.pool != "" and not pools.has(info.pool):
 			pools.append(info.pool)
 	return pools
 
 
-## The chosen board theme, else the first that loaded, else the built-in one.
 ## Free themes always; a premium theme once its purchase is owned (a
 ## preference naming one that isn't owned falls back to the default). While
 ## testing, debug builds unlock them all; a release build always needs the
@@ -407,26 +422,13 @@ func can_use_theme(theme: BoardTheme) -> bool:
 
 ## The shelf price of a product ("" when the catalogue doesn't list it).
 func price_of(product_id: String) -> String:
-	for info: ProductInfo in _products:
-		if info.id == product_id:
-			return info.price
-	return ""
+	return _content.price_of(product_id)
 
 
+## The chosen board theme, else the default, else the first that loaded,
+## else the built-in one.
 func board_theme() -> BoardTheme:
-	var wanted := preferences.text("board_theme")
-	for theme: BoardTheme in _board_themes:
-		if theme.name == wanted and can_use_theme(theme):
-			return theme
-	for theme: BoardTheme in _board_themes:
-		if theme.name == Preferences.DEFAULTS["board_theme"]:
-			return theme
-	return _board_themes[0] if not _board_themes.is_empty() else BoardTheme.fallback()
-
-
-## The player chose to start offline this session (no connection): the
-## welcome asks again on the next launch.
-var welcome_later := false
+	return _content.board_theme(preferences.text("board_theme"), can_use_theme)
 
 
 ## First launch (or still a guest): the welcome asks for a username, an avatar
@@ -436,56 +438,46 @@ func needs_welcome() -> bool:
 
 
 func board_themes() -> Array:
-	return _board_themes
+	return _content.board_themes
 
 
-## The themes on the shelf, in order: [{"theme": BoardTheme, "product":
-## ProductInfo or null}]. A free theme has no product; a theme naming a
-## purchase the store doesn't list can't be bought, so it isn't on the shelf.
+## The themes on the shelf, in order (GameContent.theme_shelf).
 func theme_shelf() -> Array:
-	var items := {}
-	for info: ProductInfo in _products:
-		if info.section == "themes":
-			items[info.id] = info
-	var shelf := []
-	for theme: BoardTheme in _board_themes:
-		var product: ProductInfo = items.get(theme.product)
-		if theme.product == "" or product != null:
-			shelf.append({"theme": theme, "product": product})
-	return shelf
+	return _content.theme_shelf()
 
 
 ## The chosen piece family (red pandas by default). Null only if no set loads.
 func piece_set() -> PieceSet:
-	var wanted := preferences.text("piece_set")
-	for pieces: PieceSet in _piece_sets:
-		if pieces.id == wanted:
-			return pieces
-	return _piece_sets[0] if not _piece_sets.is_empty() else null
+	return _content.piece_set(preferences.text("piece_set"))
 
 
 func piece_sets() -> Array:
-	return _piece_sets
+	return _content.piece_sets
 
 
 ## The districts shown on the Village screen, in order.
 func districts() -> Array[DistrictInfo]:
-	return _districts
+	return _content.districts
 
 
+## The Market's products. One marked "soon" (what it grants isn't built yet)
+## shows only in debug builds, so a release never sells something that does
+## nothing.
 func products() -> Array[ProductInfo]:
-	return _products
+	if OS.is_debug_build():
+		return _content.products
+	return _content.products.filter(func(info: ProductInfo) -> bool: return not info.soon)
 
 
 func lessons() -> Array[Lesson]:
-	return _lessons
+	return _content.lessons
 
 
 ## Opens a puzzle, with the tutorial first for a player who hasn't had it.
 func play(params := {}) -> void:
 	if params.is_empty():
 		params = {"pool": main_pool()}
-	if not preferences.flag("tutorial_done") and not _lessons.is_empty():
+	if not preferences.flag("tutorial_done") and not _content.lessons.is_empty():
 		router.go(TUTORIAL, {"then": params})
 	else:
 		router.go(PUZZLE, params)
@@ -544,22 +536,30 @@ func campaign_for(pool: String) -> Campaign:
 	if _campaigns.has(pool):
 		return _campaigns[pool]
 	if pool == WeekendEvent.POOL:
-		var shaped := Campaign.new(pool, _bank, progress, wallet, economy)
-		shaped.gift_box = gift_box
-		shaped.perks = perks
-		_campaigns[pool] = shaped
-		return shaped
-	for info in _districts:
-		if info.pool == pool and pool != "":
-			var made := Campaign.new(pool, _bank, progress, wallet, economy)
-			made.gift_box = gift_box
-			made.perks = perks
-			made.area_lamps = economy.area_lamps
-			made.area_name = info.name
-			made.journey_turn = journeys.turn
-			_campaigns[pool] = made
-			return made
-	return campaign
+		_campaigns[pool] = _make_campaign(pool)
+		return _campaigns[pool]
+	var info := district_of_pool(pool) if pool != "" else null
+	if info == null:
+		return campaign
+	_campaigns[pool] = _make_area(pool, info.name)
+	return _campaigns[pool]
+
+
+func _make_campaign(pool: String) -> Campaign:
+	var made := Campaign.new(pool, _bank, progress, wallet, economy)
+	made.gift_box = gift_box
+	made.perks = perks
+	return made
+
+
+## An area of the journey: finishing it pays lamps, and later journeys turn
+## its boards.
+func _make_area(pool: String, area_name: String) -> Campaign:
+	var made := _make_campaign(pool)
+	made.area_lamps = economy.area_lamps
+	made.area_name = area_name
+	made.journey_turn = journeys.turn
+	return made
 
 
 ## Open when its pool has levels and it is the Village or its building is restored.
@@ -571,14 +571,8 @@ func is_district_open(info: DistrictInfo) -> bool:
 
 ## The district that plays a pool, or null.
 func district_of_pool(pool: String) -> DistrictInfo:
-	for info in _districts:
-		if info.pool == pool:
-			return info
-	return null
+	return _content.district_of_pool(pool)
 
 
 func find_district(id: String) -> DistrictInfo:
-	for info in _districts:
-		if info.id == id:
-			return info
-	return null
+	return _content.find_district(id)

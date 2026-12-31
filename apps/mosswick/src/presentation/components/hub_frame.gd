@@ -13,21 +13,25 @@ var _invites: Invites
 var _achievements: Achievements
 var _column: VBoxContainer
 var _header_pad: MarginContainer
+var _body_pad: MarginContainer
+var _nav_pad: MarginContainer
+
+
+var _tab := ""
 
 
 ## `tab` is the lit tab, or "" for a screen without the nav bar. `kicker`
 ## puts the title in a pill under a small word (see AppHeader).
 func _init(title: String, tab: String, with_back := false, kicker := "") -> void:
+	_tab = tab
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		add_theme_constant_override("margin_" + side, int(Palette.GUTTER))
 	add_theme_constant_override("margin_top", 28)
 	add_theme_constant_override("margin_bottom", 28)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 22)
 	add_child(column)
 	_column = column
-	_header_pad = MarginContainer.new()
+	_header_pad = _gutters()
 	column.add_child(_header_pad)
 	header = AppHeader.new(title, with_back, kicker)
 	header.settings_pressed.connect(_open_settings)
@@ -41,18 +45,31 @@ func _init(title: String, tab: String, with_back := false, kicker := "") -> void
 	body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 26)
-	scroll.add_child(body)
+	# The gutters are inside the scroller, so it never cuts a card's soft shadow.
+	_body_pad = _gutters()
+	_body_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(_body_pad)
+	_body_pad.add_child(body)
 	if tab != "":
 		nav = MainNav.new(tab)
-		column.add_child(nav)
+		_nav_pad = _gutters()
+		_nav_pad.add_child(nav)
+		column.add_child(_nav_pad)
+
+
+func _gutters() -> MarginContainer:
+	var pad := MarginContainer.new()
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, int(Palette.GUTTER))
+	return pad
 
 
 ## Lets the body run to the screen's edges (a full-width map); the header
 ## keeps its gutters. Body parts that need gutters bring their own.
 func bleed() -> void:
 	for side in ["left", "right"]:
-		add_theme_constant_override("margin_" + side, 0)
-		_header_pad.add_theme_constant_override("margin_" + side, int(Palette.GUTTER))
+		_body_pad.add_theme_constant_override("margin_" + side, 0)
 	add_theme_constant_override("margin_bottom", 18)
 	_column.add_theme_constant_override("separation", 0)
 	_header_pad.add_theme_constant_override("margin_bottom", 16)
@@ -64,7 +81,8 @@ func band_header(color: Color) -> void:
 	add_theme_constant_override("margin_top", 0)
 	_header_pad.add_theme_constant_override("margin_top", 28)
 	_header_pad.draw.connect(func() -> void:
-		_header_pad.draw_rect(Rect2(Vector2(-200, -400), _header_pad.size + Vector2(400, 400)), color))
+		var side := get_viewport_rect().size.x  # past both edges of any window
+		_header_pad.draw_rect(Rect2(Vector2(-side, -400), _header_pad.size + Vector2(side * 2.0, 400)), color))
 	_header_pad.queue_redraw()
 
 
@@ -72,7 +90,7 @@ func band_header(color: Color) -> void:
 func add_footer(part: Control) -> void:
 	_column.add_child(part)
 	if nav != null:
-		_column.move_child(nav, -1)
+		_column.move_child(_nav_pad, -1)
 
 
 ## Rises the header, each body part and the nav in, one after another.
@@ -139,7 +157,7 @@ func _show_news() -> void:
 		var panel := AchievementPanel.new(unlocked)
 		panel.done.connect(close_sheet)
 		panel.outfit_pressed.connect(func() -> void: App.router.go(App.JOURNAL))
-		panel.cabinet_pressed.connect(func() -> void: App.router.go(App.TROPHIES))
+		panel.cabinet_pressed.connect(func() -> void: App.router.go(App.TROPHIES, {"back": _tab if _tab != "" else App.JOURNAL}))
 		_open(panel)
 
 
@@ -158,11 +176,13 @@ func _open_week_gift() -> void:
 		panel.show_collected(claimed, App.ad_rewards.can_double_gift(claimed)))
 	panel.double_pressed.connect(func() -> void:
 		var extra: int = await App.ad_rewards.watch_to_double_gift(claimed)
+		if not is_instance_valid(panel):
+			return  # closed during the ad; the reward is already paid
 		if extra > 0:
 			panel.show_doubled(claimed, extra)
 		else:
 			panel.ad_failed()
-			App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
+			App.report_ad_failed())
 	panel.done.connect(close_sheet)
 	_open(panel)
 	_sheet.closed.connect(_show_news.call_deferred)

@@ -39,6 +39,13 @@ func test_kit_knows_no_app_and_no_rules() -> void:
 			_forbid_names(path, code, names)
 
 
+## The router's back() calls the screen's go_back(); a screen calling it back
+## from there recurses until the app crashes. Screens name where Back goes.
+func test_screens_never_call_router_back() -> void:
+	for path in _scripts("presentation/screens") + _scripts("presentation/components"):
+		_forbid(path, _code(path), ["router\\.back\\(\\)"])
+
+
 # ---------- helpers ----------
 
 func _forbid(path: String, code: String, patterns: Array) -> void:

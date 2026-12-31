@@ -110,6 +110,27 @@ func test_an_unchanged_save_is_not_uploaded_again() -> void:
 	expect_eq(gateway.uploads, before)
 
 
+func test_a_quiet_backup_never_replaces_more_progress_with_less() -> void:
+	var gateway := FakeGateway.new()
+	var store := MemoryStore.new()
+	_local = {"solved": 12, "acorns": 40}
+	var account := _account(gateway, store)
+	await account.create_account("keeper@example.com", "Maple")
+	var before := gateway.uploads
+	# The save on this phone was damaged or reset: the cloud keeps 12 solves.
+	store.save_dict("progress", {})
+	_local = {"solved": 0, "acorns": 0}
+	await account.back_up_if_changed()
+	expect_eq(gateway.uploads, before, "a quiet backup keeps the bigger cloud save")
+	expect_eq(int(gateway.cloud.summary.solved), 12)
+	var reply: NetReply = await account.back_up(true)
+	expect_true(reply.ok(), "Back up now still can")
+	_local = {"solved": 3, "acorns": 0}
+	store.save_dict("progress", {"village": [1]})
+	await account.back_up_if_changed()
+	expect_eq(int(gateway.cloud.summary.solved), 3, "after that, play backs up again")
+
+
 func test_signing_in_on_a_fresh_phone_brings_the_village_back() -> void:
 	var gateway := FakeGateway.new()
 	gateway.cloud = {"summary": {"solved": 12, "acorns": 300}, "keys": {"progress": {"village": [1]}, "wallet": {"acorns": 300}}}

@@ -3,8 +3,8 @@ extends RefCounted
 ## What real-money purchases give (spec §8): a lamp pack adds lamps; an
 ## unlock (a premium board theme) is owned for good. It listens to the
 ## Billing port, so only a purchase the store confirmed grants anything.
-## The catalogue comes from data/store.json: {id: {"lamps": n} or
-## {"unlock": true}}; anything not listed grants nothing.
+## The catalogue comes from data/store.json: {id: {"lamps": n, "unlock": true}}
+## (either or both); anything not listed grants nothing.
 
 signal changed
 
@@ -57,7 +57,7 @@ func _on_purchased(product_id: String) -> void:
 	changed.emit()
 
 
-## {id: {"lamps": n} | {"unlock": true}} from store.json's products,
+## {id: {"lamps": n, "unlock": true}} (either or both) from store.json's products,
 ## range-checked.
 static func catalogue_from(data: Dictionary) -> Dictionary:
 	var out := {}
@@ -70,9 +70,12 @@ static func catalogue_from(data: Dictionary) -> Dictionary:
 		var id := SafeRead.text(entry, "id", "", 40)
 		if not id.is_valid_identifier():
 			continue
+		var grant := {}
 		var lamps := SafeRead.int_in(entry, "lamps", 0, 0, 1000)
 		if lamps > 0:
-			out[id] = {"lamps": lamps}
-		elif SafeRead.bool_of(entry, "unlock", false):
-			out[id] = {"unlock": true}
+			grant["lamps"] = lamps
+		if SafeRead.bool_of(entry, "unlock", false):
+			grant["unlock"] = true
+		if not grant.is_empty():
+			out[id] = grant
 	return out

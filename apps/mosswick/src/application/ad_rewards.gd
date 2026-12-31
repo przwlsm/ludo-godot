@@ -100,7 +100,8 @@ func watch_to_double_gift(gift: Dictionary) -> int:
 
 func _roll_day() -> void:
 	var today := clampi(_clock.now_unix() / SECONDS_PER_DAY, 0, MAX_DAY)
-	if today != _state.day:
+	# Only a later day resets the caps: setting the date back keeps them used.
+	if today > _state.day:
 		_state = {"day": today, "lamps": 0, "doubles": 0}
 
 

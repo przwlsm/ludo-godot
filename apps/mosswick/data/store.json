@@ -7,7 +7,9 @@
       "detail": "Remove Ads, 30 hint lamps and an exclusive village decoration set.",
       "price": "$4.99",
       "badge": "Best value",
-      "unlock": true
+      "unlock": true,
+      "lamps": 30,
+      "soon": true
     },
     {
       "id": "remove_ads",
@@ -15,7 +17,8 @@
       "title": "Barnaby's Quiet Grove",
       "detail": "No ads between puzzles. Rewarded tales stay optional.",
       "price": "$2.99",
-      "unlock": true
+      "unlock": true,
+      "soon": true
     },
     {
       "id": "lamps_10",
@@ -48,7 +51,8 @@
       "title": "Autumn Glade",
       "detail": "Warm harvest leaves and pumpkin styles for the village.",
       "price": "$1.99",
-      "unlock": true
+      "unlock": true,
+      "soon": true
     },
     {
       "id": "winter_frost",
@@ -56,7 +60,8 @@
       "title": "Winter Frost",
       "detail": "Snow-dusted roofs and chimney smoke.",
       "price": "$1.99",
-      "unlock": true
+      "unlock": true,
+      "soon": true
     }
   ]
 }

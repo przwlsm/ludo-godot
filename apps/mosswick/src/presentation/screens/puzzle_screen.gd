@@ -1,23 +1,12 @@
 extends Control
 ## The Puzzle screen (spec §10). Layout and wiring only: taps go to the
-## PuzzleSession, its signals go to the board, hints come from App.hints and
-## the result from the district's campaign, or App.daily for the daily puzzle.
-## A friend's challenge plays any level for the race alone: no acorns, no
-## progress. A Zen Garden puzzle (grown on the phone) pays nothing either.
-## Lantern Garden levels start with stepping stones. The clock runs only
-## while the puzzle is on screen.
+## PuzzleSession, its signals go to the board, and hints come from App.hints.
+## What is being played (a level, the daily, a weekend shape, a friend's
+## challenge, a Zen puzzle) is the PuzzleMode's business: it names the puzzle,
+## records the solve and builds the result. The clock runs only while the
+## puzzle is on screen.
 
-const BAND_NAMES := ["", "Easy", "Medium", "Hard", "Expert"]
-const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-var _level := 0
-
-var _pool := App.POOL
-## A Weekend Garden puzzle (a shaped board from WeekendEvent.POOL).
-var _weekend := false
-var _campaign: Campaign
-var _daily := false
-var _day := -1
+var _mode: PuzzleMode
 var _puzzle: Puzzle
 var _session: PuzzleSession
 var _board: BoardView
@@ -33,67 +22,17 @@ var _hint_card: HintCard
 var _active_hint: Hint
 var _hint_busy := false
 var _sheet: Sheet
-var _challenge: Challenge
 var _seconds := 0.0
-var _zen: Puzzle
-var _zen_size := 7
-var _zen_band := 1
-var _gift := 0
-## The building this solve restored (its chapter's last puzzle), or null.
-var _restored_by_solve: Building
 
 
 func setup(params: Dictionary) -> void:
-	var gift: Variant = params.get("gift", 0)
-	_gift = gift if gift is int else 0
-	var zen: Variant = params.get("zen")
-	if zen is Puzzle:
-		_zen = zen
-		_zen_size = zen.size
-		_zen_band = clampi(int(params.get("band", zen.band)), 1, 3)
-		return
-	var challenge: Variant = params.get("challenge")
-	if challenge is Challenge and App.challenge_puzzle(challenge) != null:
-		_challenge = challenge
-		_daily = challenge.is_daily()
-		_day = challenge.level if _daily else -1
-		if not _daily:
-			_pool = challenge.pool
-			_campaign = App.campaign_for(_pool)
-			_level = challenge.level
-		return
-	if params.get("daily") == true:
-		_daily = true
-		_day = App.daily.today()
-		return
-	if params.get("weekend") == true and App.weekend.has_puzzles():
-		_weekend = true
-		_pool = WeekendEvent.POOL
-		_campaign = App.campaign_for(_pool)
-		var asked: Variant = params.get("level", -1)
-		var allowed := App.weekend.levels()
-		# Only this weekend's puzzles; anything else opens the first unsolved.
-		_level = asked if asked is int and allowed.has(asked) else maxi(App.weekend.next_level(), allowed[0])
-		return
-	var pool: Variant = params.get("pool", App.POOL)
-	var info := App.district_of_pool(pool) if pool is String else null
-	# Only an open district plays; anything else falls back to the Village.
-	_pool = info.pool if App.is_district_open(info) else App.POOL
-	_campaign = App.campaign_for(_pool)
-	var wanted: Variant = params.get("level", -1)
-	var count := _campaign.level_count()
-	_level = clampi(wanted, 0, maxi(0, count - 1)) if wanted is int and wanted >= 0 else _campaign.current_level()
+	_mode = PuzzleModes.from_params(params)
+	_puzzle = _mode.puzzle
 
 
 func _ready() -> void:
-	if _campaign == null:
-		_campaign = App.campaign
-	if _zen != null:
-		_puzzle = _zen
-	elif _challenge != null:
-		_puzzle = App.challenge_puzzle(_challenge)
-	else:
-		_puzzle = App.daily.puzzle_for(_day) if _daily else _campaign.puzzle(_level)
+	if _mode == null:
+		setup({})
 	var night := App.board_theme().is_night()
 	if night:
 		add_child(Scenes.for_theme(App.board_theme()))  # the living backdrop, behind everything
@@ -107,7 +46,7 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 26)
 	page.add_child(column)
-	_top = TopBar.new(_title(), _subtitle())
+	_top = TopBar.new(_mode.title(), _subtitle())
 	_top.back_pressed.connect(go_back)
 	_top.lamps_pressed.connect(_show_out_of_lamps)
 	_top.settings_pressed.connect(_show_settings)
@@ -154,29 +93,18 @@ func _exit_tree() -> void:
 		App.preferences.changed.disconnect(_on_preference)
 
 
-## Android back: close what is open, else return to the Village.
+## Android back: close what is open, else leave to where the puzzle was opened from.
 func go_back() -> void:
 	if _sheet != null and is_instance_valid(_sheet):
 		_sheet.dismiss()
 	elif _hint_card != null:
 		_close_hint()
 	else:
-		if _zen != null:
-			App.router.go(App.ZEN)
-		elif _challenge != null:
-			App.router.go(App.FRIENDS)
-		elif _daily:
-			App.router.go(App.DAILY)
-		elif _weekend:
-			App.router.go(App.VILLAGE)
-		elif _pool != App.POOL:
-			App.router.go(App.DISTRICT, {"district": App.district_of_pool(_pool).id})
-		else:
-			App.router.go(App.VILLAGE)
+		_mode.leave()
 
 
 func _start_session() -> void:
-	var stones := PackedInt32Array() if _daily or _zen != null else App.stones_for(_pool, _level)
+	var stones := _mode.stones()
 	if stones.is_empty():
 		_session = PuzzleSession.new(_puzzle)
 	else:
@@ -189,8 +117,7 @@ func _start_session() -> void:
 	_session.changed.connect(_on_changed)
 	_session.conflicts_changed.connect(_on_conflicts)
 	_session.solved.connect(_on_solved)
-	var district := App.district_of_pool(_pool)
-	_board.setup(_puzzle, App.board_theme(), App.piece_set(), App.outfit_for(district.id if district != null and not _daily and _zen == null else "village"))
+	_board.setup(_puzzle, App.board_theme(), App.piece_set(), App.outfit_for(_mode.district_id()))
 	if not stones.is_empty():
 		_board.is_stone = _session.is_locked
 		_board.feedback = false  # the stones are there from the start, not laid
@@ -203,16 +130,8 @@ func _start_session() -> void:
 	_board.cell_painted.connect(_session.paint)
 	_board.stroke_finished.connect(_session.end_stroke)
 	_refresh_tools()
-	_status.text = "Tap a tile: leaf, then %s. Drag to lay leaves." % App.piece_set().noun
-	if _challenge != null:
-		_status.text = "Your friend solved this in %s. Can you beat it?" % Challenge.time_text(_challenge.seconds)
-	elif not stones.is_empty():
-		_status.text = "Stepping stones: no %s can sit on a stone." % App.piece_set().noun
-		App.preferences.set_value("stones_seen", true)
-	elif _zen != null:
-		_status.text = "A fresh puzzle, grown just now. No clock, no rush."
-	elif _gift > 0:
-		_status.text = "Barnaby's welcome gift: %d acorns for the village!" % _gift
+	var opening := _mode.opening()
+	_status.text = opening if opening != "" else "Tap a tile: leaf, then %s. Drag to lay leaves." % App.piece_set().noun
 
 
 func _process(delta: float) -> void:
@@ -283,114 +202,10 @@ func _on_solved(perfect: bool) -> void:
 	_status.text = ""
 	_board.celebrate()
 	UiFeedback.win()
-	var taken := maxi(1, roundi(_seconds))
-	if _zen != null:
-		App.achievements.bump("zen")
-		await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
-		if is_inside_tree():
-			_show_zen_result(taken, perfect)
-		return
-	if _challenge != null:
-		await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
-		if is_inside_tree():
-			_show_challenge_result(taken)
-		return
-	var restored_before := App.restoration.restored_count()
-	var report := App.daily.complete(_day, perfect) if _daily else _campaign.complete(_level, perfect, taken)
-	App.note_solve(taken, _session.puzzle, _daily)
-	_restored_by_solve = App.restoration.buildings[restored_before] if App.restoration.restored_count() > restored_before else null
-	if _daily:
-		App.daily_friends.post(_day, taken)
+	_mode.record(perfect, maxi(1, roundi(_seconds)))
 	await get_tree().create_timer(1.2 if not UiFeedback.reduced_motion() else 0.1).timeout
-	if not is_inside_tree():
-		return
-	var panel: SolvedPanel
-	if _daily:
-		var daily_note := _subtitle()
-		if report.streak_lamps > 0:
-			daily_note = "%d-day streak! +%d hint lamp%s" % [report.streak_days, report.streak_lamps, "" if report.streak_lamps == 1 else "s"]
-			UiFeedback.win()
-		panel = SolvedPanel.new(report, perfect, "Daily cleared!", daily_note, "CALENDAR")
-		panel.next_pressed.connect(func() -> void: App.router.go(App.DAILY))
-	elif _weekend:
-		var next_level := App.weekend.next_level()
-		panel = SolvedPanel.new(report, perfect, "Weekend puzzle solved!", _subtitle(), "NEXT SHAPE" if next_level >= 0 else "BONUS")
-		panel.hide_share()
-		panel.next_pressed.connect(func() -> void:
-			if next_level >= 0:
-				App.router.go(App.PUZZLE, {"weekend": true, "level": next_level})
-			else:
-				App.router.go(App.VILLAGE))
-	elif report.area_done != "":
-		# The whole area is done: celebrate it and point to the next one.
-		var next_pool := App.main_pool()
-		var next_info := App.district_of_pool(next_pool)
-		var moves_on := next_pool != _pool and next_info != null and not App.journeys.all_solved()
-		var finale := App.journeys.can_finish()
-		panel = SolvedPanel.new(report, perfect, "%s complete!" % report.area_done, _area_note(report, next_info if moves_on else null), "SEE YOUR BADGE" if finale else (("NEXT: %s" % next_info.name.to_upper()) if moves_on else ""))
-		panel.next_pressed.connect(func() -> void:
-			if finale:
-				App.router.go(App.JOURNEY)
-			else:
-				App.router.go(App.DISTRICT, {"district": next_info.id}))
-		UiFeedback.win()
-	else:
-		var has_next := not _campaign.is_last(_level)
-		panel = SolvedPanel.new(report, perfect, "Level %d cleared!" % (_level + 1), _subtitle(), "NEXT LEVEL" if has_next else "")
-		panel.next_pressed.connect(func() -> void: App.router.go(App.PUZZLE, {"level": _level + 1, "pool": _pool}))
-	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
-	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
-	var goals := NextGoals.new(_village_goal(), report, App.ad_rewards.can_double_gift(report.gift))
-	goals.double_gift_pressed.connect(func() -> void:
-		var extra: int = await App.ad_rewards.watch_to_double_gift(report.gift)
-		if extra > 0:
-			goals.gift_doubled(extra)
-		else:
-			goals.gift_ad_failed()
-			App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
-	panel.add_extra(goals)
-	if App.ad_rewards.can_double(report):
-		panel.offer_double()
-		panel.double_pressed.connect(func() -> void:
-			var extra: int = await App.ad_rewards.watch_to_double(report)
-			if extra > 0:
-				panel.show_doubled(extra)
-			else:
-				panel.double_failed()
-				App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
-	_open_sheet(panel, false)
-
-
-## The building this solve worked on: the one it just restored, or the one
-## whose moss the Village puzzles are clearing now.
-func _village_goal() -> Dictionary:
-	if _restored_by_solve != null:
-		return {"name": _restored_by_solve.name, "solved": Restoration.PUZZLES_EACH, "needed": Restoration.PUZZLES_EACH, "restored": true}
-	return App.restoration.goal()
-
-
-func _show_zen_result(taken: int, perfect: bool) -> void:
-	var panel := SolvedPanel.new(SolveReport.new(0, 0, false), perfect, "Zen puzzle solved!", _subtitle(), "ANOTHER")
-	panel.calm()
-	panel.say("Solved in %s. Breathe, then grow another." % Challenge.time_text(taken))
-	panel.next_pressed.connect(func() -> void: App.router.go(App.ZEN, {"auto": true, "size": _zen_size, "band": _zen_band}))
-	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
-	_open_sheet(panel, false)
-
-
-func _show_challenge_result(taken: int) -> void:
-	if taken <= _challenge.seconds:
-		App.achievements.bump("challenge_wins")
-	var panel := ChallengePanel.new(taken, _challenge.seconds)
-	panel.home_pressed.connect(func() -> void: App.router.go(App.VILLAGE))
-	panel.share_pressed.connect(func() -> void: panel.say(_send_challenge(taken)))
-	_open_sheet(panel, false)
-
-
-## Shares this puzzle and the time to beat. Returns what to tell the player.
-func _send_challenge(taken: int) -> String:
-	var challenge := Challenge.new(Challenge.DAILY if _daily else _pool, _day if _daily else _level, taken, App.invites.my_code())
-	return ShareCopy.send(ShareCopy.challenge(challenge, _place()))
+	if is_inside_tree():
+		_open_sheet(_mode.result(), false)
 
 
 # ---------- hints ----------
@@ -410,12 +225,10 @@ func _ask_hint() -> void:
 	var found := []
 	# Capture the service here: the worker must not touch nodes (App is one).
 	var service: HintService = App.hints
-	var task := WorkerThreadPool.add_task(func() -> void: found.append(service.peek(asked_for)))
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	await App.run_task(func() -> void: found.append(service.peek(asked_for)), true)
 	_hint_busy = false
-	if not is_inside_tree():
+	# A screen fading out is still in the tree: only the current one charges.
+	if not is_inside_tree() or App.router.current() != self:
 		return
 	_refresh_tools()
 	var hint: Hint = found[0] if not found.is_empty() else null
@@ -483,17 +296,22 @@ func _slide_in(control: Control) -> void:
 
 func _show_out_of_lamps() -> void:
 	var panel := OutOfLamps.new(App.wallet.lamps, App.economy.lamps_per_ad if App.ad_rewards.can_give_lamp() else 0)
-	panel.done.connect(func() -> void: _sheet.dismiss())
+	panel.done.connect(func() -> void:
+		if _sheet != null and is_instance_valid(_sheet):
+			_sheet.dismiss())
 	panel.ad_pressed.connect(func() -> void:
 		var given: int = await App.ad_rewards.watch_for_lamp()
+		if not is_instance_valid(panel) or not is_inside_tree():
+			return  # closed during the ad; the lamp is already paid
 		if given > 0:
-			_sheet.dismiss()
+			if _sheet != null and is_instance_valid(_sheet):
+				_sheet.dismiss()
 			_refresh_tools()
 			_status.text = "+%d lamp! Tap the lamp for your hint." % given
 			UiFeedback.reward()
 		else:
 			panel.ad_failed()
-			App.report_text("The video didn't play", "Nothing was used up. Check your connection and try again in a moment."))
+			App.report_ad_failed())
 	panel.market_pressed.connect(func() -> void: App.router.go(App.MARKET))
 	panel.friends_pressed.connect(func() -> void: App.router.go(App.FRIENDS))
 	_open_sheet(panel, true)
@@ -544,48 +362,5 @@ func _on_preference(key: String) -> void:
 			_session.auto_mark = App.preferences.flag("auto_mark")
 
 
-func _title() -> String:
-	if _zen != null:
-		return "Zen Garden"
-	if _challenge != null:
-		return "Challenge"
-	if _weekend:
-		return "Weekend Garden"
-	return "Daily puzzle" if _daily else "Level %d" % (_level + 1)
-
-
-func _place() -> String:
-	if _weekend:
-		return "the Weekend Garden"
-	var district := App.district_of_pool(_pool)
-	return district.name if district != null else "Mosswick Village"
-
-
 func _subtitle() -> String:
-	if _puzzle == null:
-		return ""
-	var grid := "%d×%d · %s" % [_puzzle.size, _puzzle.size, BAND_NAMES[clampi(_puzzle.band, 0, 4)]]
-	if _puzzle.k > 1:
-		grid += " · %d each" % _puzzle.k
-	if _challenge != null:
-		return "Beat %s · %s" % [Challenge.time_text(_challenge.seconds), grid]
-	if _zen != null:
-		return grid
-	if _daily:
-		var date := DailyPuzzles.date_of(_day)
-		return "%s %d · %s" % [MONTHS[date.month - 1], date.day, grid]
-	if _weekend:
-		var shape := App.weekend.shape()
-		return "%s · %d of %d · %s" % [shape.name if shape != null else "Shaped", App.weekend.levels().find(_level) + 1, WeekendEvent.PER_WEEKEND, grid]
-	var district := App.district_of_pool(_pool)
-	var place := district.name.trim_prefix("Mosswick ") if district != null else "Village"
-	return "%s · Ch. %d · %s" % [place, _campaign.chapter_of(_level), grid]
-
-
-
-## Under an area's "complete!": the lamps it paid and where to go next.
-func _area_note(report: SolveReport, next_info: DistrictInfo) -> String:
-	var paid := "+%d hint lamps for finishing it" % report.area_lamps if report.area_lamps > 0 else "Every level solved"
-	if App.journeys.can_finish():
-		return "%s. That's every area: your journey is complete!" % paid
-	return "%s. Next: %s is open!" % [paid, next_info.name] if next_info != null else "%s. You've finished every area!" % paid
+	return _mode.subtitle()

@@ -42,8 +42,7 @@ func _init(title: String, solved: int, total: int, gift: String, can_previous: b
 	top.add_theme_constant_override("separation", 6)
 	column.add_child(top)
 	top.add_child(_arrow("back", "Previous chapter", can_previous, previous))
-	var heading := UiTheme.label(title, Fonts.BODY + 2 if title.length() > 22 else Fonts.BODY + 4, TEXT, true, 700)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var heading := FitLabel.new(title, Fonts.BODY + 4, TEXT)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.outline(heading, Color(PLANK_DARK, 0.6), 4)
 	top.add_child(heading)

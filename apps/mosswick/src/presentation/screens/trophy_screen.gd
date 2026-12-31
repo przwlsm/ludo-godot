@@ -13,6 +13,14 @@ var _grid: VBoxContainer
 var _category := 0
 var _tier := 0
 var _sheet: Sheet
+## Where Back goes (the screen that opened the cabinet).
+var _back_to := App.JOURNAL
+
+
+func setup(params: Dictionary) -> void:
+	var back: Variant = params.get("back", "")
+	if back is String and App.SCREENS.has(back) and back != App.TROPHIES:
+		_back_to = back
 
 
 func _ready() -> void:
@@ -59,7 +67,7 @@ func go_back() -> void:
 	if _sheet != null and is_instance_valid(_sheet):
 		_sheet.dismiss()
 	elif not _frame.close_sheet():
-		App.router.back()
+		App.router.go(_back_to)
 
 
 ## The badges that pass the tab and the pill: two to a row, a wide one on

@@ -3,7 +3,7 @@ extends Control
 ## haze, a hanging lantern over the Mosswick wordmark, one line of story and
 ## "Tap to begin". A tap anywhere opens the Village.
 
-const STORY := "The kettle is humming, and the cobblestones wake.\nPiece together the secret overgrown gardens."
+const STORY := "The kettle is humming, and the cobblestones wake. Piece together the secret overgrown gardens."
 
 var _leaving := false
 
@@ -14,9 +14,10 @@ func _ready() -> void:
 	var backdrop := Backdrop.new(RoundedPicture.load_texture(App.TITLE_ART), [
 		[0.0, Color(Palette.PAGE, 0.92)],
 		[0.38, Color(Palette.PAGE, 0.72)],
-		[0.62, Color(Palette.PAGE, 0.18)],
-		[0.84, Color(Palette.PAGE, 0.25)],
-		[1.0, Color(Palette.PAGE, 0.85)],
+		[0.6, Color(Palette.PAGE, 0.18)],
+		[0.7, Color(Palette.PAGE, 0.25)],
+		[0.82, Color(Palette.PAGE, 0.84)],  # the small print under the button
+		[1.0, Color(Palette.PAGE, 0.94)],
 	])
 	add_child(backdrop)
 	backdrop.breathe()

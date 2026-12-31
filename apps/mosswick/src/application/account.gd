@@ -62,7 +62,7 @@ func _init(gateway: AccountGateway, store: KeyValueStore, clock: Clock, keys: Pa
 	var saved := store.load_dict(PROFILE_KEY)
 	_profile = {"name": clean_name(SafeRead.text(saved, "name", "", 64)), "avatar": SafeRead.one_of(saved, "avatar", AVATARS, AVATARS[0]), "title": SafeRead.one_of(saved, "title", [""] + TITLES.keys(), "")}
 	var state := store.load_dict(STATE_KEY)
-	_state = {"last_backup": SafeRead.int_in(state, "last_backup", 0, 0, 1 << 40), "last_hash": SafeRead.text(state, "last_hash", "", 64), "verified": SafeRead.bool_of(state, "verified", false)}
+	_state = {"last_backup": SafeRead.int_in(state, "last_backup", 0, 0, 1 << 40), "last_hash": SafeRead.text(state, "last_hash", "", 64), "verified": SafeRead.bool_of(state, "verified", false), "last_solved": SafeRead.int_in(state, "last_solved", 0, 0, 100000)}
 	# A method, not a lambda: a lambda would hold this object and leak the pair.
 	_gateway.user_changed.connect(_on_user_changed)
 
@@ -228,7 +228,7 @@ func delete_account() -> NetReply:
 	var reply := await _gateway.delete_account()
 	busy = false
 	if reply.ok():
-		_state = {"last_backup": 0, "last_hash": "", "verified": false}
+		_state = {"last_backup": 0, "last_hash": "", "verified": false, "last_solved": 0}
 		_store.save_dict(STATE_KEY, _state)
 		pending = {}
 	changed.emit()
@@ -306,14 +306,19 @@ func back_up(force := false) -> NetReply:
 	if reply.ok():
 		_state.last_backup = _clock.now_unix()
 		_state.last_hash = digest
+		_state.last_solved = _solved_in(save)
 		_store.save_dict(STATE_KEY, _state)
 		changed.emit()
 	return reply
 
 
 ## A quiet backup after play (screen changes, the app going to the background).
+## It never replaces the cloud copy with a save that has fewer solved puzzles
+## (a damaged or reset save on this phone); only "Back up now" can do that.
 func back_up_if_changed() -> void:
 	if busy or not signed_in() or not pending.is_empty():
+		return
+	if int(_summary.call().get("solved", 0)) < int(_state.get("last_solved", 0)):
 		return
 	busy = true
 	await back_up()
@@ -331,6 +336,7 @@ func _restore(save: Dictionary) -> NetReply:
 			_store.save_dict(key, value)
 	_state.last_backup = _clock.now_unix()
 	_state.last_hash = JSON.stringify(keys).sha256_text()
+	_state.last_solved = _solved_in(save)
 	_store.save_dict(STATE_KEY, _state)
 	restored.emit()
 	return NetReply.success({"restored": true})
@@ -413,3 +419,9 @@ static func hidden_char(code: int) -> bool:
 	return code < 32 or (code >= 0x7F and code <= 0x9F) or code == 0xAD \
 		or (code >= 0x200B and code <= 0x200F) or (code >= 0x2028 and code <= 0x202E) \
 		or (code >= 0x2060 and code <= 0x206F) or code == 0xFEFF
+
+
+## The solved count a snapshot's summary reports (0 when it has none).
+static func _solved_in(save: Dictionary) -> int:
+	var summary: Variant = save.get("summary")
+	return SafeRead.int_in(summary, "solved", 0, 0, 100000) if summary is Dictionary else 0

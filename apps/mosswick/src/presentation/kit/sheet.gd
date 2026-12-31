@@ -1,6 +1,6 @@
 class_name Sheet
 extends Control
-## A modal layer: the screen dims and the content rises from the bottom with a
+## A modal layer: the whole window dims and the content rises from the bottom with a
 ## spring. Tapping the dim area closes it when `dismissable`. Frees itself.
 
 signal closed
@@ -32,6 +32,8 @@ func _init(content: Control, p_dismissable := true) -> void:
 
 
 func _ready() -> void:
+	Bleed.to_window(_scrim)
+	get_viewport().size_changed.connect(_settle)
 	UiFeedback.play("sheet", -12.0)
 	if UiFeedback.reduced_motion():
 		return
@@ -43,6 +45,18 @@ func _ready() -> void:
 	var rest := _holder.position.y
 	_holder.position.y = rest + _holder.size.y + 80.0
 	create_tween().tween_property(_holder, "position:y", rest, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The window changed (unfolded, split screen): once the content has refitted,
+## the sheet takes its new height and sits on the bottom edge again.
+func _settle() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _closing or not is_inside_tree():
+		return
+	_holder.reset_size()
+	_holder.size.x = size.x
+	_holder.position = Vector2(0.0, size.y - _holder.size.y)
 
 
 func dismiss() -> void:

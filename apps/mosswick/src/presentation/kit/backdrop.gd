@@ -30,22 +30,7 @@ func _init(picture: Texture2D, stops: Array) -> void:
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_bleed)
-	_bleed.call_deferred()
-
-
-## Screens sit inside the phone's safe area; the painting reaches past it to
-## every screen edge, under the status bar and the navigation bar.
-func _bleed() -> void:
-	var holder := get_parent_control()
-	if holder == null or not is_inside_tree():
-		return
-	var screen := get_viewport_rect().size
-	var at := holder.get_global_rect()
-	offset_left = -at.position.x
-	offset_top = -at.position.y
-	offset_right = screen.x - at.end.x
-	offset_bottom = screen.y - at.end.y
+	Bleed.to_window(self)
 
 
 ## A very slow drift and zoom, so the painting feels alive.

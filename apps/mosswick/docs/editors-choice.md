@@ -37,7 +37,7 @@ fair, and loved by players. Then nominate.
 | Depth | Village restoration, district maps, daily puzzle and streak; Observatory Hill and Lantern Garden open when their buildings are restored (150 levels each) | `Restoration`, `App.campaign_for`, `data/puzzles/` |
 | First session | Tutorial: three tiny puzzles, one rule each, on the real board, skippable and replayable from Settings. How to play guide on the first puzzle, again on the first two-per-row puzzle, and from the Help button | `tutorial_screen.gd`, `data/tutorial.json`, `HowToPlay` |
 | Sound | Original synthesised effects (taps, leaves, pandas, rule breaks, hints, the solve) and an original calm music loop; Sound and Music toggles | `MossSounds`, `tools/render_music.gd`, godot-kit `Synth` |
-| Large screens | Screens cap at 860 design px and centre on tablets and unfolded foldables; the board's tiles are capped | `main.gd`, `BoardView.MAX_CELL` |
+| Large screens | Screens cap at 860 design px and centre on tablets and unfolded foldables; the board's tiles are capped | `main.gd`, `Bleed`, `BoardView.MAX_CELL`; check every shape with `tools/capture_sizes.tscn` |
 | Puzzles | Two pieces per row, column and region (K = 2) on 10×10 for late Observatory chapters | `PuzzleGenerator` |
 
 ### Still to build (in priority order)

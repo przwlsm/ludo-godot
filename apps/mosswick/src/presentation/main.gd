@@ -23,7 +23,9 @@ func _ready() -> void:
 	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(glow)
-	add_child(AmbientMotes.new(get_viewport_rect().size))
+	var motes := AmbientMotes.new(get_viewport_rect().size)
+	add_child(motes)
+	get_viewport().size_changed.connect(func() -> void: motes.cover(get_viewport_rect().size))
 	_host = Control.new()
 	_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_host)

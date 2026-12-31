@@ -63,7 +63,26 @@ func test_the_catalogue_is_read_from_store_data() -> void:
 	var catalogue := Entitlements.catalogue_from(Catalog.read_json("res://data/store.json"))
 	expect_eq(catalogue.get("lamps_30"), {"lamps": 30})
 	expect_eq(catalogue.get("remove_ads"), {"unlock": true})
+	expect_eq(catalogue.get("supporter_bundle"), {"lamps": 30, "unlock": true}, "a bundle gives lamps and an unlock")
 	expect_eq(Entitlements.catalogue_from({"products": [{"id": "x", "lamps": 99999}, {"id": "bad id!", "unlock": true}]}).get("x"), {"lamps": 1000}, "amounts are capped")
+
+
+## A release never sells something that does nothing: every product not
+## marked "soon" pays lamps, or unlocks a board theme that names it.
+func test_every_product_on_sale_grants_something_real() -> void:
+	var data := Catalog.read_json("res://data/store.json")
+	var catalogue := Entitlements.catalogue_from(data)
+	var theme_products := {}
+	for theme: BoardTheme in Catalog.load_folder("res://data/board_themes", BoardTheme.from_dict):
+		if theme.product != "":
+			theme_products[theme.product] = true
+	for product in ProductInfo.list_from(data):
+		if product.soon:
+			continue
+		var grant: Dictionary = catalogue.get(product.id, {})
+		expect_false(grant.is_empty(), "%s grants something" % product.id)
+		if grant.get("unlock", false) == true:
+			expect_true(theme_products.has(product.id), "%s unlocks something the game uses" % product.id)
 
 
 func test_a_theme_is_free_unless_it_names_a_purchase() -> void:

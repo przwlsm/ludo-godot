@@ -43,7 +43,10 @@ func _init() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(0, 760)
 	# On a short screen the list shrinks, so the title and close stay in view.
-	ready.connect(func() -> void: scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 640.0, 260.0, 760.0), CONNECT_ONE_SHOT)
+	var fit := func() -> void: scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 640.0, 260.0, 760.0)
+	ready.connect(func() -> void:
+		fit.call()
+		get_viewport().size_changed.connect(fit), CONNECT_ONE_SHOT)
 	TouchScroll.enable(scroll)
 	column.add_child(scroll)
 	var body := VBoxContainer.new()

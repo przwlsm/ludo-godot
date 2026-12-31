@@ -1,17 +1,17 @@
 class_name RestoreSheet
 extends PanelContainer
 ## The building sheet (Figma "Restore Building"): the building overgrown and
-## restored side by side, its story, what restoring it gives (its gift, its
+## restored in one picture with a drag handle, its story, what restoring it gives (its gift, its
 ## lasting perk, the district it opens), the three style choices, and how
 ## much moss is cleared: its chapter's puzzles solved, with Play for the next
 ## one. After restoring, styles can be bought and worn.
 
 signal done
 
-const ROOF_COLOURS := [Color("#7B9A4A"), Color("#C7643C"), Color("#8A6A4A")]
-
 var _building: Building
-var _after: CottageArt
+var _after: BuildingArt
+var _scroll: ScrollContainer
+var _body: VBoxContainer
 var _styles: VBoxContainer
 
 
@@ -24,6 +24,19 @@ func _init(building: Building) -> void:
 	column.add_theme_constant_override("separation", 20)
 	add_child(column)
 	column.add_child(_head())
+	# The title and Play stay put; what is between scrolls on short screens.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	TouchScroll.enable(_scroll)
+	column.add_child(_scroll)
+	var outer := column
+	column = VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 20)
+	column.minimum_size_changed.connect(_fit)
+	_scroll.add_child(column)
+	_body = column
 	column.add_child(_before_after())
 	var story := UiTheme.label(building.story, Fonts.SMALL + 1, Palette.NIGHT_INK, false, 600)
 	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -55,7 +68,18 @@ func _init(building: Building) -> void:
 	column.add_child(_styles)
 	_fill_styles()
 	if not restored:
-		column.add_child(_progress())
+		outer.add_child(_progress())
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## As tall as its content, up to what the screen has room for.
+func _fit() -> void:
+	if is_inside_tree():
+		_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, get_viewport_rect().size.y - 520.0)
 
 
 func _head() -> HBoxContainer:
@@ -79,29 +103,15 @@ func _head() -> HBoxContainer:
 	return row
 
 
-func _before_after() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+## Overgrown and restored in one picture, with a handle to drag between them.
+func _before_after() -> BeforeAfter:
 	var restored := App.restoration.is_restored(_building.id)
-	var style_index := maxi(0, _building.style_index(App.restoration.chosen_style(_building.id)))
-	row.add_child(_panel("Now" if not restored else "Before", CottageArt.new(ROOF_COLOURS[0], App.restoration.moss_of(_building.id) if not restored else 1.0), Palette.NIGHT_SOFT))
-	_after = CottageArt.new(ROOF_COLOURS[style_index % ROOF_COLOURS.size()], 0.0)
-	row.add_child(_panel("Restored" if restored else "After", _after, Palette.LEAF.lightened(0.25)))
-	return row
-
-
-func _panel(caption: String, art: CottageArt, color: Color) -> PanelContainer:
-	var box := Card.panel(Card.glass_inset(14))
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	box.add_child(column)
-	art.custom_minimum_size = Vector2(0, 190)
-	column.add_child(art)
-	var label := UiTheme.label(caption, Fonts.TINY, color, false, 800)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(label)
-	return box
+	var style := maxi(0, _building.style_index(App.restoration.chosen_style(_building.id)))
+	var before := BuildingArt.new(_building.id, 0, 0.0, 1.0 if restored else App.restoration.moss_of(_building.id))
+	_after = BuildingArt.new(_building.id, style, 1.0, 0.0, true)
+	before.framed = false
+	_after.framed = false
+	return BeforeAfter.new(before, _after, "Before" if restored else "Now", "Restored")
 
 
 func _fill_styles() -> void:
@@ -146,12 +156,12 @@ func _choose(index: int) -> void:
 	var style: Array = _building.styles[index]
 	var bought := not App.restoration.owns_style(_building.id, style[0])
 	if App.restoration.choose_style(_building.id, style[0]):
-		_after.roof = ROOF_COLOURS[index % ROOF_COLOURS.size()]
-		_after.queue_redraw()
+		_after.accent = BuildingArt.accent_of(_building.id, index)
 		if bought:
 			UiFeedback.reward()
 		if not UiFeedback.reduced_motion():
-			Motion.pop(_after, 1.08)
+			_after.stretch = 0.92
+			create_tween().tween_property(_after, "stretch", 1.0, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		_fill_styles()
 
 

@@ -12,6 +12,9 @@ var title := ""
 var detail := ""
 var price := ""
 var badge := ""
+## Not built yet (what it grants doesn't exist in the game): shown only in
+## debug builds, so a release never sells something that does nothing.
+var soon := false
 
 
 static func from_dict(data: Dictionary) -> ProductInfo:
@@ -22,6 +25,7 @@ static func from_dict(data: Dictionary) -> ProductInfo:
 	info.detail = SafeRead.text(data, "detail", "", 120)
 	info.price = SafeRead.text(data, "price", "", 12)
 	info.badge = SafeRead.text(data, "badge", "", 16)
+	info.soon = SafeRead.bool_of(data, "soon", false)
 	if not info.id.is_valid_identifier() or info.section == "" or info.title == "":
 		return null
 	return info

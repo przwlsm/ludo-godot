@@ -46,10 +46,7 @@ func _init(id: String) -> void:
 func _find_hint(example: BoardState) -> void:
 	var found := []
 	var service: HintService = App.hints
-	var task := WorkerThreadPool.add_task(func() -> void: found.append(service.peek(example)))
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	await App.run_task(func() -> void: found.append(service.peek(example)))
 	if not is_inside_tree():
 		return
 	var hint: Hint = found[0] if not found.is_empty() else null

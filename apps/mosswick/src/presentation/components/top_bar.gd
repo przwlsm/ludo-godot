@@ -9,7 +9,7 @@ signal lamps_pressed
 signal settings_pressed
 
 var _lamps: CounterPill
-var _subtitle: Label
+var _subtitle: FitLabel
 var _heading: Label
 var _back: RoundButton
 var _gear: RoundButton
@@ -28,8 +28,7 @@ func _init(title: String, subtitle: String) -> void:
 	_heading = heading
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	titles.add_child(heading)
-	_subtitle = UiTheme.label(subtitle, Fonts.SMALL, Palette.ACCENT, false, 700)
-	_subtitle.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_subtitle = FitLabel.new(subtitle, Fonts.SMALL, Palette.ACCENT, 700, false)
 	titles.add_child(_subtitle)
 	add_child(titles)
 	_gear = RoundButton.new("gear", Tones.WHITE, 76, "", "Settings")
@@ -67,7 +66,7 @@ func use_night(button_skin: Texture2D = null) -> void:
 
 
 func set_subtitle(text: String) -> void:
-	_subtitle.text = text
+	_subtitle.say(text)
 
 
 func _on_wallet() -> void:

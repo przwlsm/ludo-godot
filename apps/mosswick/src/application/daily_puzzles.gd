@@ -4,7 +4,8 @@ extends RefCounted
 ## the same for everyone on that date. Solving today's pays acorns plus a
 ## streak bonus, and monthly milestones pay once each. A streak freeze, bought
 ## with acorns, covers one missed day. Only today's puzzle pays, and only once,
-## so the calendar can't be farmed.
+## so the calendar can't be farmed. The latest day paid only moves forward, so
+## setting the phone's date back never pays a day again.
 
 signal changed
 
@@ -29,6 +30,7 @@ var _frozen := {}  # day -> true (missed, covered by a freeze)
 var _claimed := {}  # "month:days" -> true
 var _freezes := 0
 var _freeze_week := -1  # the last week a free freeze was given
+var _last_paid := -1  # the latest day whose solve was paid (never lowered)
 ## The restored village's perks (set by the composition root), or null.
 var perks: VillagePerks
 
@@ -48,6 +50,9 @@ func _init(store: KeyValueStore, clock: Clock, wallet: Wallet, economy: EconomyR
 		_frozen[day] = true
 	_freezes = SafeRead.int_in(saved, "freezes", 0, 0, MAX_FREEZES)
 	_freeze_week = SafeRead.int_in(saved, "freeze_week", -1, -1, 1_000_000)
+	_last_paid = SafeRead.int_in(saved, "last_paid", -1, -1, MAX_DAY)
+	for day: int in _solved:
+		_last_paid = maxi(_last_paid, day)  # saves from before last_paid existed
 	var claimed: Variant = saved.get("claimed")
 	if claimed is Array:
 		for entry: Variant in claimed.slice(0, 200):
@@ -166,9 +171,10 @@ func grant_weekly_freeze() -> bool:
 
 ## Records today's solve and pays it. Any other day, or a replay, pays nothing.
 func complete(day: int, perfect: bool) -> SolveReport:
-	if day != today() or _solved.has(day) or puzzle_for(day) == null:
+	if day != today() or day <= _last_paid or _solved.has(day) or puzzle_for(day) == null:
 		return SolveReport.new(0, 0, false)
 	_solved[day] = true
+	_last_paid = day
 	var pay := _economy.daily_pay(streak())
 	if perfect:
 		pay += roundi(_economy.daily_reward * _economy.perfect_bonus)
@@ -205,10 +211,12 @@ func milestone_claimed(day: int, days: int) -> bool:
 
 
 func _save() -> void:
-	var floor_day := today() - KEEP_DAYS
+	# Trim by the newest day kept, not the phone's clock: moving the date
+	# forward must never drop days that were already paid.
+	var floor_day := maxi(_last_paid, today()) - KEEP_DAYS
 	var solved := _solved.keys().filter(func(d: int) -> bool: return d > floor_day)
 	var frozen := _frozen.keys().filter(func(d: int) -> bool: return d > floor_day)
 	solved.sort()
 	frozen.sort()
-	_store.save_dict(KEY, {"solved": solved, "frozen": frozen, "freezes": _freezes, "freeze_week": _freeze_week, "claimed": _claimed.keys().slice(-200)})
+	_store.save_dict(KEY, {"solved": solved, "frozen": frozen, "freezes": _freezes, "freeze_week": _freeze_week, "last_paid": _last_paid, "claimed": _claimed.keys().slice(-200)})
 	changed.emit()

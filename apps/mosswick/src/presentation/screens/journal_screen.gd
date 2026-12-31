@@ -33,7 +33,7 @@ func _ready() -> void:
 	frame.body.add_child(SectionTitle.new("star", "Outfits", "%d / %d" % [App.achievements.outfits().size(), Outfits.ORDER.size()]))
 	frame.body.add_child(OutfitPicker.new())
 	var trophies := TrophyShelf.new()
-	trophies.open.connect(func() -> void: App.router.go(App.TROPHIES))
+	trophies.open.connect(func() -> void: App.router.go(App.TROPHIES, {"back": App.JOURNAL}))
 	frame.body.add_child(trophies)
 	frame.body.add_child(SectionTitle.new("book", "Barnaby's book", "%d / %d pages" % [App.techniques.learned_count(), Techniques.IDS.size()], Palette.WOOD))
 	var book := TechniqueBook.new()
