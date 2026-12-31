@@ -10,12 +10,24 @@ only when the current one passes the checks below. ("fidget" is a working name.)
 | 2 | Newton's cradle | Loose and rolling | Done |
 | 3 | Bubble popper | Soft | Done |
 | 4 | Magnetic slider | Click and snap | Done |
-| 5 | Switches | Click and snap | Planned |
-| 6 | Clicky pen | Click and snap | Planned |
-| 7 | Dial | Click and snap | Planned |
-| 8 | Steel balls in a tray | Loose and rolling | Planned |
-| 9 | Spinning coin | Loose and rolling | Planned |
-| 10 | Squishy ball | Soft | Planned (hardest to make real) |
+| 5 | Sand tray | Calm | Done |
+| 6 | Steel balls in a tray | Loose and rolling | Done |
+| 7 | Clicky pen | Click and snap | Done |
+| 8 | Magnetic liquid (ferrofluid) | Calm | Done |
+| 9 | Singing bowl | Calm | Done |
+| 10 | Flip lighter | Click and snap | Done |
+| 11 | Combination lock | Click and snap | Done |
+| 12 | Slime | Soft | Done |
+| 13 | Wind-up music box | Calm | Done |
+| 14 | Water with floating lights | Calm | Done |
+| 15 | Gyro ball (instead of the gyroscope on a stand, which confused) | Spin | Done |
+| 16 | Switches | Click and snap | Done |
+| 17 | Dial | Click and snap | Planned |
+| 18 | Spinning coin | Loose and rolling | Planned |
+| 19 | Squishy ball | Soft | Planned (hardest to make real) |
+
+More ideas, not chosen yet: keyboard keys, ratchet wheel, wind chimes, hourglass,
+endless bubble wrap, slinky, iron filings.
 
 Status words: Planned, Next, Building, Feel test, Done.
 
@@ -56,6 +68,13 @@ Full plan: `spinner-plan.md`.
 - The microphone (blow to spin) is optional and asks first.
 - The test phone's motor can't change strength, only timing. Also test on a
   phone with a better motor.
+
+## The order on the home page
+
+The most played toys lie on top (`PlayLog`). Play counts only while the player
+touches or moves the toy, at least 15 seconds in all, and counts half after two
+weeks. The order changes when the app opens or comes back after ten minutes, never
+while the player looks at it. New players see the order in `app.gd`.
 
 ## Adding a toy to the app
 

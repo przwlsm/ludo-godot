@@ -1,0 +1,29 @@
+{
+  "about": "Every feel number of the click pen. SI units. See docs/pen-plan.md.",
+  "cam": { "latched": 0.0035, "tooth": 0.0050, "bottom": 0.0060 },
+  "move": { "drag": 0.45, "bounce": 0.22 },
+  "touch": { "tip": 1500, "hardest": 9, "downSpeed": 0.2, "upSpeed": 0.6 },
+  "feel": { "fullClick": 1.6, "tap": 0.5, "tock": 0.45, "tockNote": 520, "darkBelow": 25 },
+  "materials": {
+    "clear": {
+      "preload": 0.9, "stiffness": 350, "mass": 0.0022,
+      "voice": { "notes": [2600, 4300, 6900, 10200], "ring": 0.012, "bright": 0.85, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.3 },
+      "look": { "body": "#DDEBF0", "glow": "#2F6BFF", "trim": "#DDE1E6", "clear": 1, "metal": 0 }
+    },
+    "amber": {
+      "preload": 0.9, "stiffness": 320, "mass": 0.0022,
+      "voice": { "notes": [2350, 3950, 6300, 9400], "ring": 0.013, "bright": 0.8, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.35 },
+      "look": { "body": "#F0A64A", "glow": "#7A2E12", "trim": "#EBC27A", "clear": 1, "metal": 0 }
+    },
+    "coral": {
+      "preload": 0.8, "stiffness": 280, "mass": 0.0020,
+      "voice": { "notes": [1950, 3300, 5400, 8300], "ring": 0.010, "bright": 0.7, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.45 },
+      "look": { "body": "#F2705E", "glow": "#FFF1E4", "trim": "#DDE1E6", "clear": 0, "metal": 0 }
+    },
+    "brass": {
+      "preload": 1.1, "stiffness": 420, "mass": 0.0045,
+      "voice": { "notes": [2900, 5100, 7900, 11400], "ring": 0.045, "bright": 0.8, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.35 },
+      "look": { "body": "#E9B65E", "glow": "#2A211A", "trim": "#F3D28E", "clear": 0, "metal": 1 }
+    }
+  }
+}

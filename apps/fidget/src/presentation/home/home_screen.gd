@@ -10,6 +10,11 @@ const CARD_WIDE := 190.0  # about this wide; more room means more columns
 const CARD_MOST := 320.0
 ## The rest of the case fades this long before a toy leaves its well.
 const CLEAR := 0.14
+## Toys that move in one frame, those that waited longest first: the case stays
+## smooth however many it holds.
+const AT_ONCE := 2
+## Away longer than this (s) is a new visit: the favourites go on top.
+const NEW_VISIT := 600
 
 static var _scrolled := 0
 
@@ -27,6 +32,7 @@ var _from := ""
 var _before: Toy  # how that toy was moving
 var _opening := false
 var _safe := Rect2()
+var _left_at := 0
 
 
 ## `from`: the toy just put back, whose well is already where the eye is.
@@ -54,6 +60,8 @@ func _ready() -> void:
 	for kind: ToyKind in App.toys:
 		var card := ToyCard.new(kind)
 		card.chosen.connect(_open)
+		if cards.size() % 2 == 1:
+			card.wait_half_a_turn()
 		cards.append(card)
 		_case.add_child(card)
 	_gear.pressed.connect(_show_settings)
@@ -132,8 +140,16 @@ func _arrange() -> void:
 
 func _process(delta: float) -> void:
 	var reading := App.sensor.read()
+	var seen := Rect2(0.0, 0.0, size.x, size.y)
+	var waiting: Array[ToyCard] = []
 	for card in cards:
-		card.live(reading, delta)
+		if seen.intersects(card.get_global_rect()):  # those scrolled away may sleep
+			card.live(delta)
+			if card.wants_turn():
+				waiting.append(card)
+	waiting.sort_custom(func(one: ToyCard, other: ToyCard) -> bool: return one.waited > other.waited)
+	for card: ToyCard in waiting.slice(0, AT_ONCE):
+		card.take_turn(reading)
 	# The table is the same one the toys lie on, so it dims with them.
 	_paint.set_shader_parameter("dark", cards[0].toy.dark)
 
@@ -150,6 +166,7 @@ func _open(card: ToyCard) -> void:
 		if control != card:
 			clear.tween_property(control, "modulate:a", 0.0, CLEAR)
 	await clear.finished
+	card.view.leave(card.toy)
 	App.router.go("toy", {"toy": card.kind.id, "well": card.layout_on_screen(), "before": card.toy})
 
 
@@ -164,6 +181,26 @@ func _hide_settings() -> void:
 	if _settings != null:
 		_settings.queue_free()
 		_settings = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_left_at = App.clock.now_unix()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and _left_at > 0 and not _opening:
+		if App.clock.now_unix() - _left_at > NEW_VISIT:
+			_welcome_back()
+		_left_at = 0
+
+
+func _welcome_back() -> void:
+	App.sort_toys()
+	var sorted: Array[ToyCard] = []
+	for kind: ToyKind in App.toys:
+		sorted.append(card_of(kind.id))
+	cards = sorted
+	_line.text = _greeting(App.local_hour())
+	_arrange()
+	_scroll.scroll_vertical = 0
 
 
 func go_back() -> void:

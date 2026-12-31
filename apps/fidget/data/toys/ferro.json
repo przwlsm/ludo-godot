@@ -1,0 +1,30 @@
+{
+  "about": "Every feel number of the magnetic liquid. SI units. See docs/ferro-plan.md.",
+  "shape": { "width": 0.056, "height": 0.094, "corner": 0.012 },
+  "liquid": { "apart": 0.0057, "apartMagnetised": 0.0061, "push": 22, "hold": 7, "slide": 0.35 },
+  "magnet": { "pull": 42, "deep": 0.013, "bring": 9 },
+  "spikes": { "from": 0.36, "full": 0.52, "quiver": 111, "calm": 0.16 },
+  "feel": { "drip": 0.10, "dripNote": 230, "flow": 60, "tap": 0.35, "darkBelow": 25 },
+  "materials": {
+    "black": {
+      "drag": 20,
+      "voice": { "notes": [620, 1100, 1700, 2600], "ring": 0.03, "bright": 0.2, "hiss": 0.05, "air": 0.0, "ticks": 0, "thud": 0.5 },
+      "look": { "body": "#0B0A0C", "thin": "#7A3A16", "dish": "#EFEAE2", "glow": "#FFFFFF", "metal": 0, "lamp": 0 }
+    },
+    "night": {
+      "drag": 20,
+      "voice": { "notes": [560, 1000, 1600, 2400], "ring": 0.035, "bright": 0.2, "hiss": 0.05, "air": 0.0, "ticks": 0, "thud": 0.5 },
+      "look": { "body": "#07080C", "thin": "#0C2E66", "dish": "#1C6BFF", "glow": "#7FC4FF", "metal": 0, "lamp": 1 }
+    },
+    "gold": {
+      "drag": 24,
+      "voice": { "notes": [700, 1250, 1900, 2900], "ring": 0.03, "bright": 0.25, "hiss": 0.05, "air": 0.0, "ticks": 0, "thud": 0.5 },
+      "look": { "body": "#F4C063", "thin": "#A8641E", "dish": "#1B1A1E", "glow": "#FFE2A0", "metal": 1, "lamp": 0 }
+    },
+    "violet": {
+      "drag": 22,
+      "voice": { "notes": [650, 1150, 1800, 2700], "ring": 0.03, "bright": 0.2, "hiss": 0.05, "air": 0.0, "ticks": 0, "thud": 0.5 },
+      "look": { "body": "#7A3CF0", "thin": "#4A1E8F", "dish": "#E9DDE8", "glow": "#FFFFFF", "metal": 1, "lamp": 0 }
+    }
+  }
+}

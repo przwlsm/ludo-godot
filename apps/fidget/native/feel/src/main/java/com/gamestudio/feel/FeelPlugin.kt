@@ -52,6 +52,46 @@ class FeelPlugin(godot: Godot) : GodotPlugin(godot) {
         finite(level, 0f, 1f), finite(pan, -1f, 1f), finite(hertz, 60f, 4000f), finite(ring, 0.002f, 0.5f),
     )
 
+    /** Hits one of the pieces of metal set with metal(). */
+    @UsedByGodot
+    fun clank(metal: Int, level: Float, pan: Float) = clankAt(metal, level, pan, 0f, 1f)
+
+    /** The same after some seconds, with every note this much higher. */
+    @UsedByGodot
+    fun clankAt(metal: Int, level: Float, pan: Float, later: Float, pitch: Float) {
+        if (metal !in 0 until NativeSound.METALS) return
+        NativeSound.clank(metal, finite(level, 0f, 1f), finite(pan, -1f, 1f), finite(later, 0f, 0.2f), finite(pitch, 0.5f, 2f))
+    }
+
+    /** Lets go of a tooth of a music box: its note (Hz), fade (dB/s), level, side, and in how many seconds. */
+    @UsedByGodot
+    fun pluck(tooth: Int, hertz: Float, fade: Float, level: Float, pan: Float, later: Float) {
+        if (tooth !in 0 until NativeSound.TEETH) return
+        NativeSound.pluck(tooth, finite(hertz, 60f, 5_000f), finite(fade, 5f, 400f), finite(level, 0f, 1f), finite(pan, -1f, 1f), finite(later, 0f, 0.2f))
+    }
+
+    /** How a piece of metal sounds: hertz, level, fade (dB/s) ten times, then the noise's level, hertz, fade. */
+    @UsedByGodot
+    fun metal(which: Int, values: FloatArray) {
+        if (which !in 0 until NativeSound.METALS || values.size != NativeSound.METAL_SIZE) return
+        NativeSound.metal(which, FloatArray(values.size) { i ->
+            when (i % 3) {
+                0 -> if (i == 30) finite(values[i], 0f, 2f) else finite(values[i], 0f, 18_000f)
+                1 -> if (i == 31) finite(values[i], 100f, 16_000f) else finite(values[i], 0f, 1f)
+                else -> finite(values[i], 20f, 10_000f)
+            }
+        })
+    }
+
+    /** Notes that are held: hertz, left, right for each. An empty list lets them fade. See Tone in toy_synth.h. */
+    @UsedByGodot
+    fun tones(values: FloatArray) {
+        if (values.size > 3 * NativeSound.TONES || values.size % 3 != 0) return
+        NativeSound.tones(FloatArray(values.size) { i ->
+            if (i % 3 == 0) finite(values[i], 0f, 16_000f) else finite(values[i], -1f, 1f)
+        })
+    }
+
     /** The material's sound. See Voice in toy_synth.h. */
     @UsedByGodot
     fun voice(values: FloatArray) {

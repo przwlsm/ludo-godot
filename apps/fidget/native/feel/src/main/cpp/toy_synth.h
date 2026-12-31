@@ -5,6 +5,9 @@
 //   rub      a finger dragging on moving metal
 //   strikes  taps, grabs and rattles ringing the body (its material's own notes)
 //   pops     soft rubber snapping through, each with its own note
+//   clanks   struck metal, each piece with its own ten notes and burst of noise
+//   plucks   the teeth of a music box, each its own steel tongue
+//   tones    pure notes held as long as the toy wants, its physics sets how loud
 // Plain C++ without Android, so tools/render_sound.cpp can measure it.
 #pragma once
 
@@ -158,6 +161,182 @@ private:
     float sharp_ = 0, air_ = 0, rise_ = 0, low_ = 0;
 };
 
+// One pure note. The levels may be below 0: the ears then hear it upside down.
+struct Tone {
+    float hertz = 0;
+    float left = 0;
+    float right = 0;
+};
+
+constexpr int kTones = 16;
+
+// A steady sine that glides to its new level, so nothing ever clicks.
+class ToneVoice {
+public:
+    void next(const Tone &to, float rate, float quick, float slow) {
+        // A note that is no longer wanted fades out slowly and keeps its pitch.
+        const bool wanted = to.hertz > 0;
+        if (wanted) {
+            if (std::fabs(left_) + std::fabs(right_) < 1e-5f) hertz_ = to.hertz;
+            hertz_ += (to.hertz - hertz_) * quick;
+        }
+        const float pace = wanted ? quick : slow;
+        left_ += ((wanted ? to.left : 0.0f) - left_) * pace;
+        right_ += ((wanted ? to.right : 0.0f) - right_) * pace;
+        phase_ += hertz_ / rate;
+        if (phase_ >= 1.0f) phase_ -= 1.0f;
+    }
+    bool busy(const Tone &to) const { return to.hertz > 0 || std::fabs(left_) + std::fabs(right_) > 1e-5f; }
+    void add(float &left, float &right) const {
+        const float wave = std::sin(kTau * phase_);
+        left += wave * left_;
+        right += wave * right_;
+    }
+
+private:
+    float hertz_ = 0, left_ = 0, right_ = 0, phase_ = 0;
+};
+
+// How one piece of metal sounds when hit: its notes, and the burst of the hit itself.
+struct Metal {
+    static constexpr int kNotes = 10;
+    struct Note {
+        float hertz = 0, level = 0, fade = 400;  // level 0..1, fade in dB a second
+    };
+    std::array<Note, kNotes> notes{};
+    float noise = 0, noise_hertz = 8000, noise_fade = 1500;
+};
+constexpr int kMetals = 24;
+constexpr int kMetalSize = 3 * Metal::kNotes + 3;
+
+struct Clank {
+    int metal = 0;
+    float level = 0, pan = 0;
+    float later = 0;  // seconds until it sounds
+    float pitch = 1;  // times every note
+};
+
+class ClankVoice {
+public:
+    void start(const Metal &metal, const Clank &clank, float rate) {
+        const float hit = std::clamp(clank.level, 0.0f, 1.0f);
+        const float pan = std::clamp(clank.pan, -1.0f, 1.0f);
+        left = 1.0f - 0.4f * pan;
+        right = 1.0f + 0.4f * pan;
+        wait_ = static_cast<int>(std::clamp(clank.later, 0.0f, 0.2f) * rate);
+        const float pitch = std::clamp(clank.pitch, 0.5f, 2.0f);
+        longest_ = 0;
+        for (int i = 0; i < Metal::kNotes; i++) {
+            const auto &note = metal.notes[i];
+            modes_[i] = Mode();
+            if (note.hertz <= 0 || note.level <= 0) continue;
+            const float seconds = 60.0f / std::max(note.fade, 20.0f);
+            modes_[i].set(note.hertz * pitch, seconds, rate);
+            // A softer hit is duller, not only quieter.
+            modes_[i].strike(0.4f * hit * note.level * std::pow(0.45f + 0.55f * hit, note.hertz / 5000.0f));
+            longest_ = std::max(longest_, static_cast<int>(seconds * 1.3f * rate));
+        }
+        filter_ = Filter();
+        filter_.set(metal.noise_hertz, 0.7f, rate);
+        burst_ = hit * metal.noise;
+        burst_fall_ = std::exp(-metal.noise_fade * 0.1151f / rate);
+        longest_ = std::max(longest_, static_cast<int>(60.0f / std::max(metal.noise_fade, 20.0f) * rate));
+    }
+    bool busy() const { return longest_ > 0; }
+    float next(float noise) {
+        if (wait_ > 0) {
+            wait_--;
+            return 0;
+        }
+        longest_--;
+        filter_.run(noise * burst_);
+        burst_ *= burst_fall_;
+        float sum = filter_.band();
+        for (auto &mode : modes_) sum += mode.next();
+        return sum;
+    }
+
+    float left = 1, right = 1;
+
+private:
+    std::array<Mode, Metal::kNotes> modes_{};
+    Filter filter_;
+    float burst_ = 0, burst_fall_ = 0;
+    int longest_ = 0, wait_ = 0;
+};
+
+// A tooth of a music box's comb is let go: a very short bright tick, then
+// almost a pure note that rings for seconds.
+struct Pluck {
+    int tooth = 0;
+    float hertz = 880, fade = 20;  // fade in dB a second
+    float level = 0, pan = 0;
+    float later = 0;  // seconds until it sounds
+};
+constexpr int kTeeth = 24;
+
+class PluckVoice {
+public:
+    void start(const Pluck &pluck, float rate) {
+        // Partials, measured on single teeth: times the lowest, level, how much sooner they fade.
+        static constexpr float kPart[4][3] = {{1.0f, 1.0f, 1.0f}, {2.0f, 0.035f, 2.5f}, {3.0f, 0.024f, 3.5f}, {9.4f, 0.030f, 0.0f}};
+        const float hit = std::clamp(pluck.level, 0.0f, 1.0f);
+        const float fade = std::clamp(pluck.fade, 5.0f, 400.0f);
+        const float hertz = std::clamp(pluck.hertz, 60.0f, 5000.0f);
+        // The pin has stilled the tooth, so what still rang ends here, but not with a click.
+        rest_ = last_;
+        rest_fall_ = std::exp(-1.0f / (0.0012f * rate));
+        for (int i = 0; i < 4; i++) {
+            modes_[i] = Mode();
+            const float high = hertz * kPart[i][0];
+            if (high > 15000.0f) continue;
+            modes_[i].set(high, 60.0f / (i == 3 ? 330.0f : fade * kPart[i][2]), rate);
+            modes_[i].strike(0.24f * hit * kPart[i][1]);
+        }
+        tick_.set(10500.0f, 0.8f, rate);
+        burst_ = 0.9f * hit;
+        burst_fall_ = std::exp(-1.0f / (0.0011f * rate));
+        over_ = 0.6f;  // the first moment is louder than the note that stays
+        over_fall_ = std::exp(-1.0f / (0.004f * rate));
+        rise_ = 0;
+        rise_step_ = 1.0f / (0.0012f * rate);
+        wait_ = static_cast<int>(std::clamp(pluck.later, 0.0f, 0.2f) * rate);
+        left_for_ = wait_ + static_cast<int>(70.0f / fade * rate);
+        const float pan = std::clamp(pluck.pan, -1.0f, 1.0f);
+        left = 1.0f - 0.4f * pan;
+        right = 1.0f + 0.4f * pan;
+    }
+    bool busy() const { return left_for_ > 0; }
+    float next(float noise) {
+        left_for_--;
+        float sum = 0;
+        if (wait_ > 0) {
+            wait_--;
+        } else {
+            rise_ = std::min(1.0f, rise_ + rise_step_);
+            for (auto &mode : modes_) sum += mode.next();
+            sum *= rise_ * (1.0f + over_);
+            over_ *= over_fall_;
+            tick_.run(noise * burst_);
+            burst_ *= burst_fall_;
+            sum += tick_.band();
+        }
+        sum += rest_;
+        rest_ *= rest_fall_;
+        last_ = left_for_ > 0 ? sum : 0.0f;
+        return sum;
+    }
+
+    float left = 1, right = 1;
+
+private:
+    std::array<Mode, 4> modes_{};
+    Filter tick_;
+    float burst_ = 0, burst_fall_ = 0, over_ = 0, over_fall_ = 0, rise_ = 0, rise_step_ = 1;
+    float last_ = 0, rest_ = 0, rest_fall_ = 0;
+    int wait_ = 0, left_for_ = 0;
+};
+
 class ToySynth {
 public:
     void prepare(float rate) {
@@ -167,6 +346,8 @@ public:
         side_ = glide(0.001f);  // a click is over in 20 ms, so its side must be right at once
         slow_ = glide(0.25f);
         opening_ = glide(0.6f);
+        tone_quick_ = glide(0.004f);
+        tone_slow_ = glide(0.18f);
         ear_.fill(0);
         setVoice(voice_);
     }
@@ -197,6 +378,16 @@ public:
         pops_[next_pop_].start(pop, rate_);
         next_pop_ = (next_pop_ + 1) % pops_.size();
     }
+
+    void setMetal(int at, const Metal &metal) { metals_[at] = metal; }
+    void clank(const Clank &clank) {
+        clanks_[next_clank_].start(metals_[clank.metal], clank, rate_);
+        next_clank_ = (next_clank_ + 1) % clanks_.size();
+    }
+
+    void pluck(const Pluck &pluck) { teeth_[pluck.tooth].start(pluck, rate_); }
+
+    void setTone(int at, const Tone &tone) { tones_[at] = tone; }
 
     // Stereo, interleaved.
     void render(float *out, int frames, const Motion &to) {
@@ -273,6 +464,23 @@ public:
                 left += sound * pop.left;
                 right += sound * pop.right;
             }
+            for (auto &clank : clanks_) {
+                if (!clank.busy()) continue;
+                const float sound = clank.next(noise_.next());
+                left += sound * clank.left;
+                right += sound * clank.right;
+            }
+            for (auto &tooth : teeth_) {
+                if (!tooth.busy()) continue;
+                const float sound = tooth.next(noise_.next());
+                left += sound * tooth.left;
+                right += sound * tooth.right;
+            }
+            for (int k = 0; k < kTones; k++) {
+                if (!tone_voices_[k].busy(tones_[k])) continue;
+                tone_voices_[k].next(tones_[k], rate_, tone_quick_, tone_slow_);
+                tone_voices_[k].add(left, right);
+            }
             if (ears) {
                 // The body rings a little in front, not inside the head: a tiny
                 // reflection reaches each ear from the other side.
@@ -309,7 +517,14 @@ private:
     Noise noise_{22222u};
     std::array<Mode, kModes> modes_;
     std::array<PopVoice, 8> pops_;
+    std::array<Tone, kTones> tones_{};
+    std::array<ToneVoice, kTones> tone_voices_{};
+    float tone_quick_ = 0.005f, tone_slow_ = 0.0001f;
     size_t next_pop_ = 0;
+    std::array<Metal, kMetals> metals_{};
+    std::array<ClankVoice, 24> clanks_{};
+    size_t next_clank_ = 0;
+    std::array<PluckVoice, kTeeth> teeth_{};
     std::array<float, 1024> ear_{};
     size_t at_ = 0;
     Filter air_left_, air_right_, hiss_low_, hiss_high_, rub_filter_, thud_filter_;

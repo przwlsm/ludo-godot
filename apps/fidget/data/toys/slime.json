@@ -1,0 +1,16 @@
+{
+  "about": "Every feel number of the slimes. SI units. Stiffness (Pa) and viscosity (Pa s) of the first are measured. See docs/slime-plan.md.",
+  "touch": { "along": 0.013, "tears": 0.013, "recoils": 14, "deep": 0.0042, "wide": 0.0075, "quiver": 62, "calm": 0.24 },
+  "feel": { "wet": 0.5, "pops": 0.55, "tap": 0.5, "darkBelow": 25 },
+  "voice": { "notes": [240, 520, 900, 1500], "ring": 0.01, "bright": 0.2, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.6 },
+  "metals": {
+    "wet": { "notes": [[230, -4, 800], [420, -3, 900], [760, -5, 1000], [980, -10, 1100]], "noise": [1.6, 5200, 620] },
+    "smack": { "notes": [[210, -2, 420], [430, -5, 600], [1250, -12, 900]], "noise": [1.5, 3000, 380] }
+  },
+  "materials": {
+    "pearl": { "stiffness": 1546, "viscosity": 745, "look": { "body": "#2E7FA8", "second": "#B9984A", "third": "#5B3A8C", "glow": "#9FE0F0", "pearl": 1, "glitter": 0.15, "clear": 0 } },
+    "glitter": { "stiffness": 1200, "viscosity": 700, "look": { "body": "#D83A86", "second": "#B01E6A", "third": "#F27DB4", "glow": "#FFD0EA", "pearl": 0.15, "glitter": 1, "clear": 0.35 } },
+    "lime": { "stiffness": 1000, "viscosity": 420, "look": { "body": "#8CC81E", "second": "#A6DC34", "third": "#6FAE12", "glow": "#E4FF8A", "pearl": 0, "glitter": 0, "clear": 0.45 } },
+    "violet": { "stiffness": 2000, "viscosity": 1300, "look": { "body": "#A45BE0", "second": "#D9BDF2", "third": "#8440C4", "glow": "#EBD6FF", "pearl": 0.1, "glitter": 0, "clear": 0.1 } }
+  }
+}

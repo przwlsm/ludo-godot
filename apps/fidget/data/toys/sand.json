@@ -1,0 +1,28 @@
+{
+  "about": "Every feel number of the sand tray. SI units. See docs/sand-plan.md.",
+  "shape": { "width": 0.056, "height": 0.094 },
+  "touch": { "fingerWide": 0.0008, "fingerDeep": 0.0007, "toothWide": 0.0004, "toothDeep": 0.0006, "toothGap": 0.0036 },
+  "feel": { "fullSpeed": 0.35, "rub": 0.5, "darkBelow": 25 },
+  "materials": {
+    "white": {
+      "repose": 34, "kept": 0.75,
+      "voice": { "notes": [5200, 7400, 9800, 12500], "ring": 0.006, "bright": 0.6, "hiss": 0.42, "air": 0.0, "ticks": 0.5, "thud": 0.2 },
+      "look": { "body": "#EFE7DA", "dark": "#B7A68D", "glow": "#FFFFFF", "wood": "#7A4E30" }
+    },
+    "gold": {
+      "repose": 34, "kept": 0.75,
+      "voice": { "notes": [4600, 6800, 9200, 11800], "ring": 0.006, "bright": 0.55, "hiss": 0.40, "air": 0.0, "ticks": 0.6, "thud": 0.2 },
+      "look": { "body": "#E2B77A", "dark": "#9A6B38", "glow": "#FFE9B8", "wood": "#4A2F22" }
+    },
+    "rose": {
+      "repose": 33, "kept": 0.75,
+      "voice": { "notes": [5400, 7700, 10200, 12900], "ring": 0.006, "bright": 0.6, "hiss": 0.42, "air": 0.0, "ticks": 0.5, "thud": 0.2 },
+      "look": { "body": "#EDB9AE", "dark": "#A96B66", "glow": "#FFE3DC", "wood": "#C9A27A" }
+    },
+    "black": {
+      "repose": 35, "kept": 0.7,
+      "voice": { "notes": [4000, 6100, 8600, 11000], "ring": 0.006, "bright": 0.5, "hiss": 0.36, "air": 0.0, "ticks": 0.7, "thud": 0.2 },
+      "look": { "body": "#4C4A50", "dark": "#1D1C21", "glow": "#BFD4FF", "wood": "#8A5A38" }
+    }
+  }
+}

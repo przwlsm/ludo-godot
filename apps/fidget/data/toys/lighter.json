@@ -1,0 +1,20 @@
+{
+  "about": "Every feel number of the flip lighters. SI units. The metals are measured: hertz, level (dB), fade (dB/s) for each note. See docs/lighter-plan.md.",
+  "lid": { "spring": 1500, "slips": 0.61, "drag": 2, "bounce": 0.2, "bounceOpen": 0.15 },
+  "wheel": { "lights": 22, "stroke": 0.7, "brake": 900 },
+  "flame": { "tall": 0.032, "flicker": 0.4 },
+  "feel": { "loud": 0.55, "tap": 0.6, "flick": 10, "fullHit": 60, "darkBelow": 25 },
+  "voice": { "notes": [4183, 5138, 8460, 10921], "ring": 0.02, "bright": 0.5, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.2 },
+  "metals": {
+    "slip": { "notes": [[1546, 0, 1700], [4183, -1, 1700], [4605, -4, 1700], [5138, -5, 1700], [10921, -2, 2000]], "noise": [0.3, 5000, 3000] },
+    "open": { "notes": [[1500, -22, 450], [4611, -11, 350], [5311, -8, 311], [8463, -6, 411], [9583, -6, 455], [10177, 0, 308], [11033, -1, 238], [11920, -3, 359], [13631, -8, 405], [15565, -7, 356]], "noise": [1.9, 11000, 2200] },
+    "strike": { "notes": [[1500, -20, 500], [4259, -7, 546], [4491, -7, 589], [4781, -9, 591], [8393, -4, 659], [8838, -9, 540], [9720, -3, 652], [10374, -2, 673], [10921, 0, 701], [11528, -7, 647]], "noise": [1.3, 8800, 1100] },
+    "shut": { "notes": [[1385, -7, 462], [3852, -6, 305], [4617, -7, 340], [5355, -4, 458], [8214, -6, 213], [8648, 0, 342], [9770, -6, 322], [10895, -2, 340], [11440, -8, 268], [12017, -4, 380]], "noise": [0.7, 9500, 1800] }
+  },
+  "materials": {
+    "chrome": { "pitch": 1, "look": { "body": "#D9DCE0", "glow": "#FFFFFF", "metal": 1, "brushed": 1, "rainbow": 0, "engraved": 0 } },
+    "brass": { "pitch": 0.93, "look": { "body": "#D9AE5C", "glow": "#FFE3A0", "metal": 1, "brushed": 0.45, "rainbow": 0, "engraved": 1 } },
+    "black": { "pitch": 0.97, "look": { "body": "#17171A", "glow": "#6A6A72", "metal": 0, "brushed": 0, "rainbow": 0, "engraved": 0 } },
+    "rainbow": { "pitch": 1.03, "look": { "body": "#8E6BE0", "glow": "#5FF0D0", "metal": 1, "brushed": 0, "rainbow": 1, "engraved": 0 } }
+  }
+}

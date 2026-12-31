@@ -8,16 +8,29 @@ const SCREENS := {
 	"toy": "res://src/presentation/toy/toy_screen.gd",
 }
 
-## The collection, in the order of the case.
+## The collection, in the order of the case until the player has favourites.
 var toys: Array[ToyKind] = [
 	ToyKind.finished("spinner", "Spinner", "Flick it", SpinnerSpec.MATERIALS, SpinnerToy.new, SpinnerView.new, TuningRows.SPINNER),
 	ToyKind.finished("cradle", "Newton's cradle", "Lift a ball and let go", CradleSpec.MATERIALS, CradleToy.new, CradleView.new, TuningRows.CRADLE),
 	ToyKind.finished("bubbles", "Bubble popper", "Press the bubbles", BubbleSpec.MATERIALS, BubbleToy.new, BubbleView.new, TuningRows.BUBBLES),
 	ToyKind.finished("slider", "Magnetic slider", "Push it until it snaps", SliderSpec.MATERIALS, SliderToy.new, SliderView.new, TuningRows.SLIDER),
+	ToyKind.finished("sand", "Sand tray", "Draw in the sand", SandSpec.MATERIALS, SandToy.new, SandView.new, TuningRows.SAND),
+	ToyKind.finished("balls", "Steel balls", "Tilt the phone", BallsSpec.MATERIALS, BallsToy.new, BallsView.new, TuningRows.BALLS),
+	ToyKind.finished("pen", "Clicky pen", "Press the button", PenSpec.MATERIALS, PenToy.new, PenView.new, TuningRows.PEN),
+	ToyKind.finished("ferro", "Magnetic liquid", "Hold a finger on it", FerroSpec.MATERIALS, FerroToy.new, FerroView.new, TuningRows.FERRO),
+	ToyKind.finished("bowl", "Singing bowl", "Circle the rim slowly", BowlSpec.MATERIALS, BowlToy.new, BowlView.new, TuningRows.BOWL),
+	ToyKind.finished("lighter", "Flip lighter", "Flip it open", LighterSpec.MATERIALS, LighterToy.new, LighterView.new, TuningRows.LIGHTER),
+	ToyKind.finished("lock", "Combination lock", "The tag has the numbers", LockSpec.MATERIALS, LockToy.new, LockView.new, TuningRows.LOCK),
+	ToyKind.finished("slime", "Slime", "Press it and pull", SlimeSpec.MATERIALS, SlimeToy.new, SlimeView.new, TuningRows.SLIME),
+	ToyKind.finished("musicbox", "Music box", "Turn the key", MusicboxSpec.MATERIALS, MusicboxToy.new, MusicboxView.new, TuningRows.MUSICBOX),
+	ToyKind.finished("gyroball", "Gyro ball", "Circle your wrist", GyroballSpec.MATERIALS, GyroballToy.new, GyroballView.new, TuningRows.GYROBALL),
+	ToyKind.finished("water", "Floating lights", "Touch the water", WaterSpec.MATERIALS, WaterToy.new, WaterView.new, TuningRows.WATER),
+	ToyKind.finished("switches", "Switches", "Flip them all", SwitchesSpec.MATERIALS, SwitchesToy.new, SwitchesView.new, TuningRows.SWITCHES),
 ]
 var router := SceneRouter.new(SCREENS)
 var clock: Clock = SystemClock.new()
 var settings: ToySettings
+var played: PlayLog
 var sensor: MotionSensor
 var sound: ToySound
 var haptics: ToyHaptics
@@ -33,6 +46,11 @@ func _init() -> void:
 			materials[toy.id] = toy.materials
 			_data[toy.id] = _read(toy.data_path)
 	settings = ToySettings.new(FileStore.new(), materials)
+	var ids: Array[String] = []
+	for toy in toys:
+		ids.append(toy.id)
+	played = PlayLog.new(FileStore.new(), clock, ids)
+	sort_toys()
 	var feel: Object = Engine.get_singleton("Feel") if Engine.has_singleton("Feel") else null
 	if feel != null:
 		if not feel.start():
@@ -52,6 +70,15 @@ func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()
+
+
+## The favourites come first. Only between visits: a toy never moves while the
+## player looks for it.
+func sort_toys() -> void:
+	var sorted: Array[ToyKind] = []
+	for id in played.order():
+		sorted.append(kind(id))
+	toys = sorted
 
 
 func kind(toy: String) -> ToyKind:

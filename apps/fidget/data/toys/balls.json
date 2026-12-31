@@ -1,0 +1,29 @@
+{
+  "about": "Every feel number of the balls in a tray. SI units. See docs/balls-plan.md.",
+  "shape": { "width": 0.056, "height": 0.094, "radius": 0.0055 },
+  "roll": { "deadBelow": 0.015, "resistance": 0.006, "drag": 0.12 },
+  "touch": { "follow": 45, "topSpeed": 1.6, "finger": 0.0055 },
+  "feel": { "fullClick": 0.9, "rimNote": 260, "rumble": 160, "darkBelow": 25 },
+  "materials": {
+    "steel": {
+      "bounce": 0.92, "rimBounce": 0.5,
+      "voice": { "notes": [4300, 7200, 10100, 13800], "ring": 0.05, "bright": 0.9, "hiss": 0.02, "air": 0.5, "ticks": 0, "thud": 0.12 },
+      "look": { "body": "#E3E7EC", "glow": "#9AA2AC", "wood": "#7A4E30", "metal": 1, "clear": 0 }
+    },
+    "brass": {
+      "bounce": 0.88, "rimBounce": 0.48,
+      "voice": { "notes": [3300, 5700, 8500, 12000], "ring": 0.075, "bright": 0.8, "hiss": 0.02, "air": 0.55, "ticks": 0, "thud": 0.16 },
+      "look": { "body": "#F2BE62", "glow": "#B98232", "wood": "#4A2F22", "metal": 1, "clear": 0 }
+    },
+    "glass": {
+      "bounce": 0.9, "rimBounce": 0.55,
+      "voice": { "notes": [5200, 8600, 11900, 15200], "ring": 0.028, "bright": 0.75, "hiss": 0.015, "air": 0.4, "ticks": 0, "thud": 0.1 },
+      "look": { "body": "#BFE3E0", "glow": "#2F7FE0", "wood": "#C9A27A", "metal": 0, "clear": 1 }
+    },
+    "jade": {
+      "bounce": 0.82, "rimBounce": 0.45,
+      "voice": { "notes": [2700, 4600, 7000, 10200], "ring": 0.022, "bright": 0.55, "hiss": 0.02, "air": 0.5, "ticks": 0, "thud": 0.25 },
+      "look": { "body": "#4FA07C", "glow": "#D5EEDC", "wood": "#3A2620", "metal": 0, "clear": 0.35 }
+    }
+  }
+}

@@ -9,6 +9,8 @@ const REST_FPS := 30
 ## Left alone this long, the phone may dim and lock as usual.
 const AWAKE_FOR := 60.0
 const TRAVEL := 0.42
+## A toy counts as played with this long after the last touch, if it still moves.
+const ATTENTION := 30.0
 
 var _kind: ToyKind
 var _toy: Toy
@@ -27,6 +29,8 @@ var _safe := Rect2()
 var _swatches := {}
 var _show_for := SHOW_FOR
 var _idle := 0.0
+var _untouched := ATTENTION
+var _played := 0.0  # s not written down yet
 var _output := ToySound.Output.SPEAKER
 var _note_for := 0.0
 var _advice := ""
@@ -64,7 +68,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_write_down_play()
 	App.sound.follow(0.0, 1.0, 0.0, 0.0)
+	App.sound.tones(PackedFloat32Array())
 	Engine.max_fps = 0
 
 
@@ -158,6 +164,7 @@ func _process(delta: float) -> void:
 	_bar.visible = _bar.modulate.a > 0.01
 	_note_for = maxf(0.0, _note_for - delta)
 	_note.modulate.a = move_toward(_note.modulate.a, 1.0 if _note_for > 0.0 and _card == null and not _leaving else 0.0, delta * (8.0 if _leaving else 1.5))
+	_count_play(delta)
 	_save_power(delta)
 	_watch_earphones()
 
@@ -169,10 +176,23 @@ func _go(delta: float) -> void:
 		_place_toy()
 		if _travel <= 0.0:
 			set_process(false)
+			_view.leave(_toy)
 			App.router.go("home", {"from": _kind.id, "before": _toy})
 	elif _travel < 1.0:
 		_travel = minf(1.0, _travel + delta / TRAVEL)
 		_place_toy()
+
+
+## Only real play counts, not a toy left running on the table.
+func _count_play(delta: float) -> void:
+	_untouched = 0.0 if _toy.is_held() or _toy.is_lively() else _untouched + delta
+	if _untouched < ATTENTION and not _toy.is_resting():
+		_played += delta
+
+
+func _write_down_play() -> void:
+	App.played.add(_kind.id, _played)
+	_played = 0.0
 
 
 ## A toy at rest needs no 90 pictures a second, and no lit screen for ever.
@@ -251,3 +271,4 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if _toy != null and (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT):
 		_toy.let_go()
+		_write_down_play()

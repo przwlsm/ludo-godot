@@ -46,6 +46,11 @@ func show_toy(_toy: RefCounted, _seconds: float) -> void:
 	pass
 
 
+## Its screen closes: anything only the picture knows is given back to the toy.
+func leave(_toy: RefCounted) -> void:
+	pass
+
+
 ## How long this frame is seen for.
 static func shown_for(seconds: float) -> float:
 	return clampf(seconds, EYE, 1.0 / 30.0)

@@ -1,0 +1,17 @@
+{
+  "about": "Every number of the gyro balls. SI units, speeds in rad/s. Sources: docs/gyroball-plan.md.",
+  "wheel": { "ratio": 30, "assist": 1.3, "coast": 6.0, "air": 0.031, "brake": 700, "fastest": 1000 },
+  "lamps": { "first": 100, "next": 85 },
+  "feel": { "hum": 0.46, "rush": 0.75, "loud": 0.5, "tap": 0.4, "swipe": 9, "greet": 230, "darkBelow": 25 },
+  "voice": { "notes": [260, 730, 1450, 2900], "ring": 0.03, "bright": 0.4, "hiss": 0.2, "air": 0.72, "ticks": 0, "thud": 0.4 },
+  "metals": {
+    "starts": { "notes": [[730, -6, 500], [1450, -10, 700], [310, -8, 400]], "noise": [0.7, 1600, 420] },
+    "lamp": { "notes": [[880, -4, 130], [1760, -12, 190], [2640, -20, 260]], "noise": [0.02, 5000, 2000] }
+  },
+  "materials": {
+    "blue": { "lift": 100, "look": { "body": "#1238D8", "wheel": "#17181C", "metal": 0, "glow": "#FF2A3C", "glowFast": "#3FA0FF" } },
+    "amber": { "lift": 100, "look": { "body": "#FF8A12", "wheel": "#B8860E", "metal": 0, "glow": "#FF5A1E", "glowFast": "#FFE25A" } },
+    "ruby": { "lift": 85, "look": { "body": "#D3122E", "wheel": "#BFC3C9", "metal": 1, "glow": "#FF2A6A", "glowFast": "#C46BFF" } },
+    "ice": { "lift": 110, "look": { "body": "#BFE4EA", "wheel": "#23262C", "metal": 0, "glow": "#2FE0A0", "glowFast": "#7CC8FF" } }
+  }
+}

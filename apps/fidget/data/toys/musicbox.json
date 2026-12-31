@@ -1,0 +1,33 @@
+{
+  "about": "Every number of the music boxes. Measured ones and sources: docs/musicbox-plan.md. A tune is note:beats, r is a rest.",
+  "comb": ["G3", "C4", "C4", "D4", "D4", "E4", "E4", "F4", "G4", "G4", "G#4", "A4", "B4", "C5", "D5", "D#5", "E5", "F5"],
+  "drive": { "holds": 8, "perKeyTurn": 2.75, "weakens": 0.28, "sags": 0.45, "raise": 19, "clicks": 12 },
+  "feel": { "loud": 0.7, "clicks": 0.3, "tap": 0.35, "darkBelow": 25 },
+  "voice": { "notes": [270, 1490, 2775, 3030], "ring": 0.02, "bright": 0.4, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.4 },
+  "metals": {
+    "click": { "notes": [[2775, -4, 1700], [3030, -4, 1700], [1270, -10, 1500], [1490, -9, 1500], [1650, -9, 1500], [1790, -10, 1500], [3330, -9, 1900], [3830, -11, 2000], [270, -14, 700]], "noise": [0.7, 3200, 2600] },
+    "stops": { "notes": [[1270, -10, 900], [2775, -14, 1200], [270, -8, 500]], "noise": [0.3, 1500, 1200] }
+  },
+  "materials": {
+    "lullaby": {
+      "title": "Lullaby, Johannes Brahms", "turn": 16.5,
+      "tune": "E4:.5 E4:.5 G4:1.5 E4:.5 E4:1 G4:1 r:1 E4:.5 G4:.5 C5:1 B4:1.5 A4:.5 A4:1 G4:1 D4:.5 E4:.5 F4:1 D4:1 D4:.5 E4:.5 F4:1 r:1 D4:.5 F4:.5 B4:.5 A4:.5 G4:1 B4:1 C5:1 r:1",
+      "look": { "body": "#D8B36A", "key": "#D9B25C", "wood": "#C79A6B", "glow": "#FFE3AE" }
+    },
+    "elise": {
+      "title": "Für Elise, Ludwig van Beethoven", "turn": 15.0,
+      "tune": "E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.5 r:.25 C4:.25 E4:.25 A4:.25 B4:.5 r:.25 E4:.25 G#4:.25 B4:.25 C5:.5 r:.25 E4:.25 E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.5 r:.25 C4:.25 E4:.25 A4:.25 B4:.5 r:.25 E4:.25 C5:.25 B4:.25 A4:.5 r:.25 B4:.25 C5:.25 D5:.25 E5:.75 G4:.25 F5:.25 E5:.25 D5:.75 F4:.25 E5:.25 D5:.25 C5:.75 E4:.25 D5:.25 C5:.25 B4:.5 r:.25 E4:.25",
+      "look": { "body": "#D9DBDE", "key": "#D9DCE0", "wood": "#7A4B36", "glow": "#FFFFFF" }
+    },
+    "silent": {
+      "title": "Silent Night, Franz Xaver Gruber", "turn": 20.0,
+      "tune": "G4:.75 A4:.25 G4:.5 E4:1.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 B4:1.5 C5:1 C5:.5 G4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 A4:1 A4:.5 C5:.75 B4:.25 A4:.5 G4:.75 A4:.25 G4:.5 E4:1.5 D5:1 D5:.5 F5:.75 D5:.25 B4:.5 C5:1.5 E5:1.5 C5:.75 G4:.25 E4:.5 G4:.75 F4:.25 D4:.5 C4:3",
+      "look": { "body": "#6F93D6", "key": "#D9DCE0", "wood": "#5A5048", "glow": "#CFE0FF" }
+    },
+    "joy": {
+      "title": "Ode to Joy, Ludwig van Beethoven", "turn": 18.0,
+      "tune": "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:.5 C4:2",
+      "look": { "body": "#E09A86", "key": "#E8B08E", "wood": "#A8603F", "glow": "#FFD2C2" }
+    }
+  }
+}

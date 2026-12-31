@@ -1,0 +1,30 @@
+{
+  "about": "Every feel number of the singing bowls. SI units; levels and fades in dB. See docs/bowl-plan.md.",
+  "shape": { "shown": 0.025 },
+  "rub": { "grow": 1.9, "slowest": 0.05, "chatters": 0.75, "turns": 7 },
+  "touch": { "stops": 40 },
+  "feel": { "loud": 0.28, "hiss": 0.07, "tap": 0.45, "darkBelow": 25 },
+  "voice": { "notes": [420, 760, 1200, 1900], "ring": 0.03, "bright": 0.25, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.5 },
+  "materials": {
+    "bronze": {
+      "radius": 0.057, "split": 1.1,
+      "notes": [361, 999, 1868, 2884, 4094], "fades": [1.2, 1.5, 2.5, 3.4, 6.7], "levels": [0, -2, -2, -10, -19],
+      "look": { "body": "#D9A05B", "worn": "#7A4B26", "glow": "#FFD9A0", "cloth": "#8E1F2F", "clear": 0 }
+    },
+    "moon": {
+      "radius": 0.060, "split": 0.91,
+      "notes": [346.4, 993.9, 1839.3, 2897.3, 4090], "fades": [2.5, 1.5, 1.6, 1.5, 10], "levels": [0, -3, -34, -44, -56],
+      "look": { "body": "#8C7A66", "worn": "#2E2722", "glow": "#D8CDBE", "cloth": "#24406B", "clear": 0 }
+    },
+    "deep": {
+      "radius": 0.089, "split": 0.6,
+      "notes": [187, 527, 980, 1530, 2130], "fades": [1.1, 1.4, 2.0, 2.8, 5], "levels": [0, -2, -9, -18, -27],
+      "look": { "body": "#C9853F", "worn": "#4B2A17", "glow": "#FFC47C", "cloth": "#D28A1E", "clear": 0 }
+    },
+    "crystal": {
+      "radius": 0.076, "split": 0.35,
+      "notes": [432, 1218, 2262, 3533, 4920], "fades": [0.9, 2.4, 4.5, 8, 14], "levels": [0, -14, -26, -38, -50],
+      "look": { "body": "#E9F1F4", "worn": "#A9C4D2", "glow": "#FFFFFF", "cloth": "#5B4A78", "clear": 1 }
+    }
+  }
+}
