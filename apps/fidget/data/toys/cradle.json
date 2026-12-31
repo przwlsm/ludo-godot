@@ -1,0 +1,110 @@
+{
+  "about": "Every feel number of the Newton's cradle. SI units. See docs/cradle-plan.md.",
+  "shape": {
+    "radius": 0.013,
+    "string": 0.085,
+    "realString": 0.15,
+    "top": 0.058,
+    "farthest": 0.63
+  },
+  "swing": {
+    "air": 0.02,
+    "rub": 0.012,
+    "handAir": 1.6,
+    "deadBelow": 0.004,
+    "apart": 0.012,
+    "tiltMost": 0.75
+  },
+  "touch": {
+    "follow": 32,
+    "topSpeed": 14,
+    "grab": 2.1
+  },
+  "feel": {
+    "fullClick": 0.72,
+    "quietest": 0.03,
+    "darkBelow": 25
+  },
+  "materials": {
+    "steel": {
+      "bounce": 0.991,
+      "voice": {
+        "notes": [3150, 5480, 8200, 11900],
+        "ring": 0.075,
+        "bright": 0.95,
+        "hiss": 0,
+        "air": 0.22,
+        "ticks": 0,
+        "thud": 0.16
+      },
+      "look": {
+        "ball": "#E3E7EC",
+        "metal": 1,
+        "rough": 0,
+        "frame": "#D8DCE2",
+        "base": "#17171A",
+        "glow": "#FF9A4D"
+      }
+    },
+    "brass": {
+      "bounce": 0.987,
+      "voice": {
+        "notes": [2480, 4300, 6700, 9900],
+        "ring": 0.12,
+        "bright": 0.8,
+        "hiss": 0,
+        "air": 0.22,
+        "ticks": 0,
+        "thud": 0.2
+      },
+      "look": {
+        "ball": "#F2BE62",
+        "metal": 1,
+        "rough": 0.02,
+        "frame": "#EBC27A",
+        "base": "#2A1A12",
+        "glow": "#5FD6C4"
+      }
+    },
+    "ceramic": {
+      "bounce": 0.98,
+      "voice": {
+        "notes": [4100, 6900, 9800, 13200],
+        "ring": 0.035,
+        "bright": 0.8,
+        "hiss": 0,
+        "air": 0.22,
+        "ticks": 0,
+        "thud": 0.12
+      },
+      "look": {
+        "ball": "#F1ECE3",
+        "metal": 0,
+        "rough": 0.03,
+        "frame": "#D9B98A",
+        "base": "#E4DCCF",
+        "glow": "#8FA8FF"
+      }
+    },
+    "stone": {
+      "bounce": 0.965,
+      "voice": {
+        "notes": [1650, 2900, 4700, 7100],
+        "ring": 0.028,
+        "bright": 0.6,
+        "hiss": 0,
+        "air": 0.22,
+        "ticks": 0,
+        "thud": 0.4
+      },
+      "look": {
+        "ball": "#1E3B36",
+        "metal": 0,
+        "rough": 0.04,
+        "frame": "#8D929A",
+        "base": "#101312",
+        "glow": "#7BE0A8"
+      }
+    }
+  }
+}

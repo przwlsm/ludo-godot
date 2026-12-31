@@ -1,0 +1,19 @@
+{
+  "name": "fidget",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync": "godot-tools sync",
+    "check": "godot-tools check",
+    "test": "godot-tools test",
+    "open": "godot-tools open",
+    "native": "cd native && gradlew :feel:copyPlugin",
+    "android": "godot-tools android build/fidget-debug.apk"
+  },
+  "devDependencies": {
+    "godot-tools": "*"
+  },
+  "dependencies": {
+    "godot-kit": "*"
+  }
+}

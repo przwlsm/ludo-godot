@@ -1,0 +1,125 @@
+{
+  "about": "Every feel number of the spinner. SI units: metres, kilograms, seconds, radians. See docs/spinner-plan.md.",
+  "shape": {
+    "armReach": 0.0405,
+    "capRadius": 0.0125,
+    "volumeMoment": 1.36e-8
+  },
+  "air": {
+    "drag": 1.36e-9
+  },
+  "touch": {
+    "push": 1600,
+    "brake": 260,
+    "graze": 6,
+    "capBrake": 16,
+    "assist": 1.25,
+    "stillBelow": 3,
+    "topSpeed": 220
+  },
+  "motion": {
+    "loadFromTilt": 0.5,
+    "wobbleHz": 8,
+    "wobbleDamping": 0.16,
+    "wobbleTurn": 0.55,
+    "wobblePush": 0.9,
+    "wobbleMost": 0.14,
+    "handBrake": 9
+  },
+  "materials": {
+    "steel": {
+      "density": 7850,
+      "bearing": 0.0001356,
+      "grease": 0,
+      "voice": {
+        "notes": [2350, 4180, 6900, 9800],
+        "ring": 0.22,
+        "bright": 0.7,
+        "hiss": 0.5,
+        "air": 0.5,
+        "ticks": 0.5
+      },
+      "look": {
+        "body": "#D3D7DE",
+        "ring": "#E8EAF0",
+        "glow": "#FF9A4D",
+        "metal": 1,
+        "rough": 0.13,
+        "brushed": 0.3
+      }
+    },
+    "brass": {
+      "density": 8500,
+      "bearing": 0.000136,
+      "grease": 0,
+      "voice": {
+        "notes": [1820, 3310, 5450, 7900],
+        "ring": 0.34,
+        "bright": 0.55,
+        "hiss": 0.42,
+        "air": 0.5,
+        "ticks": 0.45
+      },
+      "look": {
+        "body": "#F0B95A",
+        "ring": "#F3E3BE",
+        "glow": "#5FD6C4",
+        "metal": 1,
+        "rough": 0.1,
+        "brushed": 0.24
+      }
+    },
+    "ceramic": {
+      "density": 6000,
+      "bearing": 0.000074,
+      "grease": 0,
+      "voice": {
+        "notes": [3100, 5600, 8700, 12200],
+        "ring": 0.09,
+        "bright": 0.8,
+        "hiss": 0.32,
+        "air": 0.5,
+        "ticks": 0.6
+      },
+      "look": {
+        "body": "#ECE7DE",
+        "ring": "#D9B98A",
+        "glow": "#8FA8FF",
+        "metal": 0,
+        "rough": 0.05,
+        "brushed": 0
+      }
+    },
+    "plastic": {
+      "density": 1800,
+      "bearing": 0.0000514,
+      "grease": 0,
+      "voice": {
+        "notes": [720, 1390, 2480, 4100],
+        "ring": 0.035,
+        "bright": 0.45,
+        "hiss": 0.6,
+        "air": 0.6,
+        "ticks": 0.7
+      },
+      "look": {
+        "body": "#2F6F73",
+        "ring": "#C9CED6",
+        "glow": "#FFC36B",
+        "metal": 0,
+        "rough": 0.42,
+        "brushed": 0
+      }
+    }
+  },
+  "feel": {
+    "tickBelow": 15,
+    "tickStrength": 0.1,
+    "ticksASecond": 12,
+    "fullKick": 70,
+    "fullGrab": 60,
+    "rattleFrom": 11,
+    "rattleFull": 40,
+    "darkBelow": 25
+  }
+}

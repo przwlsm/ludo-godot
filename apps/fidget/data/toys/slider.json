@@ -1,0 +1,29 @@
+{
+  "about": "Every feel number of the magnetic slider. SI units. See docs/slider-plan.md.",
+  "shape": { "width": 0.0295, "length": 0.0455, "pitch": 0.010, "across": 0.013, "volume": 6.0e-6 },
+  "glide": { "friction": 0.08, "drag": 1.2 },
+  "touch": { "thumb": 4000, "thumbCalm": 9, "thumbMost": 40, "thumbSkin": 2, "thumbTwist": 0.6, "beyond": 0.003, "margin": 0.004 },
+  "feel": { "fullClack": 1.6, "tap": 0.55, "letGo": 0.16, "rub": 0.22, "tock": 0.55, "darkBelow": 25 },
+  "materials": {
+    "titanium": {
+      "density": 4430, "strength": 1.0,
+      "voice": { "notes": [2150, 3900, 6100, 8900], "ring": 0.045, "bright": 0.6, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.55 },
+      "look": { "body": "#CFCDCA", "middle": "#CFCDCA", "low": "#CFCDCA", "base": "#8E9096", "glow": "#7BE8D0", "rough": 0.18 }
+    },
+    "flame": {
+      "density": 4430, "strength": 0.85,
+      "voice": { "notes": [2300, 4150, 6500, 9300], "ring": 0.05, "bright": 0.65, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.5 },
+      "look": { "body": "#5C8DFF", "middle": "#A45BE0", "low": "#F0B45A", "base": "#8E9096", "glow": "#FFC46B", "rough": 0.08 }
+    },
+    "copper": {
+      "density": 8960, "strength": 1.1,
+      "voice": { "notes": [1450, 2700, 4400, 6800], "ring": 0.07, "bright": 0.45, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.8 },
+      "look": { "body": "#E89A6E", "middle": "#E08F62", "low": "#D98358", "base": "#5B4A42", "glow": "#8FC7FF", "rough": 0.12 }
+    },
+    "zirconium": {
+      "density": 6500, "strength": 1.2,
+      "voice": { "notes": [1850, 3300, 5200, 7900], "ring": 0.035, "bright": 0.5, "hiss": 0, "air": 0, "ticks": 0, "thud": 0.65 },
+      "look": { "body": "#50525A", "middle": "#50525A", "low": "#50525A", "base": "#54565C", "glow": "#FF7D5C", "rough": 0.2 }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "about": "Every feel number of the bubble popper. SI units. See docs/bubbles-plan.md.",
+  "shape": { "pitch": 0.0155, "radius": 0.0062, "high": 0.0055, "border": 0.0015 },
+  "snap": { "pushFactor": 6.5, "depthFactor": 2.8, "back": 0.6 },
+  "touch": { "tip": 1100, "hardest": 9, "downSpeed": 0.26, "upSpeed": 0.5, "rim": 1.3 },
+  "feel": { "fullPop": 6.0, "tap": 0.45, "noteSpread": 0.07, "ring": 0.011, "darkBelow": 25 },
+  "materials": {
+    "candy": {
+      "modulus": 2000000, "wall": 0.001, "density": 1150, "damping": 0.16,
+      "voice": { "notes": [180, 310, 520, 900], "ring": 0.02, "bright": 0.3, "hiss": 0, "air": 0.5, "ticks": 0, "thud": 0.7 },
+      "look": { "body": "#FF8FA8", "middle": "#FFC27A", "low": "#7CC8EE", "glow": "#FFFFFF", "clear": 0.35, "gloss": 0.35, "shines": 0 }
+    },
+    "jelly": {
+      "modulus": 1200000, "wall": 0.0011, "density": 1080, "damping": 0.12,
+      "voice": { "notes": [150, 270, 450, 800], "ring": 0.025, "bright": 0.25, "hiss": 0, "air": 0.5, "ticks": 0, "thud": 0.8 },
+      "look": { "body": "#7FD6C2", "middle": "#5FBFD0", "low": "#6C8FE0", "glow": "#BFFFF0", "clear": 1.0, "gloss": 0.9, "shines": 0 }
+    },
+    "night": {
+      "modulus": 2200000, "wall": 0.00095, "density": 1180, "damping": 0.18,
+      "voice": { "notes": [180, 320, 540, 930], "ring": 0.018, "bright": 0.3, "hiss": 0, "air": 0.5, "ticks": 0, "thud": 0.7 },
+      "look": { "body": "#DCEBCB", "middle": "#CDE6D0", "low": "#BEDFDC", "glow": "#7CFFB2", "clear": 0.6, "gloss": 0.3, "shines": 1 }
+    },
+    "clay": {
+      "modulus": 2900000, "wall": 0.001, "density": 1300, "damping": 0.22,
+      "voice": { "notes": [210, 360, 610, 1000], "ring": 0.015, "bright": 0.35, "hiss": 0, "air": 0.5, "ticks": 0, "thud": 0.6 },
+      "look": { "body": "#B9613F", "middle": "#A9543A", "low": "#8E4635", "glow": "#FFB37A", "clear": 0.05, "gloss": 0.12, "shines": 0 }
+    }
+  }
+}
