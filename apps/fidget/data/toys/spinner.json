@@ -110,7 +110,8 @@
         "rough": 0.42,
         "brushed": 0
       }
-    }
+    },
+    "gold": { "density": 19300, "bearing": 0.000142, "grease": 0, "voice": { "notes": [1240, 2310, 3890, 5720], "ring": 0.46, "bright": 0.5, "hiss": 0.34, "air": 0.5, "ticks": 0.4 }, "look": { "body": "#FFC740", "ring": "#2A2622", "glow": "#FFF1C4", "metal": 1, "rough": 0.06, "brushed": 0.06 } }
   },
   "feel": {
     "tickBelow": 15,

@@ -3,7 +3,7 @@ extends RefCounted
 ## The numbers that make one slab of slime what it is. SI units. Read from
 ## data/toys/slime.json, every value range-checked.
 
-const MATERIALS := ["pearl", "glitter", "lime", "violet"]
+const MATERIALS := ["pearl", "glitter", "lime", "violet", "galaxy"]
 const COLUMNS := 27
 const ROWS := 45
 const COUNT := COLUMNS * ROWS

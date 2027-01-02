@@ -4,7 +4,7 @@ extends RefCounted
 ## bearing, the air, and how a finger grips it. SI units. Read from
 ## data/toys/spinner.json, every value range-checked.
 
-const MATERIALS := ["steel", "brass", "ceramic", "plastic"]
+const MATERIALS := ["steel", "brass", "ceramic", "plastic", "gold"]
 
 var material := "steel"
 ## Resistance to speeding up or slowing down (kg m2).

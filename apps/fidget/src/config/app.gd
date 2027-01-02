@@ -27,10 +27,13 @@ var toys: Array[ToyKind] = [
 	ToyKind.finished("water", "Floating lights", "Touch the water", WaterSpec.MATERIALS, WaterToy.new, WaterView.new, TuningRows.WATER),
 	ToyKind.finished("switches", "Switches", "Flip them all", SwitchesSpec.MATERIALS, SwitchesToy.new, SwitchesView.new, TuningRows.SWITCHES),
 ]
+## The flowers of all played days. Opens like a toy, but lies in its own place.
+var garden := ToyKind.finished("garden", "Your garden", "Stroke the flowers", ["bowl"], _make_garden, GardenView.new, TuningRows.GARDEN)
 var router := SceneRouter.new(SCREENS)
 var clock: Clock = SystemClock.new()
 var settings: ToySettings
 var played: PlayLog
+var days: DayBook
 var sensor: MotionSensor
 var sound: ToySound
 var haptics: ToyHaptics
@@ -41,14 +44,16 @@ var _merged := {}  # the same with tuned numbers laid over
 
 func _init() -> void:
 	var materials := {}
-	for toy in toys:
-		if toy.ready:
-			materials[toy.id] = toy.materials
-			_data[toy.id] = _read(toy.data_path)
-	settings = ToySettings.new(FileStore.new(), materials)
 	var ids: Array[String] = []
 	for toy in toys:
 		ids.append(toy.id)
+	days = DayBook.new(FileStore.new(), ids)
+	days.grew.connect(_open_gifts)
+	for toy: ToyKind in toys + [garden]:
+		if toy.ready:
+			materials[toy.id] = materials_of(toy)
+			_data[toy.id] = _read(toy.data_path)
+	settings = ToySettings.new(FileStore.new(), materials)
 	played = PlayLog.new(FileStore.new(), clock, ids)
 	sort_toys()
 	var feel: Object = Engine.get_singleton("Feel") if Engine.has_singleton("Feel") else null
@@ -82,10 +87,19 @@ func sort_toys() -> void:
 
 
 func kind(toy: String) -> ToyKind:
+	if toy == garden.id:
+		return garden
 	for entry in toys:
 		if entry.id == toy:
 			return entry
 	return toys[0]
+
+
+## Those the player may choose now: gifts still to come are left out.
+func materials_of(toy: ToyKind) -> Array:
+	return toy.materials.filter(func(material: String) -> bool:
+		return not Gift.all().any(func(gift: Gift) -> bool:
+			return gift.toy == toy.id and gift.material == material and gift.days > days.count()))
 
 
 func toy_data(toy: String) -> Dictionary:
@@ -97,9 +111,29 @@ func material_part(toy: String, material: String, part: String) -> Dictionary:
 	return _part(_part(_part(toy_data(toy), "materials"), material), part)
 
 
+## The day on the player's calendar, counted from 1970.
+func today() -> int:
+	return floori((clock.now_unix() + int(Time.get_time_zone_from_system().bias) * 60) / 86400.0)
+
+
+## Today's moment, new for each visit to a toy.
+func moment() -> Moment:
+	return Moments.for_day(today())
+
+
 ## The hour on the player's wall clock, 0..23.
 func local_hour() -> int:
 	return posmod((clock.now_unix() + int(Time.get_time_zone_from_system().bias) * 60) / 3600, 24)
+
+
+func _open_gifts() -> void:
+	for toy in toys:
+		for material: String in materials_of(toy):
+			settings.allow(toy.id, material)
+
+
+func _make_garden(to_sensor: MotionSensor, to_sound: ToySound, to_haptics: ToyHaptics) -> GardenToy:
+	return GardenToy.new(to_sensor, to_sound, to_haptics, days)
 
 
 func _apply() -> void:

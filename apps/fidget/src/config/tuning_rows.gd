@@ -9,7 +9,7 @@ const SPINNER := [
 	["touch/capBrake", "Brake from the cap", 0.0, 120.0],
 	["air/drag", "Air drag", 0.0, 6e-9],
 	["materials/%s/bearing", "Bearing friction", 1e-5, 4e-4],
-	["materials/%s/density", "Weight", 1000.0, 12000.0],
+	["materials/%s/density", "Weight", 1000.0, 20000.0],
 	["motion/wobbleTurn", "Wobble when the phone turns", 0.0, 2.0],
 	["motion/wobblePush", "Wobble when shaken", 0.0, 4.0],
 	["motion/loadFromTilt", "Drag when shaken", 0.0, 1.0],
@@ -171,6 +171,11 @@ const SLIME := [
 	["touch/calm", "How soon the jiggle stops", 0.08, 1.0],
 	["feel/wet", "Loudness of the squelch", 0.0, 1.0],
 	["feel/pops", "Loudness of the bubbles", 0.0, 1.0],
+	["feel/tap", "Strength of the tap", 0.0, 1.0],
+]
+
+const GARDEN := [
+	["feel/loud", "Loudness of the flowers", 0.0, 1.0],
 	["feel/tap", "Strength of the tap", 0.0, 1.0],
 ]
 

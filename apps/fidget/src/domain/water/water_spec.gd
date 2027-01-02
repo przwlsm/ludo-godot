@@ -3,7 +3,7 @@ extends RefCounted
 ## A dish of water with candles floating on it. SI units. Read from
 ## data/toys/water.json, every value range-checked. Sources: docs/water-plan.md.
 
-const MATERIALS := ["ivory", "lotus", "sea", "violet"]
+const MATERIALS := ["ivory", "lotus", "sea", "violet", "moonlight"]
 const MOST_CANDLES := 7
 const MOST_RINGS := 12
 const GRAVITY := 9.81

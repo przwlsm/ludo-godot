@@ -1,0 +1,6 @@
+{
+  "about": "The garden of played days. Shapes and places: src/domain/garden_plan.gd.",
+  "feel": { "loud": 0.5, "tap": 0.3, "darkBelow": 25 },
+  "metals": { "chime": { "notes": [[523, -5, 26], [1046, -20, 44], [1569, -26, 70], [2824, -27, 130], [5230, -36, 260]], "noise": [0.03, 3000, 900] } },
+  "materials": { "bowl": { "look": { "body": "#3B4048", "glow": "#FFD9A0" } } }
+}

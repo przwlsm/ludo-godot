@@ -27,7 +27,8 @@ var _case := Control.new()
 var _title := Label.new()
 var _line := Label.new()
 var _gear := IconButton.new(IconButton.Icon.SETTINGS, "Settings")
-var _settings: BottomCard
+var _settings: BottomCard  # or the gift
+var _today := TodayCard.new()
 var _from := ""
 var _before: Toy  # how that toy was moving
 var _opening := false
@@ -57,7 +58,9 @@ func _ready() -> void:
 	_line.add_theme_color_override("font_color", ToyTheme.FAINT)
 	for label: Label in [_title, _line]:
 		_case.add_child(label)
-	for kind: ToyKind in App.toys:
+	_today.pressed.connect(_open_today)
+	_case.add_child(_today)
+	for kind: ToyKind in [App.garden] + App.toys:
 		var card := ToyCard.new(kind)
 		card.chosen.connect(_open)
 		if cards.size() % 2 == 1:
@@ -75,6 +78,10 @@ func _ready() -> void:
 			card_of(_from).toy.take_over(_before)
 			_before = null
 		come_up_round(_from, 0.22)
+	_show_day()
+	# Not over the splash, and not before the toy lies in its well again.
+	if _from != "":
+		get_tree().create_timer(0.6).timeout.connect(_hand_over_gift)
 
 
 func card_of(toy: String) -> ToyCard:
@@ -86,7 +93,7 @@ func card_of(toy: String) -> ToyCard:
 
 ## Everything but one toy, which is already where the eye is, comes up softly.
 func come_up_round(toy: String, seconds: float) -> void:
-	for control: Control in cards + [_title, _line, _gear]:
+	for control: Control in cards + [_today, _title, _line, _gear]:
 		if control is ToyCard and control.kind.id == toy:
 			continue
 		control.modulate.a = 0.0
@@ -117,10 +124,12 @@ func _arrange() -> void:
 	_scroll.position = Vector2(0.0, _safe.position.y)
 	_scroll.size = Vector2(size.x, size.y - _safe.position.y)
 	var room := _safe.size.x - 2.0 * SIDE
-	var columns := columns_for(room, cards.size())
+	var places: Array[Control] = [_today]
+	places.append_array(cards)
+	var columns := columns_for(room, places.size())
 	var wide := minf(CARD_MOST, (room - GAP * (columns - 1)) / columns)
 	var tall := ToyCard.tall_for(wide)
-	var rows := ceili(cards.size() / float(columns))
+	var rows := ceili(places.size() / float(columns))
 	var case_wide := wide * columns + GAP * (columns - 1)
 	var case_tall := HEAD + rows * tall + (rows - 1) * GAP * 0.5
 	var left := _safe.position.x + (_safe.size.x - case_wide) * 0.5
@@ -128,9 +137,9 @@ func _arrange() -> void:
 	var top := maxf(12.0, (_scroll.size.y - case_tall) * 0.42)
 	_title.position = Vector2(left + 4.0, top)
 	_line.position = Vector2(left + 4.0, top + 46.0)
-	for i in cards.size():
-		cards[i].position = Vector2(left + (i % columns) * (wide + GAP), top + HEAD + (i / columns) * (tall + GAP * 0.5))
-		cards[i].size = Vector2(wide, tall)
+	for i in places.size():
+		places[i].position = Vector2(left + (i % columns) * (wide + GAP), top + HEAD + (i / columns) * (tall + GAP * 0.5))
+		places[i].size = Vector2(wide, tall)
 	_case.custom_minimum_size = Vector2(0.0, top + case_tall + 20.0 + size.y - _safe.end.y)
 	_gear.position = Vector2(_safe.end.x - 56.0, _safe.position.y + 8.0)
 	_gear.size = Vector2.ONE * 48.0
@@ -152,6 +161,7 @@ func _process(delta: float) -> void:
 		card.take_turn(reading)
 	# The table is the same one the toys lie on, so it dims with them.
 	_paint.set_shader_parameter("dark", cards[0].toy.dark)
+	_today.live(delta, cards[0].toy.dark)
 
 
 func _open(card: ToyCard) -> void:
@@ -162,12 +172,47 @@ func _open(card: ToyCard) -> void:
 	App.haptics.bump(0.3)
 	App.sound.strike(0.2)
 	var clear := create_tween().set_parallel(true)
-	for control: Control in cards + [_title, _line, _gear]:
+	for control: Control in cards + [_today, _title, _line, _gear]:
 		if control != card:
 			clear.tween_property(control, "modulate:a", 0.0, CLEAR)
 	await clear.finished
 	card.view.leave(card.toy)
 	App.router.go("toy", {"toy": card.kind.id, "well": card.layout_on_screen(), "before": card.toy})
+
+
+## Today's toy may lie far down the case, so it doesn't fly out of its well.
+func _open_today() -> void:
+	if _opening:
+		return
+	_opening = true
+	_scrolled = _scroll.scroll_vertical
+	App.haptics.bump(0.3)
+	App.sound.strike(0.2)
+	var clear := create_tween()
+	clear.tween_property(self, "modulate:a", 0.0, CLEAR)
+	await clear.finished
+	App.router.go("toy", {"toy": App.moment().toy})
+
+
+func _show_day() -> void:
+	_today.show_day(App.moment(), App.days.is_done(App.today()))
+
+
+func _hand_over_gift() -> void:
+	var gift := App.days.gift_waiting()
+	if gift == null or _settings != null or _opening or not is_inside_tree():
+		return
+	App.days.gift_told()
+	var card := GiftCard.new(gift, App.material_part(gift.toy, gift.material, "look"))
+	card.wanted.connect(func() -> void:
+		App.settings.choose(gift.toy, gift.material)
+		_opening = true
+		App.router.go("toy", {"toy": gift.toy}))
+	_settings = card
+	card.closed.connect(_hide_settings)
+	add_child(card)
+	card.fit(_safe)
+	App.haptics.bump(0.3)
 
 
 func _show_settings() -> void:
@@ -187,6 +232,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		_left_at = App.clock.now_unix()
 	elif what == NOTIFICATION_APPLICATION_RESUMED and _left_at > 0 and not _opening:
+		_show_day()
 		if App.clock.now_unix() - _left_at > NEW_VISIT:
 			_welcome_back()
 		_left_at = 0
@@ -195,7 +241,7 @@ func _notification(what: int) -> void:
 func _welcome_back() -> void:
 	App.sort_toys()
 	var sorted: Array[ToyCard] = []
-	for kind: ToyKind in App.toys:
+	for kind: ToyKind in [App.garden] + App.toys:
 		sorted.append(card_of(kind.id))
 	cards = sorted
 	_line.text = _greeting(App.local_hour())

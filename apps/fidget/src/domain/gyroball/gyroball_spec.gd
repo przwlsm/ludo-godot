@@ -3,7 +3,7 @@ extends RefCounted
 ## A ball held in the hand with a heavy wheel inside. SI units, speeds in rad/s.
 ## Read from data/toys/gyroball.json, range-checked. Sources: docs/gyroball-plan.md.
 
-const MATERIALS := ["blue", "amber", "ruby", "ice"]
+const MATERIALS := ["blue", "amber", "ruby", "ice", "aurora"]
 const LAMPS := 7
 
 ## The wheel's axle rolls round a groove: so many turns of the wheel for one circle

@@ -63,6 +63,12 @@ func choose(toy: String, material: String) -> void:
 		save()
 
 
+## A gift: one more material to choose from.
+func allow(toy: String, material: String) -> void:
+	if _allowed.has(toy) and not _allowed[toy].has(material):
+		_allowed[toy].append(material)
+
+
 func tuned(toy: String) -> Dictionary:
 	return _tuned.get(toy, {})
 

@@ -11,6 +11,11 @@ const AWAKE_FOR := 60.0
 const TRAVEL := 0.42
 ## A toy counts as played with this long after the last touch, if it still moves.
 const ATTENTION := 30.0
+## Played this long today (s), a flower grows.
+const FLOWER := 15.0
+## The slot of ToySound no toy uses.
+const CHIME := 23
+const BELL := {"notes": [[784, -8, 24], [1568, -22, 40], [2352, -28, 70], [4233, -32, 130]], "noise": [0.02, 3000, 900]}
 
 var _kind: ToyKind
 var _toy: Toy
@@ -30,10 +35,15 @@ var _swatches := {}
 var _show_for := SHOW_FOR
 var _idle := 0.0
 var _untouched := ATTENTION
-var _played := 0.0  # s not written down yet
+var _played := 0.0  # s in this visit
+var _saved := 0.0  # of them already written down
 var _output := ToySound.Output.SPEAKER
 var _note_for := 0.0
 var _advice := ""
+var _moment: Moment  # today's, if it is with this toy and not done yet
+var _bar_of_moment := SoftBar.new()
+var _news := ""  # told once the fingers are off
+var _quiet := 0.0
 
 
 ## `toy`: its id. `well`: the ToyLayout it had on the home page, if any.
@@ -51,6 +61,10 @@ func _ready() -> void:
 	_view = _kind.make_view.call()
 	add_child(_view)
 	_build_buttons()
+	var moment := App.moment()
+	if moment.toy == _kind.id and not App.days.is_done(App.today()):
+		_moment = moment
+	App.sound.set_metal(CHIME, MetalSound.from_dict(BELL, 1.0))
 	_dress()
 	App.settings.changed.connect(_dress)
 	resized.connect(_arrange)
@@ -64,7 +78,7 @@ func _ready() -> void:
 		App.settings.save()
 		_say("Vibration is off in your phone's settings.\nTurn it on there to feel the toy.")
 	else:
-		_say(_kind.hint)
+		_say(_moment.words if _moment != null else _kind.hint)
 
 
 func _exit_tree() -> void:
@@ -78,7 +92,8 @@ func _build_buttons() -> void:
 	_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bar.add_theme_constant_override("separation", 10)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for name_of: String in _kind.materials:
+	var materials := App.materials_of(_kind)
+	for name_of: String in materials if materials.size() > 1 else []:
 		var look := App.material_part(_kind.id, name_of, "look")
 		var swatch := Swatch.new(SafeRead.color(look, "ball", SafeRead.color(look, "body", Color.GRAY)), SafeRead.color(look, "glow", Color.WHITE), name_of.capitalize())
 		swatch.pressed.connect(_pick.bind(name_of))
@@ -96,7 +111,8 @@ func _build_buttons() -> void:
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.add_theme_color_override("font_color", ToyTheme.FAINT)
 	add_child(_note)
-	for control: Control in [_bar, _home, _gear, _note]:
+	add_child(_bar_of_moment)
+	for control: Control in [_bar, _home, _gear, _note, _bar_of_moment]:
 		control.modulate.a = 0.0
 
 
@@ -115,6 +131,8 @@ func _arrange() -> void:
 	if _card != null:
 		_card.fit(_safe)
 	var top := _layout.centre.y - _toy.reach().y * _layout.scale
+	_bar_of_moment.size = Vector2(112.0, 4.0)
+	_bar_of_moment.position = Vector2(_safe.get_center().x - 56.0, _safe.position.y + 30.0)
 	_note.size = Vector2(minf(300.0, _safe.size.x - 140.0), 60.0)
 	if _layout.bar_upright and top - 68.0 < _safe.position.y:  # no room above: beside it
 		_note.size = Vector2(ToyLayout.BAR + 12.0, 120.0)
@@ -165,6 +183,8 @@ func _process(delta: float) -> void:
 	_note_for = maxf(0.0, _note_for - delta)
 	_note.modulate.a = move_toward(_note.modulate.a, 1.0 if _note_for > 0.0 and _card == null and not _leaving else 0.0, delta * (8.0 if _leaving else 1.5))
 	_count_play(delta)
+	_follow_moment(delta)
+	_tell_news(delta)
 	_save_power(delta)
 	_watch_earphones()
 
@@ -188,11 +208,43 @@ func _count_play(delta: float) -> void:
 	_untouched = 0.0 if _toy.is_held() or _toy.is_lively() else _untouched + delta
 	if _untouched < ATTENTION and not _toy.is_resting():
 		_played += delta
+		if _played >= FLOWER and _kind != App.garden and App.days.play(_kind.id, App.today()):
+			_news = "A new flower grows in your garden."
 
 
 func _write_down_play() -> void:
-	App.played.add(_kind.id, _played)
-	_played = 0.0
+	App.played.add(_kind.id, _written_down())
+
+
+func _written_down() -> float:
+	var seconds := _played - _saved
+	_saved = _played
+	return seconds
+
+
+func _follow_moment(delta: float) -> void:
+	if _moment != null and _travel >= 1.0 and not _leaving:
+		if _moment.watch(_toy, delta):
+			_finish_moment()
+	var wanted := _moment != null and _card == null and not _leaving and _travel >= 1.0 and _moment.share > 0.0
+	_bar_of_moment.share = _moment.share if _moment != null else 1.0
+	_bar_of_moment.modulate.a = move_toward(_bar_of_moment.modulate.a, 1.0 if wanted else 0.0, delta * (8.0 if _leaving else 0.9 if _moment == null else 3.0))
+
+
+func _finish_moment() -> void:
+	_moment = null
+	App.days.finish(_kind.id, App.today())
+	_news = "Lovely. A glowing flower\nis waiting in your garden."
+	for i in 3:
+		App.sound.clank_at(CHIME, 0.30, [-0.4, 0.0, 0.4][i], i * 0.16, pow(2.0, [0, 4, 7][i] / 12.0))
+	App.haptics.bump(0.3)
+
+
+func _tell_news(delta: float) -> void:
+	_quiet = 0.0 if _toy.is_held() else _quiet + delta
+	if _news != "" and _quiet > 0.5:
+		_say(_news)
+		_news = ""
 
 
 ## A toy at rest needs no 90 pictures a second, and no lit screen for ever.

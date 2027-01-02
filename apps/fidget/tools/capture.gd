@@ -6,9 +6,10 @@ const PHONE := Vector2i(480, 1040)
 ## name, window, pixels a unit, screen, what to set up
 const SHOTS := [
 	["home-phone", PHONE, 1.3, "home", {}],
+	["home-gift", PHONE, 1.3, "home", {"days": 7, "gift": true}],
 	["home-dark", PHONE, 1.3, "home", {"dark": 1.0}],
 	["home-small", Vector2i(480, 800), 1.5, "home", {}],
-	["home-tablet", Vector2i(768, 1024), 0.95, "home", {}],
+	["home-tablet", Vector2i(768, 1024), 0.95, "home", {"days": 24}],
 	["home-wide", Vector2i(1280, 800), 1.0, "home", {}],
 	["home-fold", Vector2i(900, 840), 1.2, "home", {}],
 	["splash-1", PHONE, 1.3, "splash", {"time": 0.0}],
@@ -29,6 +30,14 @@ const SHOTS := [
 	["gyroball-amber", PHONE, 1.3, "gyroball", {"material": "amber", "spin": 420.0, "ring": 0.6}],
 	["gyroball-ruby", PHONE, 1.3, "gyroball", {"material": "ruby", "spin": 640.0, "ring": 2.0}],
 	["gyroball-ice", PHONE, 1.3, "gyroball", {"material": "ice", "spin": 800.0, "ring": 1.2, "dark": 1.0}],
+	["garden-one", PHONE, 1.3, "garden", {"material": "bowl", "days": 1, "ui": true}],
+	["garden-week", PHONE, 1.3, "garden", {"material": "bowl", "days": 7}],
+	["garden-month", PHONE, 1.3, "garden", {"material": "bowl", "days": 30}],
+	["garden-night", PHONE, 1.3, "garden", {"material": "bowl", "days": 22, "dark": 1.0}],
+	["gift-slime", PHONE, 1.3, "slime", {"material": "galaxy", "stir": 1}],
+	["gift-spinner", PHONE, 1.3, "spinner", {"material": "gold", "ui": true}],
+	["gift-water", PHONE, 1.3, "water", {"material": "moonlight", "after": [[0.24, 0.0, 0.0]]}],
+	["gift-gyroball", PHONE, 1.3, "gyroball", {"material": "aurora", "spin": 700.0}],
 	["switches-steel", PHONE, 1.3, "switches", {"material": "steel", "ui": true}],
 	["switches-brass", PHONE, 1.3, "switches", {"material": "brass", "on": [0, 2, 3, 1], "wound": 0.6}],
 	["switches-ivory", PHONE, 1.3, "switches", {"material": "ivory", "on": [2, 3], "key": 0.004}],
@@ -106,6 +115,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var app := root.get_node("App")
 	app.settings._store = MemoryStore.new()
+	app.days._store = MemoryStore.new()
+	app.played._store = MemoryStore.new()
 	root.size_changed.disconnect(app._fit_window)
 	var host := Control.new()
 	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -136,14 +147,26 @@ func _run() -> void:
 
 func _screen(app: Node, name_of: String, pose: Dictionary) -> Control:
 	if name_of in ["home", "splash"]:
+		_plant(app, pose.get("days", 0))
 		var home: Control = load(app.SCREENS.home).new()
 		home.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		return home
+	_plant(app, pose.get("days", 0))
 	app.settings._materials[name_of] = pose.get("material", "steel")
 	var screen: Control = load(app.SCREENS.toy).new()
 	screen.setup({"toy": name_of})
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return screen
+
+
+func _plant(app: Node, days: int) -> void:
+	app.days.flowers.clear()
+	for i in days:
+		app.days.play(app.toys[(i * 7 + 3) % app.toys.size()].id, 20800 + i)
+		if i % 3 != 1:
+			app.days.finish(app.toys[(i * 7 + 3) % app.toys.size()].id, 20800 + i)
+	app.days.see_all()
+	app.days.told = 4
 
 
 func _pose(app: Node, screen: Control, name_of: String, pose: Dictionary) -> void:
@@ -154,6 +177,10 @@ func _pose(app: Node, screen: Control, name_of: String, pose: Dictionary) -> voi
 				card.toy.show_off(MotionReading.new(), 0.3)
 				card.toy.dark = pose.get("dark", 0.0)
 				card.view.show_toy(card.toy, 1.0 / 60.0)
+		if pose.has("gift"):
+			app.days.told = 1
+			screen._hand_over_gift()
+			screen._settings.rows.get_child(1).open = 1.0
 		if name_of == "splash":
 			var splash: Control = load("res://src/presentation/shell/splash.gd").new(screen)
 			screen.get_parent().add_child(splash)
@@ -169,6 +196,8 @@ func _pose(app: Node, screen: Control, name_of: String, pose: Dictionary) -> voi
 		for i in 5:
 			toy.state.angle[i] = pose.get("angle", [0.0, 0.0, 0.0, 0.0, 0.0])[i]
 			toy.state.speed[i] = pose.get("speed", [0.0, 0.0, 0.0, 0.0, 0.0])[i]
+	elif name_of == "garden":
+		toy.time = 1.0
 	elif name_of == "switches":
 		for part: int in pose.get("on", []):
 			toy.state.snaps[part].at = 1.0

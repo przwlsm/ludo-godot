@@ -141,7 +141,7 @@ func test_wobble_answers_a_tilt_and_settles() -> void:
 
 
 func test_bad_data_and_long_pauses_are_safe() -> void:
-	var spec := SpinnerSpec.from_dict({"shape": 5, "touch": {"push": "x", "topSpeed": INF}, "materials": {"steel": {"density": -1}}}, "gold")
+	var spec := SpinnerSpec.from_dict({"shape": 5, "touch": {"push": "x", "topSpeed": INF}, "materials": {"steel": {"density": -1}}}, "chalk")
 	expect_eq(spec.material, "steel")
 	expect_true(spec.inertia > 0.0 and is_finite(spec.top_speed))
 	var state := SpinnerPhysics.step(_spinning(50.0), SpinnerInput.new(), _spec("steel"), 600.0)

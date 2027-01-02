@@ -12,6 +12,7 @@
     "blue": { "lift": 100, "look": { "body": "#1238D8", "wheel": "#17181C", "metal": 0, "glow": "#FF2A3C", "glowFast": "#3FA0FF" } },
     "amber": { "lift": 100, "look": { "body": "#FF8A12", "wheel": "#B8860E", "metal": 0, "glow": "#FF5A1E", "glowFast": "#FFE25A" } },
     "ruby": { "lift": 85, "look": { "body": "#D3122E", "wheel": "#BFC3C9", "metal": 1, "glow": "#FF2A6A", "glowFast": "#C46BFF" } },
-    "ice": { "lift": 110, "look": { "body": "#BFE4EA", "wheel": "#23262C", "metal": 0, "glow": "#2FE0A0", "glowFast": "#7CC8FF" } }
+    "ice": { "lift": 110, "look": { "body": "#BFE4EA", "wheel": "#23262C", "metal": 0, "glow": "#2FE0A0", "glowFast": "#7CC8FF" } },
+    "aurora": { "lift": 120, "look": { "body": "#5A1FC8", "wheel": "#101418", "metal": 0, "glow": "#2FFFA0", "glowFast": "#FF5AD8" } }
   }
 }

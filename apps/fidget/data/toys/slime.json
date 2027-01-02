@@ -11,6 +11,7 @@
     "pearl": { "stiffness": 1546, "viscosity": 745, "look": { "body": "#2E7FA8", "second": "#B9984A", "third": "#5B3A8C", "glow": "#9FE0F0", "pearl": 1, "glitter": 0.15, "clear": 0 } },
     "glitter": { "stiffness": 1200, "viscosity": 700, "look": { "body": "#D83A86", "second": "#B01E6A", "third": "#F27DB4", "glow": "#FFD0EA", "pearl": 0.15, "glitter": 1, "clear": 0.35 } },
     "lime": { "stiffness": 1000, "viscosity": 420, "look": { "body": "#8CC81E", "second": "#A6DC34", "third": "#6FAE12", "glow": "#E4FF8A", "pearl": 0, "glitter": 0, "clear": 0.45 } },
-    "violet": { "stiffness": 2000, "viscosity": 1300, "look": { "body": "#A45BE0", "second": "#D9BDF2", "third": "#8440C4", "glow": "#EBD6FF", "pearl": 0.1, "glitter": 0, "clear": 0.1 } }
+    "violet": { "stiffness": 2000, "viscosity": 1300, "look": { "body": "#A45BE0", "second": "#D9BDF2", "third": "#8440C4", "glow": "#EBD6FF", "pearl": 0.1, "glitter": 0, "clear": 0.1 } },
+    "galaxy": { "stiffness": 1300, "viscosity": 800, "look": { "body": "#2A1B78", "second": "#0B1038", "third": "#C23FA8", "glow": "#8FD8FF", "pearl": 0.7, "glitter": 1, "clear": 0.05 } }
   }
 }

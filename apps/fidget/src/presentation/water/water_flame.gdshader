@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec2 bend = vec2(0.0);  // to the right, towards the player
 uniform float tall = 1.0;
+uniform float cold = 0.0;  // 1: a blue flame
 
 varying vec2 at;  // cm from the foot of the flame
 
@@ -29,4 +30,5 @@ void fragment() {
 	air *= air * air * 0.17;
 	ALPHA = clamp(solid + air * (1.0 - solid), 0.0, 1.0);
 	ALBEDO = mix(vec3(1.0, 0.55, 0.20), fire, solid / max(ALPHA, 0.001));
+	ALBEDO = mix(ALBEDO, ALBEDO.bgr * vec3(1.0, 1.05, 1.0), cold);
 }

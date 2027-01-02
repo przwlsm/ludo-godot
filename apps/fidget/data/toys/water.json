@@ -14,6 +14,7 @@
     "ivory": { "look": { "body": "#FFE7B0", "bowl": "#2B2C30", "glow": "#FFC36B", "petals": 0 } },
     "lotus": { "look": { "body": "#FF9DB6", "bowl": "#3A2A26", "glow": "#FFC98A", "petals": 1 } },
     "sea": { "look": { "body": "#8FD8E0", "bowl": "#1F3440", "glow": "#FFD79A", "petals": 0 } },
-    "violet": { "look": { "body": "#C9A6F2", "bowl": "#2C2438", "glow": "#FFC58F", "petals": 1 } }
+    "violet": { "look": { "body": "#C9A6F2", "bowl": "#2C2438", "glow": "#FFC58F", "petals": 1 } },
+    "moonlight": { "look": { "body": "#DCE8FF", "bowl": "#141B33", "glow": "#7FB2FF", "petals": 1, "cold": 1 } }
   }
 }

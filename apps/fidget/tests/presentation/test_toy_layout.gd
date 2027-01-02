@@ -29,7 +29,7 @@ func _check(screen: Vector2, safe: Rect2, reach: Vector2) -> void:
 	expect_true(not toy.intersects(layout.bar), "%s: the buttons are beside it" % screen)
 	expect_true(safe.encloses(layout.bar) and safe.encloses(layout.gear) and safe.encloses(layout.home) and not layout.home.intersects(layout.gear), "%s: the buttons are on the screen" % screen)
 	expect_true(toy.size.x > 180.0, "%s: big enough to flick, %.0f" % [screen, toy.size.x])
-	var swatches := 4 * 56.0 + 3 * 10.0
+	var swatches := 5 * 56.0 + 4 * 10.0
 	expect_true((layout.bar.size.y if layout.bar_upright else layout.bar.size.x) >= swatches, "%s: all materials fit" % screen)
 
 

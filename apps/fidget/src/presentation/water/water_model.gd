@@ -63,6 +63,8 @@ func wear(look: Dictionary) -> void:
 	var glow := Solid.light_of(SafeRead.color(look, "glow", Color.ORANGE))
 	for paint: ShaderMaterial in [_wax, _dish, _water]:
 		paint.set_shader_parameter("glow", glow)
+	for flame in _flames:
+		flame.set_shader_parameter("cold", SafeRead.float_in(look, "cold", 0.0, 0.0, 1.0))
 	var petals := SafeRead.float_in(look, "petals", 0.0, 0.0, 1.0) > 0.5
 	for body in _bodies:
 		body.mesh = _lotus if petals else _plain
